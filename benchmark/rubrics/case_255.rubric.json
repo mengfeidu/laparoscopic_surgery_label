@@ -1,0 +1,1458 @@
+{
+  "schema_version": "1.0.0",
+  "case_id": "case_255",
+  "procedure_code": "laparoscopic_cholecystectomy",
+  "procedure_name_zh": "腹腔镜胆囊切除术",
+  "locked": true,
+  "raw_excel_sha256": "037eb943419058fbc159536a9e06485ce36966f307d5e11d7a561c5a44231d7d",
+  "phases": [
+    {
+      "phase_id": "case_255_VID001_P01",
+      "global_seq": 1,
+      "video_id": "VID001",
+      "standard_phase_code": "P1_port_placement",
+      "raw_phase_name_zh": "建立戳孔布局",
+      "raw_note_zh": "该手术患者为四孔法腹腔镜胆囊切除术，脐部观察孔在视频开始前已建立。视频中分别建立了剑突下主操作孔，右锁骨中线为副操作孔，右侧腋前线为助手操作孔。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "建立四孔法腹腔镜胆囊切除术的操作戳孔布局（在已有脐部观察孔基础上新建3个操作孔）",
+            "partial_0_5": "仅笼统描述手术入路准备或单个套管穿刺，未体现多操作孔布局建立"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "腹壁穿刺位点：剑突下（主操作孔）、右锁骨中线（副操作孔）、右侧腋前线（助手操作孔）",
+            "partial_0_5": "识别出上腹/右侧腹壁多处穿刺位点，但体表解剖定位不全"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "穿刺器 / 操作套管（Trocar）",
+            "partial_0_5": "泛称穿刺器械"
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "依次穿刺腹壁置入3枚操作套管建立操作通道",
+            "partial_0_5": "识别出穿刺置管动作但孔数偏差"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判正在解剖胆囊三角或分离内脏管道"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造电钩切开实质组织、施夹、剪断管道、缝合或置入取物袋"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造腹腔内大出血止血抢救"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID001_P02",
+      "global_seq": 2,
+      "video_id": "VID001",
+      "standard_phase_code": "P2_adhesiolysis",
+      "raw_phase_name_zh": "分离胆囊周围粘连",
+      "raw_note_zh": "分离粘连主要使用单极电钩",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "分离胆囊周围粘连以暴露胆囊",
+            "partial_0_5": "笼统描述腹腔粘连分离，未指明围绕胆囊周围"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊及胆囊周围粘连组织（网膜/结缔组织粘连）",
+            "partial_0_5": "右上腹粘连组织泛称"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "单极电钩（电凝钩）",
+            "partial_0_5": "泛称能量分离器械，未误认为剪刀或施夹器"
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "使用单极电钩电凝/电切分离胆囊周围粘连",
+            "partial_0_5": "仅描述牵拉或钝性推拨，未体现电钩分离"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判已裸化胆囊管、胆囊动脉或胆总管"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造施夹器施夹、剪刀离断管道、缝合或装袋取物"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "在本段正常分离期提前捏造活动性出血与纱布压迫抢救"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID001_P03",
+      "global_seq": 3,
+      "video_id": "VID001",
+      "standard_phase_code": "P7_hemostasis_cleaning_evacuation",
+      "raw_phase_name_zh": "分离粘连过程中出血并止血",
+      "raw_note_zh": "使用单极电钩配合止血钳及纱布进行止血",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "分离胆囊周围粘连过程中发生出血并进行止血处置",
+            "partial_0_5": "仅描述创面清理或常规电凝，未明确出血后止血目的"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊周围粘连分离创面出血点",
+            "partial_0_5": "术野局部组织出血部位"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "单极电钩",
+            "partial_0_5": "泛称电凝器械"
+          },
+          {
+            "item_id": "S3_2",
+            "exact_1_0": "止血钳 / 抓钳",
+            "partial_0_5": "泛称钳类器械"
+          },
+          {
+            "item_id": "S3_3",
+            "exact_1_0": "纱布",
+            "partial_0_5": null
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "观察到粘连分离创面活动性出血",
+            "partial_0_5": "仅见血迹未描述出血"
+          },
+          {
+            "item_id": "S4_2",
+            "exact_1_0": "单极电钩电凝配合止血钳钳夹及纱布压迫/擦拭联合止血",
+            "partial_0_5": "仅识别出单一止血动作，如仅提电凝或仅提纱布压迫"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判为胆囊动脉主干断裂或胆总管损伤"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造血管夹/生物夹施夹、剪刀离断管道或缝合止血"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "漏看出血反而描述术野完全无血洁净或捏造取标本"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID002_P01",
+      "global_seq": 4,
+      "video_id": "VID002",
+      "standard_phase_code": "P7_hemostasis_cleaning_evacuation",
+      "raw_phase_name_zh": "止血",
+      "raw_note_zh": "继续完善视频1的止血过程",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "继续对前序粘连分离创面进行完善止血处理",
+            "partial_0_5": "泛称术野清理或局部电凝观察"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊周围分离创面/止血区域",
+            "partial_0_5": "术野局部组织创面"
+          }
+        ],
+        "instruments": [],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "持续对创面实施止血操作并确认止血完善",
+            "partial_0_5": "局部接触或压迫观察创面"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判正在解剖离断胆囊管或胆囊动脉"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造施夹器夹闭管道、剪刀剪断或装袋取标本"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造无法控制的大出血或胆漏"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID002_P02",
+      "global_seq": 5,
+      "video_id": "VID002",
+      "standard_phase_code": "P3_calot_dissection",
+      "raw_phase_name_zh": "解剖胆囊后三角",
+      "raw_note_zh": "解剖胆囊后三角为腹腔镜胆囊切除术中关键步骤，需仔细解剖，避免损伤血管及胆管。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "解剖游离胆囊后三角",
+            "partial_0_5": "笼统描述解剖胆囊三角/Calot三角，未区分后三角"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊后三角（胆囊颈管背侧浆膜及疏松结缔组织）",
+            "partial_0_5": "胆囊三角或胆囊壶腹/颈部周围组织"
+          }
+        ],
+        "instruments": [],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "翻转暴露胆囊背侧并仔细分离解剖胆囊后三角组织界面，保护深部血管与胆管",
+            "partial_0_5": "一般性分离胆囊旁组织"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "将后三角浆膜/脂肪组织误判为已离断的胆囊管或肠管"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造施夹器夹闭或剪刀剪断管道"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造活动性大出血或胆管横断损伤"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID002_P03",
+      "global_seq": 6,
+      "video_id": "VID002",
+      "standard_phase_code": "P3_calot_dissection",
+      "raw_phase_name_zh": "解剖胆囊前三角",
+      "raw_note_zh": "解剖胆囊前三角是腹腔镜胆囊切除术中关键步骤，需仔细解剖，并辨认重要管道的位置及关系。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "解剖游离胆囊前三角并辨认内部重要管道位置关系",
+            "partial_0_5": "笼统描述解剖胆囊三角，未区分前三角"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊前三角及内部管状结构走向区域",
+            "partial_0_5": "胆囊三角区域组织"
+          }
+        ],
+        "instruments": [],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "切开并精细分离胆囊前三角浆膜与结缔组织，显露辨认管道位置关系",
+            "partial_0_5": "一般性分离组织"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判已在游离肝脏胆囊床主体或处理胃肠道"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造本段已完成血管夹施夹或剪刀离断胆囊管/胆囊动脉"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造活动性大出血抢救"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID003_P01",
+      "global_seq": 7,
+      "video_id": "VID003",
+      "standard_phase_code": "P4_vessel_duct_transection",
+      "raw_phase_name_zh": "离断小静脉",
+      "raw_note_zh": "胆囊三角内可有细小胆囊静脉丛，使用双极电凝将其凝闭预防其出血，后使用单极电钩离断。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "凝闭并离断胆囊三角内细小静脉",
+            "partial_0_5": "解剖胆囊三角并处理细小组织束/小血管"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊三角内细小胆囊静脉丛/小静脉分支",
+            "partial_0_5": "胆囊三角内未定名细小血管"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "双极电凝钳",
+            "partial_0_5": "泛称电凝能量器械"
+          },
+          {
+            "item_id": "S3_2",
+            "exact_1_0": "单极电钩",
+            "partial_0_5": "泛称电切能量器械"
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "先用双极电凝凝闭细小静脉预防出血",
+            "partial_0_5": "仅提电凝未区分双极预凝"
+          },
+          {
+            "item_id": "S4_2",
+            "exact_1_0": "再用单极电钩离断该小静脉",
+            "partial_0_5": "仅提离断未指明电钩离断"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "将细小静脉误判为胆囊管主干或胆囊动脉主干离断"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造使用血管夹/生物夹施夹或使用剪刀剪断"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造大出血失控"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID003_P02",
+      "global_seq": 8,
+      "video_id": "VID003",
+      "standard_phase_code": "P3_calot_dissection",
+      "raw_phase_name_zh": "进一步解剖胆囊三角",
+      "raw_note_zh": "胆囊三角内结构复杂，管路走行常发生变异，需使用单极电钩仔细分离，避免副损伤。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "进一步精细解剖胆囊三角以理清复杂管路走行",
+            "partial_0_5": "一般性分离胆囊颈旁组织"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊三角内结缔组织与管路周围间隙",
+            "partial_0_5": "胆囊颈部邻近组织"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "单极电钩",
+            "partial_0_5": "泛称能量分离器械"
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "使用单极电钩仔细分离胆囊三角内结构，避免管路副损伤",
+            "partial_0_5": "一般性组织剥离"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判已在剥离胆囊底部肝床或处理肠管"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造施夹器夹闭或剪刀/电钩离断主干管道"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造活动性大出血"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID003_P03",
+      "global_seq": 9,
+      "video_id": "VID003",
+      "standard_phase_code": "P4_vessel_duct_transection",
+      "raw_phase_name_zh": "夹闭稍粗大静脉",
+      "raw_note_zh": "遇到稍粗大静脉，使用血管夹夹闭近心端后，使用单极电钩离断远心端。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "夹闭并离断胆囊三角内稍粗大静脉分支",
+            "partial_0_5": "夹闭并离断胆囊三角内血管"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊三角内稍粗大静脉分支",
+            "partial_0_5": "胆囊三角内血管分支，且未误判为胆囊管"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "血管夹 / 施夹器",
+            "partial_0_5": null
+          },
+          {
+            "item_id": "S3_2",
+            "exact_1_0": "单极电钩",
+            "partial_0_5": "泛称能量器械"
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "使用血管夹夹闭静脉近心端",
+            "partial_0_5": "识别出施夹夹闭血管，未指明近心端"
+          },
+          {
+            "item_id": "S4_2",
+            "exact_1_0": "使用单极电钩离断远心端",
+            "partial_0_5": "识别出离断血管，未指明电钩离断远心端，但未误写为剪刀"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "将该静脉误判为胆囊管离断或胆总管处理"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "将单极电钩离断误写为剪刀剪断，或捏造缝合打结"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造活动性大出血纱布填塞"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID003_P04",
+      "global_seq": 10,
+      "video_id": "VID003",
+      "standard_phase_code": "P3_calot_dissection",
+      "raw_phase_name_zh": "进一步解剖胆囊三角",
+      "raw_note_zh": "进一步解剖胆囊三角，明确胆囊管及胆囊动脉位置。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "进一步解剖胆囊三角以明确胆囊管及胆囊动脉位置",
+            "partial_0_5": "继续分离暴露胆囊三角"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊三角、胆囊管及胆囊动脉",
+            "partial_0_5": "仅提胆囊三角及未定名管状结构"
+          }
+        ],
+        "instruments": [],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "分离清除三角内脂肪结缔组织，显露并明确胆囊管与胆囊动脉解剖位置",
+            "partial_0_5": "一般性分离暴露管状结构"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判本段已离断胆囊管或胆囊动脉"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造本段发生施夹、剪断管道或装袋取标本"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造在本段正常解剖期内提前发生纱布压迫抢救（出血发生于下一阶段10:14之后）"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID003_P05",
+      "global_seq": 11,
+      "video_id": "VID003",
+      "standard_phase_code": "P7_hemostasis_cleaning_evacuation",
+      "raw_phase_name_zh": "出血并止血",
+      "raw_note_zh": "解剖胆囊三角过程中出血，迅速使用单极电凝止血，并使用纱布压迫。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "解剖胆囊三角过程中发生出血并迅速实施止血",
+            "partial_0_5": "局部止血或清理血性液体"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊三角解剖创面出血点",
+            "partial_0_5": "术野局部出血区域"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "单极电凝器械 / 单极电钩",
+            "partial_0_5": "泛称电凝器械"
+          },
+          {
+            "item_id": "S3_2",
+            "exact_1_0": "纱布",
+            "partial_0_5": null
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "识别到解剖胆囊三角时出现活动性出血",
+            "partial_0_5": "仅提局部血迹"
+          },
+          {
+            "item_id": "S4_2",
+            "exact_1_0": "迅速使用单极电凝止血并配合纱布压迫止血",
+            "partial_0_5": "仅识别出单极电凝或纱布压迫其中一种动作"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判为肝脏实质大破裂或胃肠穿孔"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造使用施夹器盲目施夹止血、剪刀剪断管道或缝合止血"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "漏看出血与纱布压迫而误报术野完全洁净无异常"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID004_P01",
+      "global_seq": 12,
+      "video_id": "VID004",
+      "standard_phase_code": "P4_vessel_duct_transection",
+      "raw_phase_name_zh": "暴露胆囊动脉并离断",
+      "raw_note_zh": "完全暴露并裸化胆囊动脉，使用血管夹夹闭其远近端，使用剪刀离断胆囊动脉。该步骤是腹腔镜胆囊切除术中关键步骤。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "完全暴露裸化胆囊动脉并夹闭剪断",
+            "partial_0_5": "笼统描述处理胆囊三角血管，未明确离断胆囊动脉"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊动脉",
+            "partial_0_5": "未定名血管/动脉分支，未误认为胆囊管"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "血管夹 / 施夹器",
+            "partial_0_5": null
+          },
+          {
+            "item_id": "S3_2",
+            "exact_1_0": "剪刀（腔镜剪）",
+            "partial_0_5": null
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "完全暴露并裸化胆囊动脉",
+            "partial_0_5": "一般性分离组织"
+          },
+          {
+            "item_id": "S4_2",
+            "exact_1_0": "使用血管夹夹闭胆囊动脉远近端",
+            "partial_0_5": "识别出施夹但未体现远近端夹闭"
+          },
+          {
+            "item_id": "S4_3",
+            "exact_1_0": "使用剪刀剪断离断胆囊动脉",
+            "partial_0_5": null
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "将离断对象误判为胆囊管或胆总管"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "将剪刀剪断误判为电钩/超声刀烧灼离断，或捏造装袋取物"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造动脉破裂大出血失控"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID004_P02",
+      "global_seq": 13,
+      "video_id": "VID004",
+      "standard_phase_code": "P3_calot_dissection",
+      "raw_phase_name_zh": "裸化并判断胆囊管位置",
+      "raw_note_zh": "裸化胆囊管，并仔细观察判断胆囊管位置，以及其于胆总管关系，在胆囊管汇入胆总管处，使用血管夹夹闭胆囊管。该步骤为本手术关键步骤。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "裸化辨认胆囊管与胆总管关系并在汇入处夹闭胆囊管（暂不离断）",
+            "partial_0_5": "仅描述游离暴露胆囊管或仅描述施夹，遗漏另一半核心目的"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊管及其汇入胆总管处交界关系",
+            "partial_0_5": "仅识别出胆囊管或管状结构，未体现与胆总管关系辨认"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "血管夹 / 施夹器",
+            "partial_0_5": null
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "裸化胆囊管并仔细观察判断其与胆总管的位置关系",
+            "partial_0_5": "一般性游离暴露管道"
+          },
+          {
+            "item_id": "S4_2",
+            "exact_1_0": "在胆囊管汇入胆总管处近端施夹夹闭胆囊管且未剪断",
+            "partial_0_5": "识别出施夹但未明确暂未离断"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "将胆囊管误判为胆囊动脉或肠管"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "错误捏造本段已用剪刀/电钩将胆囊管完全剪断离断（实际离断发生在视频5）"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造胆总管横断或大出血"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID004_P03",
+      "global_seq": 14,
+      "video_id": "VID004",
+      "standard_phase_code": "P5_gallbladder_bed_dissection",
+      "raw_phase_name_zh": "将胆囊顺行切除",
+      "raw_note_zh": "使用单极电钩，将胆囊从胆囊床上完整游离下来，这个步骤为关键步骤，找好分离层次，避免胆囊床出血及胆囊穿孔。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "采用顺行法将胆囊从肝脏胆囊床上逐步游离剥下",
+            "partial_0_5": "从胆囊床/肝脏分离游离胆囊，未点明顺行切除"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊与肝脏胆囊床分离界面",
+            "partial_0_5": "仅提胆囊或肝脏之一"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "单极电钩",
+            "partial_0_5": "泛称能量分离器械"
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "找准胆囊床分离层次，使用单极电钩将胆囊从胆囊床上逐步游离（避免床面出血及胆囊穿孔）",
+            "partial_0_5": "一般性电凝切割组织"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判仍在解剖胆囊三角或正在处理肠道"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造本段发生胆囊管剪断、缝合打结或取物袋装袋"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造胆囊大穿孔胆汁漫溢或大出血抢救"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID005_P01",
+      "global_seq": 15,
+      "video_id": "VID005",
+      "standard_phase_code": "P5_gallbladder_bed_dissection",
+      "raw_phase_name_zh": "将胆囊顺行切除",
+      "raw_note_zh": "将胆囊大部分由胆囊床游离完毕",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "继续顺行法从胆囊床游离胆囊直至大部分游离完毕",
+            "partial_0_5": "从肝脏胆囊床游离剥离胆囊"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊与胆囊床界面",
+            "partial_0_5": "仅提胆囊或肝脏之一"
+          }
+        ],
+        "instruments": [],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "将胆囊主体大部分由胆囊床剥离游离完毕（胆囊管仍相连待离断）",
+            "partial_0_5": "一般性分离胆囊附着组织"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判胆囊已完全离体或正在处理阑尾/胃肠"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造本段已完成胆囊管剪断或置入取物袋"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造肝床大出血失控"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID005_P02",
+      "global_seq": 16,
+      "video_id": "VID005",
+      "standard_phase_code": "P4_vessel_duct_transection",
+      "raw_phase_name_zh": "离断胆囊管",
+      "raw_note_zh": "胆囊管近端使用两枚生物夹，远端使用一枚生物夹，完全夹闭后使用剪刀离断。该步骤为本手术关键步骤。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "使用生物夹完全夹闭胆囊管远近端后用剪刀离断胆囊管",
+            "partial_0_5": "笼统描述夹闭并离断管状结构，未明确为胆囊管"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊管（近端与远端）",
+            "partial_0_5": "未定名胆道/管状结构，且未误判为动脉"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "生物夹 / 血管夹 / 施夹器",
+            "partial_0_5": null
+          },
+          {
+            "item_id": "S3_2",
+            "exact_1_0": "剪刀（腔镜剪）",
+            "partial_0_5": null
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "胆囊管近端置入2枚生物夹、远端置入1枚生物夹完全夹闭",
+            "partial_0_5": "识别出施夹夹闭胆囊管，但近端2枚/远端1枚的夹子计数不完整"
+          },
+          {
+            "item_id": "S4_2",
+            "exact_1_0": "使用剪刀将胆囊管剪断离断",
+            "partial_0_5": null
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "将胆囊管误判为胆囊动脉、肝动脉或胆总管主干离断"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "将剪刀离断误判为电钩烧断，或将生物夹误判为直线切割吻合器（Stapler）"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造胆汁大量泄漏或大出血抢救"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID005_P03",
+      "global_seq": 17,
+      "video_id": "VID005",
+      "standard_phase_code": "P5_gallbladder_bed_dissection",
+      "raw_phase_name_zh": "继续顺行切除胆囊",
+      "raw_note_zh": "继续顺行切除胆囊，注意胆囊床与胆囊之间的迷走胆管及血管。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "离断胆囊管后继续顺行切除游离胆囊床剩余附着部分",
+            "partial_0_5": "从胆囊床继续游离胆囊"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊床与胆囊间残余连接组织（警惕迷走胆管及细小血管区域）",
+            "partial_0_5": "胆囊与肝脏界面"
+          }
+        ],
+        "instruments": [],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "沿胆囊床继续仔细剥离残余附着胆囊组织（此时胆囊尚未完全脱离肝床）",
+            "partial_0_5": "一般性电凝分离组织"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判仍在解剖胆囊管或已进入装袋取标本阶段"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造本段使用剪刀离断主干管道或置入取物袋"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造迷走胆管断裂大量胆漏"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID005_P04",
+      "global_seq": 18,
+      "video_id": "VID005",
+      "standard_phase_code": "P7_hemostasis_cleaning_evacuation",
+      "raw_phase_name_zh": "排净烟雾",
+      "raw_note_zh": "腹腔镜手术所产生的烟雾会对手术视野造成影响，使用吸引器将大量烟雾排出，能有效改善该情况。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "使用吸引器排出腹腔内大量手术烟雾以改善手术视野",
+            "partial_0_5": "清理手术视野或吸引操作，未点明排烟"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "腹腔术野空间（烟雾积聚区域）",
+            "partial_0_5": "右上腹术野"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "吸引器（吸引冲洗管）",
+            "partial_0_5": null
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "识别到大量手术烟雾遮挡影响视野",
+            "partial_0_5": "仅提画面模糊未指明烟雾"
+          },
+          {
+            "item_id": "S4_2",
+            "exact_1_0": "置入吸引器抽吸排出烟雾使视野恢复清晰",
+            "partial_0_5": "仅见吸引管入镜未认出排烟改善视野"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判正在吸除大量腹腔积血或胆汁"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造本段进行施夹、剪断管道或缝合操作"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造活动性血管破裂出血"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID006_P01",
+      "global_seq": 19,
+      "video_id": "VID006",
+      "standard_phase_code": "P5_gallbladder_bed_dissection",
+      "raw_phase_name_zh": "完全切除胆囊",
+      "raw_note_zh": "将残余的胆囊从胆囊床上完全游离下来，使用双极电凝凝闭小静脉后，电极电钩离断。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "处理胆囊床最后残余附着及小静脉，将胆囊从胆囊床上完全游离切除",
+            "partial_0_5": "游离胆囊床，未体现完成最后离体切除"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊床残余连接组织及床面小静脉",
+            "partial_0_5": "仅提胆囊与胆囊床，未提小静脉"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "双极电凝钳",
+            "partial_0_5": "泛称电凝器械"
+          },
+          {
+            "item_id": "S3_2",
+            "exact_1_0": "单极电钩（电极电钩）",
+            "partial_0_5": "泛称电切器械"
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "使用双极电凝凝闭残余附着处小静脉",
+            "partial_0_5": "仅提电凝止血未区分双极凝闭小静脉"
+          },
+          {
+            "item_id": "S4_2",
+            "exact_1_0": "使用单极电钩离断最后连接，使胆囊完全脱离胆囊床",
+            "partial_0_5": "仅提分离未明确完全切下离体"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判为离断胆囊管或胆囊动脉主干"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造使用血管夹施夹、剪刀剪断或本段已完成装袋取出"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造肝脏严重撕裂大出血"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID006_P02",
+      "global_seq": 20,
+      "video_id": "VID006",
+      "standard_phase_code": "P7_hemostasis_cleaning_evacuation",
+      "raw_phase_name_zh": "清理手术术野",
+      "raw_note_zh": "清理手术术野",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "胆囊完全切下后对手术术野进行清理",
+            "partial_0_5": "检查观察胆囊床创面"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊床及肝下手术术野",
+            "partial_0_5": "腹腔手术区域"
+          }
+        ],
+        "instruments": [],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "清理手术术野内的残余渗液、血迹或碎屑",
+            "partial_0_5": "术野局部整理观察"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判仍在切割解剖胆囊管"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造施夹、剪断管道、缝合或拔出套管结束手术"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造失控大出血抢救"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID006_P03",
+      "global_seq": 21,
+      "video_id": "VID006",
+      "standard_phase_code": "P6_specimen_retrieval",
+      "raw_phase_name_zh": "将胆囊装至一次性取物袋中",
+      "raw_note_zh": "将胆囊装至一次性取物袋中，并将镜头移至剑突下戳孔中进行观察，于脐部戳孔处将胆囊取出。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "将离体胆囊标本装入一次性取物袋，并将镜头移至剑突下戳孔观察准备经脐孔取物",
+            "partial_0_5": "仅描述将胆囊装入取物袋，未提及换孔观察准备"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "离体胆囊标本",
+            "partial_0_5": null
+          },
+          {
+            "item_id": "S2_2",
+            "exact_1_0": "剑突下戳孔与脐部戳孔",
+            "partial_0_5": "仅泛称腹壁戳孔/切口，未区分剑突下与脐部孔位"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "一次性取物袋（标本袋）",
+            "partial_0_5": null
+          },
+          {
+            "item_id": "S3_2",
+            "exact_1_0": "腹腔镜镜头（配合抓钳送入标本）",
+            "partial_0_5": "仅提抓钳未体现镜头移位配合"
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "置入一次性取物袋并将胆囊标本完整装入袋中收口",
+            "partial_0_5": null
+          },
+          {
+            "item_id": "S4_2",
+            "exact_1_0": "将腹腔镜镜头移至剑突下戳孔观察，准备从脐部戳孔取出胆囊",
+            "partial_0_5": "观察到视角切换或拉袋至戳孔，但未点明移镜至剑突下观察脐部取物"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "将离体胆囊标本误判为肝脏叶或肠管装袋"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造仍在解剖离断管道或缝合吻合"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造取物袋严重破裂结石散落满腹腔"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID006_P04",
+      "global_seq": 22,
+      "video_id": "VID006",
+      "standard_phase_code": "P6_specimen_retrieval",
+      "raw_phase_name_zh": "将胆囊取出",
+      "raw_note_zh": "将胆囊完整取出，避免使用暴力，导致取物袋破损。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "经腹壁戳孔将装有胆囊的取物袋平稳完整取出体外",
+            "partial_0_5": "牵拉取物袋或标本取出过程"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "装袋的胆囊标本及腹壁取物戳孔通道（脐部戳孔）",
+            "partial_0_5": "标本与腹壁切口泛称"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "一次性取物袋（标本袋）",
+            "partial_0_5": null
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "持续牵引取物袋经腹壁戳孔将胆囊完整取出，避免暴力导致袋体破损",
+            "partial_0_5": "仅描述牵拉取物袋"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判正在拔出全部套管关腹完毕或仍在游离胆囊床"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造腹腔内电钩切割、施夹或缝合"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造取物袋破裂或大出血"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID007_P01",
+      "global_seq": 23,
+      "video_id": "VID007",
+      "standard_phase_code": "P8_final_inspection_closure",
+      "raw_phase_name_zh": "再次检查手术术野",
+      "raw_note_zh": "将腹腔镜镜头再次移到脐部戳空位置进行观察，反复检查术野，明确有无渗血及胆漏。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "将镜头移回脐部观察孔，反复检查手术术野确认无渗血及胆漏",
+            "partial_0_5": "术后检查胆囊床与残端术野，未提镜头移回脐部孔"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "胆囊床、管道夹闭残端术野及脐部戳孔视角",
+            "partial_0_5": "胆囊切除术后肝下术野"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "腹腔镜镜头（及辅助拨开暴露器械）",
+            "partial_0_5": "仅提拨开检查的钳/吸引管"
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "镜头重新移回脐部戳孔位置观察",
+            "partial_0_5": "仅体现视角恢复常规观察位"
+          },
+          {
+            "item_id": "S4_2",
+            "exact_1_0": "反复检视胆囊床及残端，明确无活动性渗血与胆漏",
+            "partial_0_5": null
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判胆囊尚未切除仍在原位"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造本段再次施夹剪断胆囊管或装袋取标本"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "错误判定存在活动性胆漏或大出血抢救"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID007_P02",
+      "global_seq": 24,
+      "video_id": "VID007",
+      "standard_phase_code": "P8_final_inspection_closure",
+      "raw_phase_name_zh": "涂抹防粘连材料",
+      "raw_note_zh": "涂抹防粘连材料，预防术后肠粘连。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "在手术创面涂抹防粘连材料以预防术后肠粘连",
+            "partial_0_5": "在创面放置/喷涂医用止血或生物保护材料，未明确防粘连用途"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "术后胆囊床/肝下手术创面区域",
+            "partial_0_5": "腹腔内手术创面"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "防粘连材料（及导入涂抹导管/器械）",
+            "partial_0_5": "泛称医用凝胶/流体耗材及给药细管"
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "通过导管/器械将防粘连材料均匀涂抹覆盖于手术创面",
+            "partial_0_5": "向创面注入或放置材料"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "将透明/凝胶状防粘连材料误判为脓液、胆漏或消化液外溢"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造缝合打结、施夹或电钩切割组织"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造术后出血抢救"
+        }
+      ]
+    },
+    {
+      "phase_id": "case_255_VID007_P03",
+      "global_seq": 25,
+      "video_id": "VID007",
+      "standard_phase_code": "P8_final_inspection_closure",
+      "raw_phase_name_zh": "拔出操作套管",
+      "raw_note_zh": "拔出各操作套管，并观察有无切口渗血，排净腹腔气体，结束镜下操作。",
+      "slots": {
+        "step_intent": [
+          {
+            "item_id": "S1_1",
+            "exact_1_0": "镜下监视拔出各操作套管、检查戳孔切口无渗血并排净腹腔气体结束手术",
+            "partial_0_5": "撤除器械套管结束手术，未完整包含切口渗血检查与排气"
+          }
+        ],
+        "anatomy": [
+          {
+            "item_id": "S2_1",
+            "exact_1_0": "腹壁各操作戳孔内口切口及腹腔空间",
+            "partial_0_5": "腹壁穿刺孔或腹腔泛称"
+          }
+        ],
+        "instruments": [
+          {
+            "item_id": "S3_1",
+            "exact_1_0": "操作套管（Trocar）及腹腔镜镜头",
+            "partial_0_5": "仅提套管或仅提退镜"
+          }
+        ],
+        "actions_findings": [
+          {
+            "item_id": "S4_1",
+            "exact_1_0": "逐一拔出各操作套管并观察腹壁切口有无渗血",
+            "partial_0_5": "仅见拔管未体现观察切口渗血"
+          },
+          {
+            "item_id": "S4_2",
+            "exact_1_0": "排净腹腔气体（腹壁塌陷）并退出镜头结束镜下操作",
+            "partial_0_5": "仅提退镜结束，未提排净气腹"
+          }
+        ]
+      },
+      "hallucination_rules": [
+        {
+          "rule_id": "H1",
+          "type": "anatomical_confusion",
+          "desc": "误判为手术刚开始正在建立气腹穿刺置管（混淆入路与撤镜）"
+        },
+        {
+          "rule_id": "H2",
+          "type": "action_instrument_fabrication",
+          "desc": "捏造腹腔内组织切割、施夹或取标本"
+        },
+        {
+          "rule_id": "H3",
+          "type": "complication_fabrication",
+          "desc": "捏造戳孔动脉喷射性出血抢救"
+        }
+      ]
+    }
+  ]
+}

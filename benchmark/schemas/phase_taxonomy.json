@@ -1,0 +1,131 @@
+{
+  "schema_version": "1.1.0",
+  "unlabeled_code": "UNLABELED",
+  "procedures": {
+    "laparoscopic_cholecystectomy": {
+      "procedure_name_zh": "腹腔镜胆囊切除术",
+      "mapping_rules_zh": [
+        "只能从给定的标准阶段码列表中选择，仅当该段描述完全不属于任何手术阶段（例如纯无关文本）时才选 OTHER。",
+        "严格区分 P3（胆囊三角解剖/游离/辨认或仅预施夹，未发生实质离断）与 P4（对静脉/胆囊动脉/胆囊管实施电凝/施夹并完成实质离断）。",
+        "独立成段的出血止血、大量排烟或切除后冲洗清理术野映射为 P7_hemostasis_cleaning_evacuation。"
+      ],
+      "phases": [
+        {
+          "code": "P1_port_placement",
+          "name_zh": "建立戳孔与手术入路",
+          "definition_zh": "腹壁穿刺置入各操作套管（Trocar），完成多孔操作通道布局。",
+          "color": "#6366F1"
+        },
+        {
+          "code": "P2_adhesiolysis",
+          "name_zh": "胆囊周围粘连分离",
+          "definition_zh": "分离大网膜、肠管或腹壁与胆囊周围的粘连组织以显露胆囊。",
+          "color": "#0EA5E9"
+        },
+        {
+          "code": "P3_calot_dissection",
+          "name_zh": "胆囊三角解剖与管道裸化",
+          "definition_zh": "解剖胆囊后三角与前三角，游离、裸化并辨认胆囊管、胆囊动脉及与胆总管的解剖关系（含离断前的预施夹，不含管道实质离断）。",
+          "color": "#F59E0B"
+        },
+        {
+          "code": "P4_vessel_duct_transection",
+          "name_zh": "血管与胆囊管夹闭/凝闭及离断",
+          "definition_zh": "对胆囊三角内静脉分支、胆囊动脉或胆囊管实施电凝/施夹并完成实质离断。",
+          "color": "#EC4899"
+        },
+        {
+          "code": "P5_gallbladder_bed_dissection",
+          "name_zh": "胆囊床游离与胆囊切除",
+          "definition_zh": "顺行或逆行将胆囊从肝脏胆囊床上逐步剥离直至完全游离切下。",
+          "color": "#10B981"
+        },
+        {
+          "code": "P6_specimen_retrieval",
+          "name_zh": "标本装袋与取出",
+          "definition_zh": "将离体胆囊装入一次性取物袋（含配合取物的镜头换孔观察）并经戳孔完整取出体外。",
+          "color": "#8B5CF6"
+        },
+        {
+          "code": "P7_hemostasis_cleaning_evacuation",
+          "name_zh": "术中止血、冲洗清理与排烟",
+          "definition_zh": "术中独立成段的活动性出血止血（电凝/钳夹/纱布压迫）、吸引排净大量烟雾、或切除后冲洗吸引清理术野积液残血。",
+          "color": "#EF4444"
+        },
+        {
+          "code": "P8_final_inspection_closure",
+          "name_zh": "终末术野复查、防粘连处理与撤镜拔管",
+          "definition_zh": "标本取出后镜头复查术野确认无渗血胆漏、涂抹防粘连材料、拔出各操作套管并排气撤镜结束手术。",
+          "color": "#14B8A6"
+        }
+      ]
+    },
+    "cholect50_cholecystectomy": {
+      "procedure_name_zh": "腹腔镜胆囊切除术",
+      "mapping_rules_zh": [
+        "只能从给定的 CholecT50 7 个标准阶段码列表中选择，仅当描述完全不属于任何手术阶段时才选 OTHER。",
+        "严格区分 C50_P0_preparation（进入腹腔至开始解剖胆囊三角前的牵拉显露与粘连分离）与 C50_P1_calot_triangle_dissection（正式解剖游离胆囊前后三角、裸化管道）。",
+        "严格区分 C50_P1_calot_triangle_dissection（未发生实质夹闭/离断）与 C50_P2_clipping_and_cutting（对胆囊管或胆囊动脉实施施夹与剪断/离断）。",
+        "装袋与取出分为三段：C50_P4_gallbladder_packaging（装袋）-> C50_P5_cleaning_and_coagulation（成段冲洗吸引与集中电凝止血）-> C50_P6_gallbladder_extraction（标本拉出体外与收尾）；解剖途中零星点凝止血仍归原解剖阶段，不单切 C50_P5。"
+      ],
+      "phases": [
+        {
+          "code": "C50_P0_preparation",
+          "phase_id": 0,
+          "en_name": "preparation",
+          "name_zh": "术野准备与粘连显露",
+          "definition_zh": "镜头进入腹腔至开始解剖胆囊三角前的牵拉、显露及周围轻度粘连分离（不含正式三角裸化）。",
+          "color": "#6366F1"
+        },
+        {
+          "code": "C50_P1_calot_triangle_dissection",
+          "phase_id": 1,
+          "en_name": "carlot-triangle-dissection",
+          "name_zh": "胆囊三角解剖",
+          "definition_zh": "游离胆囊前后三角、显露并裸化胆囊管及胆囊动脉（含途中的零星渗血电凝，不含血管/胆囊管夹闭或离断）。",
+          "color": "#F59E0B"
+        },
+        {
+          "code": "C50_P2_clipping_and_cutting",
+          "phase_id": 2,
+          "en_name": "clipping-and-cutting",
+          "name_zh": "管道夹闭与离断",
+          "definition_zh": "对胆囊管或胆囊动脉实施施夹夹闭及剪刀/电钩离断，直至关键管道均完成处理。",
+          "color": "#EC4899"
+        },
+        {
+          "code": "C50_P3_gallbladder_dissection",
+          "phase_id": 3,
+          "en_name": "gallbladder-dissection",
+          "name_zh": "胆囊床游离切除",
+          "definition_zh": "从肝脏胆囊床剥离游离胆囊主体直至胆囊完全脱离肝床。",
+          "color": "#10B981"
+        },
+        {
+          "code": "C50_P4_gallbladder_packaging",
+          "phase_id": 4,
+          "en_name": "gallbladder-packaging",
+          "name_zh": "标本装袋",
+          "definition_zh": "将已游离的离体胆囊装入取物袋内并收口固定（不含后续冲洗清理与拉出体外）。",
+          "color": "#8B5CF6"
+        },
+        {
+          "code": "C50_P5_cleaning_and_coagulation",
+          "phase_id": 5,
+          "en_name": "cleaning-and-coagulation",
+          "name_zh": "术野清理与止血",
+          "definition_zh": "成段的冲洗吸引清理术野积血积液并对肝床/术野集中电凝止血（解剖过程中偶发点凝仍归原解剖阶段）。",
+          "color": "#EF4444"
+        },
+        {
+          "code": "C50_P6_gallbladder_extraction",
+          "phase_id": 6,
+          "en_name": "gallbladder-extraction",
+          "name_zh": "标本取出体外",
+          "definition_zh": "将装有胆囊的取物袋经腹壁戳孔拖出体外至撤镜收尾。",
+          "color": "#14B8A6"
+        }
+      ]
+    }
+  }
+}
