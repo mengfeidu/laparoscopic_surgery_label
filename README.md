@@ -1,5 +1,12 @@
 # 腹腔镜手术视频 5 Hz 标注仓库
 
+## Benchmark 与完整视频实验入口
+
+- [Benchmark 使用指南](benchmark/USAGE.md)：临床阶段评测、CholecT50 阶段与三元组评测、数值预测直接评分。
+- [完整视频标注与 prompt 实验](experiments/hms_surgvtg/README.md)：Claude prompt 设计与复核、Gemini 完整视频标注、Astra / Opus 整时间轴图像输入、已有预测重新评分。
+
+下面的 5 Hz 窗口流程、benchmark 内置滑窗 baseline、完整视频实验是不同入口；复现实验时请使用对应说明中的输入协议。
+
 逐张读取按时间排列的真实视频帧，标注“哪把器械、对什么目标、做了什么动作、出现什么可见变化”。默认模型为现有 OpenAI 兼容接口中的 **`gemini-4-argon`（Gemini 4）**，默认基地址为 `https://api3.xhub.chat/v1`，可按实际服务修改。
 
 运行环境：macOS / Linux、Python 3.10+、ffmpeg / ffprobe。`start.sh` 首次创建本地 `.venv` 并安装依赖，后续复用。仓库不包含视频或 API key。

@@ -1,0 +1,121 @@
+{
+  "snapshot_date": "2026-12-09",
+  "source": "reviewed experimental source files; media, GT and credentials excluded",
+  "files": [
+    {
+      "source": "hms_surgvtg_argon_eval_20261208_v1/run_annotation.py",
+      "destination": "experiments/hms_surgvtg/argon/run_annotation.py",
+      "source_sha256": "9c1a1deab59183366563b3aad5680ddd78da937b3c3c8bda07b713d276b28a7f",
+      "published_sha256": "f3dc8542109662cf3355ef1d44a525559fc26f3987c3e79b442c0a98cc2d5533"
+    },
+    {
+      "source": "hms_surgvtg_argon_eval_20261208_v1/evaluate.py",
+      "destination": "experiments/hms_surgvtg/argon/evaluate.py",
+      "source_sha256": "84d8f4d6a02d12b728d433fb6721698ffdba418d41aac3dc33ec6f6998f050bc",
+      "published_sha256": "84d8f4d6a02d12b728d433fb6721698ffdba418d41aac3dc33ec6f6998f050bc"
+    },
+    {
+      "source": "hms_surgvtg_argon_eval_20261208_v1/test_metrics.py",
+      "destination": "experiments/hms_surgvtg/argon/test_metrics.py",
+      "source_sha256": "627d33a3fd91d1c4258ec789a11141b4e732a5624a419667c0c761d6dcd9a5b0",
+      "published_sha256": "627d33a3fd91d1c4258ec789a11141b4e732a5624a419667c0c761d6dcd9a5b0"
+    },
+    {
+      "source": "hms_surgvtg_argon_eval_20261208_v1/system_prompt.txt",
+      "destination": "experiments/hms_surgvtg/argon/system_prompt.txt",
+      "source_sha256": "56631fe89b7b9733f20f4a2a54f21e05f47d8c46d9a52c85c1cf8618a6739bb9",
+      "published_sha256": "56631fe89b7b9733f20f4a2a54f21e05f47d8c46d9a52c85c1cf8618a6739bb9"
+    },
+    {
+      "source": "hms_surgvtg_claude_prompt_20261208_v1/write_prompt_with_claude.py",
+      "destination": "experiments/hms_surgvtg/prompt_design/write_prompt_with_claude.py",
+      "source_sha256": "577e9fce471644ab871c9fee3b82ddc75f93fe8e93788425f6de533cebaf85d1",
+      "published_sha256": "40e0a193901564b00833a14ef244f6f2ae6c5fe891f59345c193dd3353cf4ede"
+    },
+    {
+      "source": "hms_surgvtg_claude_prompt_20261208_v1/revise_prompt_with_claude.py",
+      "destination": "experiments/hms_surgvtg/prompt_design/revise_prompt_with_claude.py",
+      "source_sha256": "dc26a20623eca3e3857f5e1340d436f3742c339628275f2a9bac4fc6944269e0",
+      "published_sha256": "dc26a20623eca3e3857f5e1340d436f3742c339628275f2a9bac4fc6944269e0"
+    },
+    {
+      "source": "hms_surgvtg_claude_prompt_20261208_v1/system_prompt.txt",
+      "destination": "experiments/hms_surgvtg/prompt_design/system_prompt.txt",
+      "source_sha256": "56631fe89b7b9733f20f4a2a54f21e05f47d8c46d9a52c85c1cf8618a6739bb9",
+      "published_sha256": "56631fe89b7b9733f20f4a2a54f21e05f47d8c46d9a52c85c1cf8618a6739bb9"
+    },
+    {
+      "source": "hms_surgvtg_claude_prompt_20261208_v1/system_prompt.initial.txt",
+      "destination": "experiments/hms_surgvtg/prompt_design/system_prompt.initial.txt",
+      "source_sha256": "4d2a688ddf601bad0a8f79c1ce9c725487dbb5e9e63aea6fa466670d8acd4780",
+      "published_sha256": "4d2a688ddf601bad0a8f79c1ce9c725487dbb5e9e63aea6fa466670d8acd4780"
+    },
+    {
+      "source": "hms_surgvtg_claude_prompt_20261208_v1/system_prompt.claude_revision.txt",
+      "destination": "experiments/hms_surgvtg/prompt_design/system_prompt.claude_revision.txt",
+      "source_sha256": "b1878da03e6b772e928c4d86c4c0f3a3af0e479f4f3fa33ce99baab12ef58d1c",
+      "published_sha256": "b1878da03e6b772e928c4d86c4c0f3a3af0e479f4f3fa33ce99baab12ef58d1c"
+    },
+    {
+      "source": "cholect50_rescore_20261209_v1/adapt_predictions.py",
+      "destination": "experiments/hms_surgvtg/rescore/adapt_predictions.py",
+      "source_sha256": "e3cfe871aafa27e9087d8bff31b3058b7ed4b0128d3ff0d988e6860a96332ce3",
+      "published_sha256": "e3cfe871aafa27e9087d8bff31b3058b7ed4b0128d3ff0d988e6860a96332ce3"
+    },
+    {
+      "source": "cholect50_rescore_20261209_v1/run_rescore.py",
+      "destination": "experiments/hms_surgvtg/rescore/run_rescore.py",
+      "source_sha256": "86940670bd1e32f15bc21c17239396ca4c8722b353a89fe7f08c28a4d34cf99e",
+      "published_sha256": "5aa38757168e47107f988812b305cb324577a4258a12345462dd1a42c0712ffe"
+    },
+    {
+      "source": "hms_surgvtg_astra_opus_eval_20261209_v1/workflow.py",
+      "destination": "experiments/hms_surgvtg/astra_opus/workflow.py",
+      "source_sha256": "acadffa6f1f67ade114afb70a37079402f80979a860cc59b483824cd89d143b6",
+      "published_sha256": "5bb893e298158a844369260d9457c0a00853313de82aaaa9fd933348ac5a43d7"
+    },
+    {
+      "source": "hms_surgvtg_astra_opus_eval_20261209_v1/evaluate_new.py",
+      "destination": "experiments/hms_surgvtg/astra_opus/evaluate_new.py",
+      "source_sha256": "66f9df49e027ba0e1ae213c7681b4b089459174c4e3015454aa6599fd8d446e5",
+      "published_sha256": "abe19d6452456343a04eb092f4fb5e42ebb0d9c7092f5da5faef22cdb83235ae"
+    },
+    {
+      "source": "hms_surgvtg_astra_opus_eval_20261209_v1/adapt_predictions.py",
+      "destination": "experiments/hms_surgvtg/astra_opus/adapt_predictions.py",
+      "source_sha256": "da834a806cf68318fd63f6c2cbe3ca702ab073e3862d18c3028710ee136f18e2",
+      "published_sha256": "da834a806cf68318fd63f6c2cbe3ca702ab073e3862d18c3028710ee136f18e2"
+    },
+    {
+      "source": "hms_surgvtg_astra_opus_eval_20261209_v1/frozen_validation.py",
+      "destination": "experiments/hms_surgvtg/astra_opus/frozen_validation.py",
+      "source_sha256": "9c1a1deab59183366563b3aad5680ddd78da937b3c3c8bda07b713d276b28a7f",
+      "published_sha256": "f3dc8542109662cf3355ef1d44a525559fc26f3987c3e79b442c0a98cc2d5533"
+    },
+    {
+      "source": "hms_surgvtg_astra_opus_eval_20261209_v1/prepare_astra.py",
+      "destination": "experiments/hms_surgvtg/astra_opus/prepare_astra.py",
+      "source_sha256": "0918e916601362e9941d7913f9b5716235fb0c42c52c5a05bb7660e8c781fea8",
+      "published_sha256": "0918e916601362e9941d7913f9b5716235fb0c42c52c5a05bb7660e8c781fea8"
+    },
+    {
+      "source": "hms_surgvtg_astra_opus_eval_20261209_v1/system_prompt.txt",
+      "destination": "experiments/hms_surgvtg/astra_opus/system_prompt.txt",
+      "source_sha256": "56631fe89b7b9733f20f4a2a54f21e05f47d8c46d9a52c85c1cf8618a6739bb9",
+      "published_sha256": "56631fe89b7b9733f20f4a2a54f21e05f47d8c46d9a52c85c1cf8618a6739bb9"
+    },
+    {
+      "source": "local prompt review/finalize_prompt.py",
+      "destination": "experiments/hms_surgvtg/prompt_design/finalize_prompt.py",
+      "source_sha256": "de124d717dea229587342e0177be24fa16d035dcb7b4370dbd2338db5f212294",
+      "published_sha256": "de124d717dea229587342e0177be24fa16d035dcb7b4370dbd2338db5f212294"
+    }
+  ],
+  "packaging_changes": [
+    "Project, dataset, ffmpeg and reference Gemini run paths accept environment overrides.",
+    "API configuration supports environment-only credentials and environment precedence.",
+    "Rescoring uses the invoking Python interpreter.",
+    "Prompts, inference semantics, normalization and scoring logic are unchanged.",
+    "Protocol metadata now records the existing Astra 20x4 packing for videos exceeding 50 default sheets."
+  ]
+}
