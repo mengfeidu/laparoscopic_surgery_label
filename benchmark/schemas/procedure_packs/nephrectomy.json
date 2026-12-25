@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0.0",
+  "pack_id": "nephrectomy",
+  "procedure_code": "laparoscopic_nephrectomy",
+  "procedure_name_en": "Laparoscopic Radical / Partial Nephrectomy",
+  "procedure_name_zh": "腹腔镜肾切除 / 肾部分切除术（经腹 / 经腹膜后）",
+  "kb_references": ["NM408", "NM409", "NM410"],
+  "triplet_spec_path": null,
+  "supports_mediated_target": true,
+  "video_profile": {
+    "target_global_fps": 0.5,
+    "max_global_frames": 2400,
+    "local_clip_sec": 90.0,
+    "local_overlap_sec": 10.0,
+    "high_res_phase_codes": [
+      "RN_P3_renal_hilum_dissection_control",
+      "RN_P4_tumor_excision_or_kidney_mobilization",
+      "RN_P5_renorrhaphy_unclamping"
+    ],
+    "fine_detail_instruments": ["clipper", "scissors", "needle_holder", "ultrasonic_shears"]
+  },
+  "phases": [
+    {"code": "RN_P1_access_space_creation", "phase_id": 0, "en_name": "access-and-space-creation", "name_zh": "建立通道与腹腔/腹膜后间隙构建", "definition": "建立腹膜后间隙（球囊扩张/清理腹膜外脂肪）或经腹游离结肠旁沟显露肾周筋膜。"},
+    {"code": "RN_P2_gerota_fascia_exposure", "phase_id": 1, "en_name": "gerota-fascia-exposure", "name_zh": "切开肾周筋膜与显露肾脏/肿瘤", "definition": "沿腰大肌前缘游离切开 Gerota 筋膜，显露肾脏表面、输尿管及肾肿瘤轮廓。"},
+    {"code": "RN_P3_renal_hilum_dissection_control", "phase_id": 2, "en_name": "renal-hilum-dissection-and-control", "name_zh": "肾蒂解剖与肾动静脉阻断/离断", "definition": "精细解剖肾动脉与肾静脉：根治性切除则施夹/吻合器离断肾动静脉；肾部分切除则置入 Bulldog 血管夹阻断肾动脉。"},
+    {"code": "RN_P4_tumor_excision_or_kidney_mobilization", "phase_id": 3, "en_name": "resection-or-mobilization", "name_zh": "肾肿瘤切除或全肾/输尿管游离离断", "definition": "肾部分切除：沿假包膜外冷剪刀完整剜除/切除肿瘤；根治性切除：游离肾上极、背腹侧及夹闭离断输尿管。"},
+    {"code": "RN_P5_renorrhaphy_unclamping", "phase_id": 4, "en_name": "renorrhaphy-and-unclamping", "name_zh": "肾创面缝合重建与松开阻断（肾部分切除）", "definition": "倒刺线分两层缝合关闭集合系统及肾实质创面、Hem-o-lok 滑夹锚定，松开肾动脉阻断夹确认止血（根治性切除可跳过）。"},
+    {"code": "RN_P6_specimen_drain_closure", "phase_id": 5, "en_name": "specimen-extraction-drain-and-closure", "name_zh": "标本装袋取出、复查止血、置引流与关腹", "definition": "装袋取出标本，复查肾窝/创面无活动性出血，放置肾窝引流管并撤镜关腹。"}
+  ],
+  "workflow_dag": {
+    "switch_penalty": 24.0,
+    "skip_step_penalty": 12.0,
+    "start_skip_penalty": 15.0,
+    "max_free_start_index": 1,
+    "free_forward_jumps": [["RN_P4_tumor_excision_or_kidney_mobilization", "RN_P6_specimen_drain_closure"]],
+    "allowed_backward_edges": [["RN_P6_specimen_drain_closure", "RN_P5_renorrhaphy_unclamping", 25.0]]
+  },
+  "instruments": [
+    {"name": "grasper", "appearance": "无损伤抓钳"},
+    {"name": "ultrasonic_shears", "appearance": "超声刀"},
+    {"name": "bipolar", "appearance": "双极电凝钳"},
+    {"name": "scissors", "appearance": "冷剪刀 / 腔镜剪刀"},
+    {"name": "clipper", "appearance": "Hem-o-lok 施夹器"},
+    {"name": "needle_holder", "appearance": "持针器"},
+    {"name": "irrigator", "appearance": "冲洗吸引器"}
+  ],
+  "verbs": ["grasp", "retract", "dissect", "coagulate", "seal_divide", "clip", "cut", "needle_drive", "pull_suture", "tie_knot", "aspirate", "irrigate", "pack"],
+  "targets": [
+    "kidney", "renal_tumor", "renal_artery", "renal_vein", "ureter", "gerota_fascia",
+    "adrenal_gland", "suture_needle", "suture_thread", "gauze", "clip", "drain_tube", "retrieval_bag", "blood_fluid", "specimen"
+  ],
+  "critical_verbs": ["clip", "cut", "needle_drive", "pack"],
+  "brief_verbs": ["coagulate", "seal_divide", "aspirate", "irrigate"],
+  "operational_verb_rules": [
+    "肾部分切除需精确打点肾动脉阻断开始（热缺血起点）与阻断解除（热缺血终点）。"
+  ],
+  "clinical_kb_notes": [
+    "[泌尿肾切除要点] 严格区分肾动脉、肾静脉、输尿管与肾上腺；肾部分切除重点记录热缺血时间与集合系统缝合。"
+  ],
+  "phase_action_constraints": {
+    "pack_allowed_phases": ["RN_P6_specimen_drain_closure"]
+  },
+  "studio_meta": {
+    "specialty_zh": "泌尿外科",
+    "short_name_zh": "腹腔镜肾切除 / 肾部分切除",
+    "default_target_groups": ["泌尿妇科", "通用解剖", "通用耗材/介质"],
+    "anatomy_pool_zh": ["肾脏", "肾肿瘤", "肾动脉", "肾静脉", "生殖腺静脉", "输尿管", "肾上腺", "Gerota筋膜", "腰大肌", "肾创面/集合系统"],
+    "instrument_pool_zh": ["穿刺套管(Trocar)", "无损伤抓钳", "超声刀", "双极电凝钳", "冷剪刀", "Bulldog血管阻断夹", "Hem-o-lok施夹器", "持针器", "倒刺缝线", "冲洗吸引管", "一次性取物袋", "引流管"],
+    "finding_pool_zh": ["肾动脉阻断", "松开肾动脉阻断夹", "肿瘤完整切除", "集合系统严密缝合", "肾创面无渗血", "放置肾窝引流管", "标本装袋取出"],
+    "extra_l2_events": [
+      {"id": "renal_artery_clamp_on", "category": "biliary", "label_zh": "肾动脉阻断(热缺血开始)", "color": "#06b6d4", "hint": "Bulldog 夹闭合阻断肾动脉瞬间"},
+      {"id": "renal_artery_clamp_off", "category": "biliary", "label_zh": "肾动脉开放(热缺血结束)", "color": "#3b82f6", "hint": "取下血管阻断夹恢复肾脏血供瞬间"}
+    ],
+    "phase_ui": {
+      "RN_P1_access_space_creation": {"short_zh": "RN01 建间隙", "color": "#38bdf8"},
+      "RN_P2_gerota_fascia_exposure": {"short_zh": "RN02 显露肾周", "color": "#818cf8"},
+      "RN_P3_renal_hilum_dissection_control": {"short_zh": "RN03 肾蒂控制", "color": "#ec4899"},
+      "RN_P4_tumor_excision_or_kidney_mobilization": {"short_zh": "RN04 切除游离", "color": "#f59e0b"},
+      "RN_P5_renorrhaphy_unclamping": {"short_zh": "RN05 缝合开放", "color": "#22c55e"},
+      "RN_P6_specimen_drain_closure": {"short_zh": "RN06 取物引流关腹", "color": "#a855f7"}
+    }
+  }
+}

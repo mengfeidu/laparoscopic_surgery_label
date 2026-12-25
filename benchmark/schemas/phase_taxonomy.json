@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.1.0",
+  "schema_version": "1.2.0",
   "unlabeled_code": "UNLABELED",
   "procedures": {
     "laparoscopic_cholecystectomy": {
@@ -58,6 +58,282 @@
           "definition_zh": "标本取出后镜头复查术野确认无渗血胆漏、涂抹防粘连材料、拔出各操作套管并排气撤镜结束手术。",
           "color": "#14B8A6"
         }
+      ]
+    },
+    "laparoscopic_cholecystectomy_lcbde": {
+      "procedure_name_zh": "腹腔镜胆囊切除 + 胆总管探查取石 / T管引流术",
+      "mapping_rules_zh": [
+        "只能从给定的 13 个 LC+LCBDE 标准阶段码中选择，仅当描述完全不属于任何手术阶段时才选 OTHER。",
+        "严格区分 L_P03（胆囊三角解剖裸化，未实质离断）与 L_P04（血管/胆囊管施夹凝闭并实质离断）。",
+        "严格区分胆道重建四步骤：L_P06（胆总管显露穿刺与切开）、L_P07（胆道镜探查与取石冲洗）、L_P08（T管修剪与置入胆总管）、L_P09（胆总管切口缝合与测漏）。",
+        "腹腔引流管放置（L_P12）独立于终末复查撤镜（L_P13）；独立成段的止血冲洗排烟归入 L_P11。"
+      ],
+      "phases": [
+        {
+          "code": "L_P01_port_placement",
+          "name_zh": "建立戳孔与手术入路",
+          "definition_zh": "腹壁穿刺置入各操作套管（Trocar）及初始腹腔探查显露。",
+          "color": "#6366F1"
+        },
+        {
+          "code": "L_P02_adhesiolysis",
+          "name_zh": "胆囊及肝门周围粘连分离",
+          "definition_zh": "分离大网膜、十二指肠、胃窦或腹壁与胆囊/肝十二指肠韧带周围粘连以显露术野。",
+          "color": "#0EA5E9"
+        },
+        {
+          "code": "L_P03_calot_dissection",
+          "name_zh": "胆囊三角解剖与管道裸化",
+          "definition_zh": "解剖胆囊前后三角，游离裸化胆囊管、胆囊动脉及与胆总管汇合关系（含离断前预施夹，不含实质离断）。",
+          "color": "#F59E0B"
+        },
+        {
+          "code": "L_P04_vessel_duct_transection",
+          "name_zh": "血管与胆囊管夹闭/凝闭及离断",
+          "definition_zh": "对胆囊动脉、小静脉支或胆囊管实施 Hem-o-lok/钛夹夹闭或双极凝闭并完成实质离断。",
+          "color": "#EC4899"
+        },
+        {
+          "code": "L_P05_gallbladder_bed_dissection",
+          "name_zh": "胆囊床游离与胆囊切除",
+          "definition_zh": "顺行或逆行将胆囊从肝脏胆囊床逐步剥离游离直至切除（含暂时留置牵拉协助胆道探查或完全切下）。",
+          "color": "#10B981"
+        },
+        {
+          "code": "L_P06_cbd_exposure_incision",
+          "name_zh": "胆总管显露、穿刺确认与切开",
+          "definition_zh": "游离显露肝十二指肠韧带与胆总管前壁，穿刺抽出胆汁确认后纵行切开胆总管前壁。",
+          "color": "#D946EF"
+        },
+        {
+          "code": "L_P07_choledochoscopy_lithotripsy",
+          "name_zh": "胆道镜探查与取石/冲洗",
+          "definition_zh": "置入胆道镜探查肝内外胆管，配合冲洗、网篮取石或钳夹取石并确认胆道下端通畅（含腹腔镜下配合引导与等待期）。",
+          "color": "#06B6D4"
+        },
+        {
+          "code": "L_P08_ttube_placement",
+          "name_zh": "T型引流管修剪与置入胆总管",
+          "definition_zh": "将修剪后的 T 型引流管短臂置入胆总管上下端并调整位置贴合切口。",
+          "color": "#3B82F6"
+        },
+        {
+          "code": "L_P09_cbd_suturing",
+          "name_zh": "胆总管切口缝合与注水测漏",
+          "definition_zh": "使用持针器与可吸收缝线连续或间断缝合胆总管前壁切口（一期缝合或围绕T管缝合）、打结剪线并注水试漏。",
+          "color": "#2563EB"
+        },
+        {
+          "code": "L_P10_specimen_retrieval",
+          "name_zh": "标本（胆囊/结石）装袋与取出",
+          "definition_zh": "将离体胆囊及取出的胆管结石装入一次性取物袋，经腹壁戳孔完整取出体外。",
+          "color": "#8B5CF6"
+        },
+        {
+          "code": "L_P11_hemostasis_cleaning",
+          "name_zh": "术中止血、冲洗清理与排烟",
+          "definition_zh": "独立成段的活动性出血止血（电凝/钳夹/纱布压迫）、冲洗吸引积血胆汁或集中排烟。",
+          "color": "#EF4444"
+        },
+        {
+          "code": "L_P12_drain_placement",
+          "name_zh": "腹腔引流管放置与引出",
+          "definition_zh": "向文氏孔/肝下间隙放置腹腔引流管、调整引流位置并将引流管/T管长臂经戳孔引出体外。",
+          "color": "#0D9488"
+        },
+        {
+          "code": "L_P13_final_inspection_closure",
+          "name_zh": "终末术野复查、防粘连处理与撤镜拔管",
+          "definition_zh": "终末复查术野及胆总管缝合口无出血胆漏、清点纱布、直视下拔除各套管并排气撤镜结束手术。",
+          "color": "#14B8A6"
+        }
+      ]
+    },
+    "laparoscopic_gastrectomy": {
+      "procedure_name_zh": "腹腔镜胃癌根治术",
+      "mapping_rules_zh": [
+        "只能从给定的 G_P1–G_P7 标准阶段码中选择，仅当描述完全不属于任何手术阶段时才选 OTHER。",
+        "严格区分幽门下区解剖（G_P3）与胰上缘/小弯清扫（G_P4），以及消化道离断（G_P5）与重建吻合（G_P6）。"
+      ],
+      "phases": [
+        {
+          "code": "G_P1_exploration_access",
+          "name_zh": "探查与术野建立",
+          "definition_zh": "建立戳孔、腹腔分期探查、肝叶悬吊与初始显露。",
+          "color": "#6366F1"
+        },
+        {
+          "code": "G_P2_greater_curvature_mobilization",
+          "name_zh": "大弯侧游离与网膜囊显露",
+          "definition_zh": "离断胃结肠韧带、处理胃网膜左血管及第4组淋巴结区域游离。",
+          "color": "#0EA5E9"
+        },
+        {
+          "code": "G_P3_infrapyloric_dissection",
+          "name_zh": "幽门下区解剖与血管离断",
+          "definition_zh": "显露并处理胃网膜右动静脉及第6组淋巴结清扫、游离十二指肠下缘。",
+          "color": "#F59E0B"
+        },
+        {
+          "code": "G_P4_suprapancreatic_ln_dissection",
+          "name_zh": "胰上缘与小弯侧淋巴结清扫",
+          "definition_zh": "沿肝总动脉、胃左动脉、脾动脉及腹腔干解剖清扫第7/8a/9/11p/12a/5/1/3组淋巴结并离断主要血管。",
+          "color": "#EC4899"
+        },
+        {
+          "code": "G_P5_transection_resection",
+          "name_zh": "消化道离断与标本切除",
+          "definition_zh": "使用直线切割吻合器离断十二指肠及胃体/食管完成切除。",
+          "color": "#10B981"
+        },
+        {
+          "code": "G_P6_reconstruction_anastomosis",
+          "name_zh": "消化道重建与吻合",
+          "definition_zh": "建立吻合口（Billroth I/II、Roux-en-Y 或 Delta 吻合）及共同开口缝合/闭合。",
+          "color": "#2563EB"
+        },
+        {
+          "code": "G_P7_hemostasis_inspection_retrieval",
+          "name_zh": "止血冲洗、标本取出与关腹",
+          "definition_zh": "术野止血、冲洗吸引、吻合口复查、装袋取出标本、置引流管与撤镜。",
+          "color": "#14B8A6"
+        }
+      ]
+    },
+    "laparoscopic_colorectal_resection": {
+      "procedure_name_zh": "腹腔镜结直肠癌手术",
+      "mapping_rules_zh": [
+        "只能从给定的 C_P1–C_P6 标准阶段码中选择，仅当描述完全不属于任何手术阶段时才选 OTHER。",
+        "严格区分中央血管解剖结扎（C_P2）、系膜融合平面游离（C_P3）、肠管离断（C_P4）与吻合/造口（C_P5）。"
+      ],
+      "phases": [
+        {
+          "code": "C_P1_exploration_exposure",
+          "name_zh": "探查与小肠拨离显露",
+          "definition_zh": "腹腔探查、体位与小肠牵拉显露系膜根部及解剖标志。",
+          "color": "#6366F1"
+        },
+        {
+          "code": "C_P2_central_vascular_ligation",
+          "name_zh": "中央血管解剖结扎与淋巴结清扫",
+          "definition_zh": "解剖裸化主要系膜血管（IMA/IMV、ICA/ICV、MCA 等）并施夹/结扎离断。",
+          "color": "#EC4899"
+        },
+        {
+          "code": "C_P3_mesocolic_or_tme_dissection",
+          "name_zh": "系膜平面游离（CME / TME）",
+          "definition_zh": "沿胚胎融合筋膜间隙（Toldt / Gerota / 盆筋膜 / Denonvilliers 筋膜）游离肠管系膜并保护神经输尿管。",
+          "color": "#F59E0B"
+        },
+        {
+          "code": "C_P4_bowel_transection",
+          "name_zh": "肠管裸化与离断",
+          "definition_zh": "裸化拟切线肠壁并使用切割吻合器离断肠管。",
+          "color": "#10B981"
+        },
+        {
+          "code": "C_P5_anastomosis_or_ostomy",
+          "name_zh": "消化道吻合或造口构建",
+          "definition_zh": "完成端端/侧侧吻合、吻合口加固/试漏，或构建末端/袢式造口。",
+          "color": "#2563EB"
+        },
+        {
+          "code": "C_P6_hemostasis_inspection_closure",
+          "name_zh": "止血冲洗、标本取出与收尾",
+          "definition_zh": "冲洗吸引、止血复查、标本取出、引流管放置与撤镜。",
+          "color": "#14B8A6"
+        }
+      ]
+    },
+    "laparoscopic_generic": {
+      "procedure_name_zh": "通用腹腔镜手术（任意腹腔镜术式兜底分类体系）",
+      "mapping_rules_zh": [
+        "适用于尚未建立专属阶段体系的任何腹腔镜手术，按 7 个跨专科通用宏观阶段归类，允许在备注/自定义名中补充具体解剖部位。",
+        "仅当镜头完全拔出体外或画面完全不可辨时标 P0_out_of_body。"
+      ],
+      "phases": [
+        {"code": "U_P01_access_exploration", "name_zh": "建立通道与腹腔探查", "definition_zh": "建立气腹、穿刺置入 Trocar 并行全腹腔/盆腔探查。", "color": "#38BDF8"},
+        {"code": "U_P02_adhesiolysis_exposure", "name_zh": "粘连松解与靶区显露", "definition_zh": "分离周围粘连、牵拉暴露目标术区解剖界面。", "color": "#818CF8"},
+        {"code": "U_P03_vascular_pedicle_control", "name_zh": "主要血管 / 蒂部解剖、夹闭与离断", "definition_zh": "游离裸化供应血管/蒂部/管道并施夹、凝闭或离断。", "color": "#F43F5E"},
+        {"code": "U_P04_organ_resection_dissection", "name_zh": "靶器官 / 病灶游离、切除或剥除", "definition_zh": "沿目标解剖层面游离、离断或剥除病变器官、肿瘤或病灶。", "color": "#F59E0B"},
+        {"code": "U_P05_reconstruction_repair", "name_zh": "重建、吻合、缝合修补或置入植入物", "definition_zh": "执行管腔重建吻合、缺损缝合修补、补片铺置固定或腔内导管置入。", "color": "#22C55E"},
+        {"code": "U_P06_specimen_extraction", "name_zh": "标本装袋与取出体外", "definition_zh": "将离体标本装入取物袋并经戳孔或辅助切口取出体外。", "color": "#A855F7"},
+        {"code": "U_P07_hemostasis_drain_closure", "name_zh": "止血冲洗、放置引流管与关腹撤镜", "definition_zh": "独立止血、冲洗吸引、复查创面、按需放置引流管并撤镜关腹。", "color": "#14B8A6"}
+      ]
+    },
+    "laparoscopic_appendectomy": {
+      "procedure_name_zh": "腹腔镜阑尾切除术（LA）",
+      "mapping_rules_zh": ["严格区分阑尾系膜血管离断（A_P3）与阑尾根部结扎/夹闭离断（A_P4）。"],
+      "phases": [
+        {"code": "A_P1_access_exploration", "name_zh": "建孔探查与寻找阑尾", "definition_zh": "置入 Trocar，探查腹盆腔并显露阑尾。", "color": "#38BDF8"},
+        {"code": "A_P2_adhesiolysis_mobilization", "name_zh": "粘连分离与阑尾游离", "definition_zh": "分离盲肠及周围粘连，游离阑尾体部与根部。", "color": "#818CF8"},
+        {"code": "A_P3_mesoappendix_division", "name_zh": "阑尾系膜与阑尾动脉处理", "definition_zh": "凝闭或夹闭离断阑尾系膜及阑尾动脉至根部。", "color": "#F59E0B"},
+        {"code": "A_P4_appendix_base_ligation_transection", "name_zh": "阑尾根部结扎/夹闭与离断", "definition_zh": "夹闭、套扎或吻合器离断阑尾根部。", "color": "#F43F5E"},
+        {"code": "A_P5_specimen_retrieval", "name_zh": "阑尾标本装袋取出", "definition_zh": "离体阑尾装袋或经套管完整取出体外。", "color": "#A855F7"},
+        {"code": "A_P6_irrigation_inspection_closure", "name_zh": "冲洗吸引、复查止血与关腹", "definition_zh": "吸引脓液冲洗术野、复查残端止血并撤镜关腹。", "color": "#14B8A6"}
+      ]
+    },
+    "laparoscopic_inguinal_hernia_repair": {
+      "procedure_name_zh": "腹腔镜腹股沟疝修补术（TAPP / TEP）",
+      "mapping_rules_zh": ["明确区分腹膜前间隙游离（H_P2）、疝囊剥离腹壁化（H_P3）、补片展平固定（H_P4）与腹膜闭合（H_P5）。"],
+      "phases": [
+        {"code": "H_P1_access_exploration", "name_zh": "建孔探查与辨认疝缺损", "definition_zh": "建立通道并辨认内环口、直疝三角及股环缺损。", "color": "#38BDF8"},
+        {"code": "H_P2_peritoneal_incision_preperitoneal_space", "name_zh": "切开腹膜与游离腹膜前间隙", "definition_zh": "切开腹膜（TAPP）或扩张间隙（TEP），解剖 Retzius 与 Bogros 间隙。", "color": "#818CF8"},
+        {"code": "H_P3_hernia_sac_reduction_parietalization", "name_zh": "疝囊剥离还纳与精索/圆韧带腹壁化", "definition_zh": "剥离还纳疝囊，保护精索血管与输精管并充分腹壁化。", "color": "#F59E0B"},
+        {"code": "H_P4_mesh_placement_fixation", "name_zh": "补片置入、展平与固定", "definition_zh": "置入并展平补片覆盖肌耻骨孔，按需钉枪/缝合/医用胶固定。", "color": "#06B6D4"},
+        {"code": "H_P5_peritoneal_closure", "name_zh": "腹膜缝合/闭合关闭（TAPP）", "definition_zh": "缝合或钉合关闭腹膜瓣隔绝补片。", "color": "#22C55E"},
+        {"code": "H_P6_final_inspection_closure", "name_zh": "复查止血、放气展片与撤镜", "definition_zh": "复查无出血，直视放气确认补片平展并撤镜。", "color": "#64748B"}
+      ]
+    },
+    "laparoscopic_hepatectomy": {
+      "procedure_name_zh": "腹腔镜肝切除术",
+      "mapping_rules_zh": ["严格区分入肝血流控制（LV_P3）、肝实质离断（LV_P4）、肝静脉主干离断（LV_P5）与肝断面止血检漏（LV_P6）。"],
+      "phases": [
+        {"code": "LV_P1_access_exploration_ious", "name_zh": "建孔探查与术中超声/预切线标记", "definition_zh": "建立通道、肝脏探查、术中超声定位并标记预切线。", "color": "#38BDF8"},
+        {"code": "LV_P2_liver_mobilization", "name_zh": "肝周韧带游离与肝脏显露", "definition_zh": "离断肝周韧带游离目标肝叶/肝段。", "color": "#818CF8"},
+        {"code": "LV_P3_hilar_inflow_control", "name_zh": "第一肝门阻断或 Glisson 蒂控制", "definition_zh": "预置 Pringle 阻断带或分离结扎目标 Glisson 肝蒂。", "color": "#EC4899"},
+        {"code": "LV_P4_parenchymal_transection", "name_zh": "肝实质离断与肝内管道处理", "definition_zh": "沿预切线离断肝实质并逐一处理肝内血管与胆管分支。", "color": "#F59E0B"},
+        {"code": "LV_P5_outflow_hepatic_vein_division", "name_zh": "肝静脉主干 / 肝蒂终末离断", "definition_zh": "离断肝静脉主干或剩余肝蒂完成标本游离。", "color": "#F43F5E"},
+        {"code": "LV_P6_hemostasis_bile_leak_check", "name_zh": "肝断面止血、检漏与止血材料覆盖", "definition_zh": "复查肝断面止血、排查胆漏并按需覆盖止血材料。", "color": "#22C55E"},
+        {"code": "LV_P7_specimen_drain_closure", "name_zh": "标本装袋取出、置引流管与关腹", "definition_zh": "标本装袋取出、放置腹腔引流管并关腹撤镜。", "color": "#A855F7"}
+      ]
+    },
+    "laparoscopic_splenectomy": {
+      "procedure_name_zh": "腹腔镜脾切除术",
+      "mapping_rules_zh": ["严格区分胃短血管离断（SP_P3）与脾门血管蒂离断（SP_P4）。"],
+      "phases": [
+        {"code": "SP_P1_access_exploration", "name_zh": "建孔探查与寻找副脾", "definition_zh": "建立通道、探查脾脏与粘连并排查副脾。", "color": "#38BDF8"},
+        {"code": "SP_P2_splenocolic_lower_pole_mobilization", "name_zh": "脾结肠韧带与脾下极游离", "definition_zh": "离断脾结肠韧带游离脾下极。", "color": "#818CF8"},
+        {"code": "SP_P3_short_gastric_vessels_division", "name_zh": "胃脾韧带与胃短血管离断", "definition_zh": "凝断胃脾韧带及胃短血管显露脾门前侧。", "color": "#F59E0B"},
+        {"code": "SP_P4_splenic_hilum_transection", "name_zh": "脾蒂解剖与脾动静脉离断", "definition_zh": "保护胰尾，吻合器或结扎离断脾动静脉。", "color": "#F43F5E"},
+        {"code": "SP_P5_splenophrenic_posterior_release", "name_zh": "脾膈/脾肾韧带游离与脾脏离体", "definition_zh": "离断后方韧带使脾脏完全游离。", "color": "#EC4899"},
+        {"code": "SP_P6_specimen_retrieval_morcellation", "name_zh": "脾脏装袋与取出", "definition_zh": "装入取物袋经切口粉碎或完整取出。", "color": "#A855F7"},
+        {"code": "SP_P7_hemostasis_pancreas_check_closure", "name_zh": "脾窝止血、胰尾复查、置引流与关腹", "definition_zh": "复查脾窝及胰尾止血、置引流管并撤镜。", "color": "#14B8A6"}
+      ]
+    },
+    "laparoscopic_nephrectomy": {
+      "procedure_name_zh": "腹腔镜肾切除 / 肾部分切除术",
+      "mapping_rules_zh": ["严格区分肾蒂控制/阻断（RN_P3）、肿瘤剜除或全肾游离（RN_P4）与创面缝合开放（RN_P5）。"],
+      "phases": [
+        {"code": "RN_P1_access_space_creation", "name_zh": "建立通道与腹腔/腹膜后间隙构建", "definition_zh": "构建腹膜后间隙或经腹游离结肠旁沟。", "color": "#38BDF8"},
+        {"code": "RN_P2_gerota_fascia_exposure", "name_zh": "切开肾周筋膜与显露肾脏/肿瘤", "definition_zh": "切开 Gerota 筋膜显露肾脏、输尿管及肿瘤。", "color": "#818CF8"},
+        {"code": "RN_P3_renal_hilum_dissection_control", "name_zh": "肾蒂解剖与肾动静脉阻断/离断", "definition_zh": "解剖肾动静脉并实施离断（根治）或阻断（保肾）。", "color": "#EC4899"},
+        {"code": "RN_P4_tumor_excision_or_kidney_mobilization", "name_zh": "肾肿瘤切除或全肾/输尿管游离离断", "definition_zh": "完整切除肾肿瘤或游离全肾及输尿管。", "color": "#F59E0B"},
+        {"code": "RN_P5_renorrhaphy_unclamping", "name_zh": "肾创面缝合重建与松开阻断", "definition_zh": "分层缝合关闭肾创面并松开肾动脉阻断夹。", "color": "#22C55E"},
+        {"code": "RN_P6_specimen_drain_closure", "name_zh": "标本装袋取出、复查止血、置引流与关腹", "definition_zh": "装袋取出标本、复查止血、置引流管并关腹。", "color": "#A855F7"}
+      ]
+    },
+    "laparoscopic_hysterectomy": {
+      "procedure_name_zh": "腹腔镜全子宫切除术（TLH）",
+      "mapping_rules_zh": ["严格区分双侧子宫血管处理（GY_P3）、阴道穹窿环切（GY_P4）与阴道残端缝合（GY_P6）。"],
+      "phases": [
+        {"code": "GY_P1_access_pelvic_exploration", "name_zh": "建孔探查与盆腔显露", "definition_zh": "建立通道、举宫显露子宫、双侧附件及输尿管。", "color": "#38BDF8"},
+        {"code": "GY_P2_adnexal_round_ligament_division", "name_zh": "圆韧带与附件韧带处理", "definition_zh": "凝断圆韧带、阔韧带及附件韧带。", "color": "#818CF8"},
+        {"code": "GY_P3_uterine_vessels_division", "name_zh": "推离膀胱反折腹膜与子宫动静脉处理", "definition_zh": "下推膀胱并凝闭离断双侧子宫动静脉及主骶韧带。", "color": "#F43F5E"},
+        {"code": "GY_P4_colpotomy", "name_zh": "环形切开阴道穹窿", "definition_zh": "沿举宫杯环形切开阴道穹窿离断子宫。", "color": "#EC4899"},
+        {"code": "GY_P5_specimen_extraction", "name_zh": "子宫标本取出", "definition_zh": "离体子宫经阴道或装袋取出。", "color": "#A855F7"},
+        {"code": "GY_P6_vaginal_cuff_closure", "name_zh": "阴道残端缝合闭合", "definition_zh": "连续或间断缝合关闭阴道残端。", "color": "#22C55E"},
+        {"code": "GY_P7_hemostasis_ureter_check_closure", "name_zh": "冲洗止血、复查输尿管蠕动与关腹", "definition_zh": "冲洗止血、确认双侧输尿管蠕动良好并撤镜。", "color": "#14B8A6"}
       ]
     },
     "cholect50_cholecystectomy": {

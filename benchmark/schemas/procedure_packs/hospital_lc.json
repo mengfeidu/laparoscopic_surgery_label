@@ -1,0 +1,172 @@
+{
+  "schema_version": "1.0.0",
+  "pack_id": "hospital_lc",
+  "procedure_code": "laparoscopic_cholecystectomy",
+  "procedure_name_en": "Hospital Laparoscopic Cholecystectomy (Clinical 8-Phase + Key Events)",
+  "procedure_name_zh": "医院临床腹腔镜胆囊切除术（8 阶段 + 关键事件口径，适配病例255）",
+  "kb_references": ["NM407", "NM408", "NM409", "NM410"],
+  "triplet_spec_path": null,
+  "supports_mediated_target": true,
+  "video_profile": {
+    "target_global_fps": 1.0,
+    "max_global_frames": 3000,
+    "local_clip_sec": 90.0,
+    "local_overlap_sec": 10.0,
+    "high_res_phase_codes": [
+      "P3_calot_dissection",
+      "P4_vessel_duct_transection",
+      "P5_gallbladder_bed_dissection",
+      "P6_specimen_retrieval",
+      "P7_hemostasis_cleaning_evacuation"
+    ],
+    "fine_detail_instruments": [
+      "clipper",
+      "scissors",
+      "bipolar"
+    ]
+  },
+  "phases": [
+    {
+      "code": "P1_port_placement",
+      "phase_id": 0,
+      "en_name": "port-placement",
+      "name_zh": "建立戳孔与手术入路",
+      "definition": "腹壁穿刺置入各操作套管（Trocar），建立多孔操作通道与初始入路。"
+    },
+    {
+      "code": "P2_adhesiolysis",
+      "phase_id": 1,
+      "en_name": "adhesiolysis",
+      "name_zh": "胆囊周围粘连分离",
+      "definition": "分离大网膜、肠管或腹壁与胆囊周围的粘连组织以显露胆囊。"
+    },
+    {
+      "code": "P3_calot_dissection",
+      "phase_id": 2,
+      "en_name": "calot-dissection",
+      "name_zh": "胆囊三角解剖与管道裸化",
+      "definition": "解剖胆囊后三角与前三角，游离、裸化并辨认胆囊管、胆囊动脉及胆囊板（含离断前的预施夹，不含实质离断）。"
+    },
+    {
+      "code": "P4_vessel_duct_transection",
+      "phase_id": 3,
+      "en_name": "vessel-duct-transection",
+      "name_zh": "血管与胆囊管夹闭/凝闭及离断",
+      "definition": "对胆囊三角内静脉分支、胆囊动脉或胆囊管实施双极凝闭/施夹并完成实质离断。"
+    },
+    {
+      "code": "P5_gallbladder_bed_dissection",
+      "phase_id": 4,
+      "en_name": "gallbladder-bed-dissection",
+      "name_zh": "胆囊床游离与胆囊切除",
+      "definition": "顺行或逆行将胆囊从肝脏胆囊床上逐步剥离直至完全游离切下。"
+    },
+    {
+      "code": "P6_specimen_retrieval",
+      "phase_id": 5,
+      "en_name": "specimen-retrieval",
+      "name_zh": "标本装袋与取出",
+      "definition": "将离体胆囊装入一次性取物袋（含配合取物的镜头换孔观察）并经戳孔完整取出体外。"
+    },
+    {
+      "code": "P7_hemostasis_cleaning_evacuation",
+      "phase_id": 6,
+      "en_name": "hemostasis-cleaning-evacuation",
+      "name_zh": "术中止血、冲洗清理与排烟",
+      "definition": "术中独立成段的活动性出血止血（电凝/钳夹/纱布压迫）、吸引排净大量烟雾、或切除后冲洗吸引清理术野积液残血。"
+    },
+    {
+      "code": "P8_final_inspection_closure",
+      "phase_id": 7,
+      "en_name": "final-inspection-closure",
+      "name_zh": "终末术野复查、防粘连处理与撤镜拔管",
+      "definition": "标本取出后镜头复查术野确认无渗血胆漏、涂抹防粘连材料、拔出各操作套管并排气撤镜结束手术。"
+    }
+  ],
+  "workflow_dag": {
+    "switch_penalty": 20.0,
+    "skip_step_penalty": 10.0,
+    "start_skip_penalty": 15.0,
+    "max_free_start_index": 2,
+    "free_forward_jumps": [
+      ["P1_port_placement", "P3_calot_dissection"],
+      ["P2_adhesiolysis", "P7_hemostasis_cleaning_evacuation"],
+      ["P3_calot_dissection", "P7_hemostasis_cleaning_evacuation"],
+      ["P4_vessel_duct_transection", "P7_hemostasis_cleaning_evacuation"],
+      ["P5_gallbladder_bed_dissection", "P7_hemostasis_cleaning_evacuation"],
+      ["P6_specimen_retrieval", "P8_final_inspection_closure"]
+    ],
+    "allowed_backward_edges": [
+      ["P7_hemostasis_cleaning_evacuation", "P2_adhesiolysis", 22.0],
+      ["P7_hemostasis_cleaning_evacuation", "P3_calot_dissection", 22.0],
+      ["P7_hemostasis_cleaning_evacuation", "P4_vessel_duct_transection", 22.0],
+      ["P7_hemostasis_cleaning_evacuation", "P5_gallbladder_bed_dissection", 22.0],
+      ["P7_hemostasis_cleaning_evacuation", "P6_specimen_retrieval", 22.0],
+      ["P5_gallbladder_bed_dissection", "P4_vessel_duct_transection", 25.0],
+      ["P4_vessel_duct_transection", "P3_calot_dissection", 25.0]
+    ]
+  },
+  "instruments": [
+    {"name": "grasper", "appearance": "无损伤抓钳/肠钳/分离钳"},
+    {"name": "bipolar", "appearance": "双极电凝钳"},
+    {"name": "hook", "appearance": "单极电钩/电铲"},
+    {"name": "scissors", "appearance": "腔镜剪刀"},
+    {"name": "clipper", "appearance": "施夹器（钛夹/生物夹/Hem-o-lok）"},
+    {"name": "irrigator", "appearance": "冲洗吸引管"},
+    {"name": "gauze_or_sponge", "appearance": "纱布条/压迫止血材料"},
+    {"name": "specimen_bag_introducer", "appearance": "取物袋推送器/取物袋"}
+  ],
+  "verbs": ["grasp", "retract", "dissect", "coagulate", "clip", "cut", "aspirate", "irrigate", "pack", "extract", "compress_hemostasis", "apply_anti_adhesion", "insert_trocar", "remove_trocar"],
+  "targets": ["gallbladder", "cystic_plate", "cystic_duct", "cystic_artery", "cystic_pedicle", "blood_vessel", "fluid", "smoke", "abdominal_wall_cavity", "liver", "adhesion", "omentum", "peritoneum", "gut", "specimen_bag", "gauze_or_sponge", "trocar"],
+  "critical_verbs": ["clip", "cut", "pack", "extract", "compress_hemostasis"],
+  "brief_verbs": ["coagulate", "aspirate", "irrigate"],
+  "operational_verb_rules": [
+    "严格区分 `grasp`（夹持/调整/翻转而无持续暴露张力）与 `retract`（形成明确组织张力/位移持续暴露术野，务必扫查画面上缘助手 `grasper, retract, liver` 与下缘 `grasper, retract, gut`）；同一把抓钳不同时输出 `grasp` 与 `retract`，但两把独立抓钳并发操作时须全部输出。",
+    "`dissect` vs `retract`：器械尖端主动分离/挑离/剥离组织平面为 `dissect`；未通电的电钩杆、闭合双极钳或吸引器仅用于推挡/托举肝叶或胆囊暴露时输出 `retract`。",
+    "`coagulate` vs `dissect`：双极电凝钳或单极电钩对 `liver`、`gallbladder`、`blood_vessel`、`cystic_pedicle` 局部出血点施以可见动态热反应（发白/沸腾/新烟/止血）而无平面分离时，输出 `coagulate` 而非 `dissect`。",
+    "`clip` / `cut`：必须见新夹释放或剪刀闭合致组织连续性中断；连续处理两根管状结构时，必须明确区分较粗淡白色的 `cystic_duct` 与较细偏红血管样的 `cystic_artery`（或 `blood_vessel` 细小静脉分支），严禁一律默认标为 `cystic_duct`。",
+    "`pack` / `extract`：`pack` 仅限离体胆囊主动越过取物袋开口进入袋内的短暂高置信度峰值秒（伴随 `specimen_bag` 交互），开袋/持袋/拉袋均不算 `pack`；`extract` 仅限装袋后经戳孔拖出体外的过程。",
+    "`compress_hemostasis`（NM409 经材料目标）：抓钳夹持纱布压迫止血时，`direct_target` 记为 `gauze_or_sponge`，`mediated_target` 记为实际受压出血器官（如 `liver` / `cystic_pedicle`）。",
+    "独立成段的术中出血止血（电凝/钳夹/纱布压迫）或大面积排烟清洗，在阶段层归为 `P7_hemostasis_cleaning_evacuation`。"
+  ],
+  "clinical_kb_notes": [
+    "[NM407 CVS 与解剖目标判别] 胆囊三角解剖（P3）与血管胆囊管离断（P4）须严格区分：`cystic_duct`（较粗淡白胆囊管）、`cystic_artery`（较细偏红血管样动脉支）与 `cystic_plate`（仅限 P3 中后期清晰显露的肝床宽平白色纤维板；进入 P5 胆囊床剥离胆囊体底后目标为 `gallbladder` 或 `liver`，勿再滥标 `cystic_plate`）。",
+    "[NM407 周围组织防幽灵] 仅在明确夹持/分离黄色分叶状脂肪网膜时标 `omentum`，仅在清晰切开/剥离半透明浆膜层时标 `peritoneum`，推挡光滑粉红管状肠管/十二指肠时标 `gut`。",
+    "[NM408 非单调临床流程] 如病例255所示，真实LC常见：建立戳孔(P1) -> 粘连分离(P2) -> 出血止血(P7) -> 解剖后/前三角(P3) -> 夹闭离断小静脉/动脉/胆囊管(P4，可与P5顺行切除交错) -> 排烟清理(P7) -> 装袋取出(P6) -> 终末复查防粘连拔管(P8)；允许 P7 与 P2–P6 之间真实来回切换。",
+    "[NM409 直接与经材料目标] 严格区分器械尖端直接接触对象（`target`）与经纱布/防粘连材料传递的下游组织（`mediated_target`）；不得按阶段名臆造未直接接触的解剖目标。"
+  ],
+  "phase_action_constraints": {
+    "pack_allowed_phases": ["P6_specimen_retrieval"],
+    "pack_cooccurrence_targets": ["specimen_bag"],
+    "pack_cooccurrence_pad_sec": 15.0,
+    "clip_forbidden_phases": ["P1_port_placement", "P6_specimen_retrieval", "P8_final_inspection_closure"],
+    "cut_forbidden_phases": ["P1_port_placement", "P6_specimen_retrieval", "P8_final_inspection_closure"],
+    "duct_artery_clip_cut_anchor_phase": "P4_vessel_duct_transection",
+    "duct_artery_targets": ["cystic_duct", "cystic_artery", "cystic_pedicle"],
+    "verifier_disambiguate_target_groups": [
+      ["cystic_duct", "cystic_artery", "blood_vessel", "cystic_pedicle"]
+    ],
+    "anchor_pad_sec": 14.0
+  },
+  "studio_meta": {
+    "specialty_zh": "肝胆外科",
+    "short_name_zh": "纯 LC (医院 8 阶段)",
+    "default_target_groups": ["胆道", "通用解剖", "通用耗材/介质"],
+    "anatomy_pool_zh": ["胆囊", "胆囊颈/哈特曼袋", "胆囊管", "胆囊动脉", "胆囊后三角", "胆囊前三角", "胆囊板", "肝床/胆囊床", "大网膜", "腹膜", "十二指肠", "腹壁戳孔"],
+    "instrument_pool_zh": ["穿刺套管(Trocar)", "无损伤抓钳", "分离钳", "单极电钩", "双极电凝钳", "腔镜剪刀", "施夹器(钛夹/Hem-o-lok)", "冲洗吸引管", "一次性取物袋", "纱布"],
+    "finding_pool_zh": ["粘连明显", "CVS关键安全视野明确", "胆囊壁水肿", "活动性出血", "电凝止血完成", "烟雾较多", "置入纱布", "取出纱布", "涂抹防粘连材料", "复查无出血无胆漏"],
+    "extra_l2_events": [
+      {"id": "bile_leak_perforation", "category": "risk", "label_zh": "胆囊穿孔/胆汁漏", "color": "#eab308", "hint": "胆囊破损或胆汁外溢瞬间"}
+    ],
+    "phase_ui": {
+      "P1_port_placement": {"short_zh": "P1 建孔入路", "color": "#38bdf8"},
+      "P2_adhesiolysis": {"short_zh": "P2 粘连分离", "color": "#818cf8"},
+      "P3_calot_dissection": {"short_zh": "P3 胆囊三角", "color": "#c084fc"},
+      "P4_vessel_duct_transection": {"short_zh": "P4 血管管离断", "color": "#f43f5e"},
+      "P5_gallbladder_bed_dissection": {"short_zh": "P5 胆囊床切除", "color": "#f59e0b"},
+      "P6_specimen_retrieval": {"short_zh": "P6 装袋取出", "color": "#a855f7"},
+      "P7_hemostasis_cleaning_evacuation": {"short_zh": "P7 止血冲洗排烟", "color": "#ef4444"},
+      "P8_final_inspection_closure": {"short_zh": "P8 复查撤镜", "color": "#64748b"}
+    }
+  }
+}

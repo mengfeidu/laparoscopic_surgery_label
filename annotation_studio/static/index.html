@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>腹腔镜手术视频临床标注工作台</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span class="brand-title">腹腔镜标注工作台</span>
+        </div>
+        <div class="selector-group">
+          <label for="caseSelect" class="sr-only">选择病例</label>
+          <select id="caseSelect" class="select-input" title="切换病例"></select>
+          <label for="packSelect" class="sr-only">选择术式</label>
+          <select id="packSelect" class="select-input pack-select" title="切换手术术式"></select>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="mode-switch" role="group" aria-label="界面复杂度模式" title="简洁模式隐藏进阶项，降低干扰；完整模式展开所有细粒度标注项">
+          <button id="btnModeSimple" class="mode-btn active" type="button">简洁模式</button>
+          <button id="btnModeFull" class="mode-btn" type="button">完整模式</button>
+        </div>
+        <button id="btnQcStatus" class="qc-pill" title="查看完整性检查">
+          <span id="qcDot" class="qc-dot ok"></span>
+          <span id="qcSummaryText">载入中...</span>
+        </button>
+        <span id="saveStatus" class="save-status">就绪</span>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btnUndo" class="icon-btn compact" title="撤销 (⌘Z / Ctrl+Z)" disabled>↶</button>
+        <button id="btnRedo" class="icon-btn compact" title="重做 (⌘⇧Z)" disabled>↷</button>
+        <button id="btnL0Modal" class="btn-secondary" title="填写术式与病例基础信息">病例信息</button>
+        <button id="btnScanNonSurgical" class="btn-secondary" title="辅助排查镜头体外/黑屏段落">体外段辅助</button>
+        <button id="btnExport" class="btn-primary">导出标注</button>
+        <button id="btnHelp" class="icon-btn compact" title="快捷键与标注说明 (?)">?</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace: Video Viewport + Right Inspector -->
+    <main class="workspace-main">
+      <!-- Left: Video Player & Transport -->
+      <section class="viewport-pane">
+        <div class="video-stage" id="videoStage">
+          <div class="video-transform-wrap" id="videoTransformWrap">
+            <video id="videoPlayer" playsinline preload="metadata"></video>
+          </div>
+
+          <!-- Top HUD Overlay -->
+          <div class="video-hud-top">
+            <div class="hud-chip hud-clip" id="hudClip">VID001</div>
+            <div class="hud-chip hud-time">
+              <span class="hud-label">片内</span>
+              <span id="hudLocalTime" class="mono">00:00:00.0</span>
+              <span class="hud-sep">|</span>
+              <span class="hud-label">总时间</span>
+              <span id="hudGlobalTime" class="mono">00:00:00.0</span>
+            </div>
+            <div class="hud-chip hud-phase" id="hudCurrentPhase">待选阶段</div>
+            <div class="hud-zoom-group">
+              <button class="hud-mini-btn active" data-zoom="1" title="原始视野">1×</button>
+              <button class="hud-mini-btn" data-zoom="1.75" title="适度放大">1.75×</button>
+              <button class="hud-mini-btn" data-zoom="2.5" title="细节特写">2.5×</button>
+            </div>
+          </div>
+
+          <!-- Toast Notification inside viewport -->
+          <div id="toast" class="toast hidden"></div>
+        </div>
+
+        <!-- Transport & Quick Action Bar -->
+        <div class="transport-bar">
+          <div class="transport-left">
+            <button id="btnStepBack5" class="t-btn" title="后退 5 秒 (J)">« 5s</button>
+            <button id="btnStepBackFrame" class="t-btn" title="微调后退 0.2 秒 (←)">‹ 0.2s</button>
+            <button id="btnPlayPause" class="t-btn t-btn-play" title="播放 / 暂停 (Space)">▶ 播放</button>
+            <button id="btnStepFwdFrame" class="t-btn" title="微调前进 0.2 秒 (→)">0.2s ›</button>
+            <button id="btnStepFwd5" class="t-btn" title="前进 5 秒 (L)">5s »</button>
+          </div>
+
+          <div class="transport-speed" id="speedGroup" title="播放倍速">
+            <button class="speed-btn" data-rate="0.5">0.5×</button>
+            <button class="speed-btn active" data-rate="1">1×</button>
+            <button class="speed-btn" data-rate="2">2×</button>
+            <button class="speed-btn" data-rate="4">4×</button>
+            <button class="speed-btn" data-rate="8">8×</button>
+          </div>
+
+          <div class="transport-actions">
+            <button id="btnSplitPhase" class="action-btn action-split" title="看到步骤切换时按 K 切一刀">切分阶段 <kbd>K</kbd></button>
+            <button id="btnMarkOutOfBody" class="action-btn action-oob" title="镜头拔出体外或黑屏时按 O">标为体外 <kbd>O</kbd></button>
+            <button id="btnQuickEvent" class="action-btn action-event" title="标记施夹/离断/出血等关键瞬间">打关键点 <kbd>E</kbd></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Structured Annotation Inspector -->
+      <aside class="inspector-pane">
+        <div class="inspector-tabs">
+          <button class="tab-btn active" data-tab="l1">① 手术阶段</button>
+          <button class="tab-btn" data-tab="l2">② 关键时刻 <span id="tabBadgeL2" class="tab-badge">0</span></button>
+          <button class="tab-btn hidden" id="tabBtnL3" data-tab="l3">③ 精细动作 <span id="tabBadgeL3" class="tab-badge">0</span></button>
+        </div>
+
+        <!-- TAB L1: Phase + Structured Form (Progressive Disclosure) -->
+        <div class="tab-panel active" id="tabL1">
+          <div id="l1FormContainer" class="inspector-scroll">
+            <!-- Gentle 3-step onboarding banner -->
+            <div id="guideStrip" class="guide-strip">
+              <span><strong>3 步上手：</strong>播放视频 → 换步骤按 <kbd>K</kbd> 切分 → 下方点选阶段与要点（其余均为选填）</span>
+              <button id="btnCloseGuide" class="guide-close" title="隐藏此提示">&times;</button>
+            </div>
+
+            <!-- Phase Header Card -->
+            <div class="phase-header-card">
+              <div class="phase-header-row">
+                <div>
+                  <span id="l1PhaseIndexBadge" class="badge-pill">阶段 #1</span>
+                  <span id="l1PhaseDuration" class="mono muted-text">00:00</span>
+                </div>
+                <div class="phase-header-ops">
+                  <button id="btnMergePrev" class="mini-op-btn" title="与上一段合并">合并上段</button>
+                  <button id="btnMergeNext" class="mini-op-btn" title="与下一段合并">合并下段</button>
+                  <button id="btnCopyPrevSlots" class="mini-op-btn" title="复制上一段的解剖与器械">沿用上段</button>
+                </div>
+              </div>
+              <div class="time-range-row">
+                <div class="time-chip">
+                  <span>起</span>
+                  <strong id="l1StartHms" class="mono">00:00:00</strong>
+                  <button id="btnJumpPhaseStart" class="tiny-link">定位</button>
+                </div>
+                <span class="muted-text">→</span>
+                <div class="time-chip">
+                  <span>止</span>
+                  <strong id="l1EndHms" class="mono">00:00:00</strong>
+                  <button id="btnJumpPhaseEnd" class="tiny-link">定位</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 1: Standard Phase Code Picker (REQUIRED) -->
+            <div class="field-block">
+              <div class="field-label-row">
+                <label class="field-label">1. 选择手术阶段 <span class="req">*</span></label>
+                <span id="l1PhaseDefHint" class="field-hint">必选 · 点选后自动推荐解剖与器械</span>
+              </div>
+              <div id="phaseCodeGrid" class="phase-code-grid"></div>
+            </div>
+
+            <!-- Step 2: Core Anatomy (Compact Top-6 by default) -->
+            <div class="field-block">
+              <div class="field-label-row">
+                <label class="field-label">2. 涉及解剖部位 <span class="slot-sub">（点选高频项即可）</span></label>
+              </div>
+              <div id="anatomyChips" class="chip-grid"></div>
+              <div class="custom-add-row">
+                <input id="customAnatomyInput" type="text" class="text-input sm" placeholder="找不到？输入自定义解剖部位按 Enter..." />
+                <button id="btnAddAnatomy" class="mini-op-btn">添加</button>
+              </div>
+            </div>
+
+            <!-- Step 3: Core Instruments (Compact Top-6 by default) -->
+            <div class="field-block">
+              <div class="field-label-row">
+                <label class="field-label">3. 使用主要器械</label>
+              </div>
+              <div id="instrumentChips" class="chip-grid"></div>
+              <div class="custom-add-row">
+                <input id="customInstrumentInput" type="text" class="text-input sm" placeholder="输入其他器械或耗材按 Enter..." />
+                <button id="btnAddInstrument" class="mini-op-btn">添加</button>
+              </div>
+            </div>
+
+            <!-- Step 4: Brief Clinical Note -->
+            <div class="field-block">
+              <div class="field-label-row">
+                <label for="l1NoteZh" class="field-label">4. 临床简明备注 <span class="slot-sub">（选填）</span></label>
+                <button id="btnVoiceNote" class="mini-op-btn" title="语音听写备注">🎤 语音输入</button>
+              </div>
+              <textarea id="l1NoteZh" class="textarea-input" rows="2" placeholder="可选：一句话补充关键操作或异常发现（如：近端2夹远端1夹剪断；肝床少量渗血电凝止血）"></textarea>
+            </div>
+
+            <!-- Progressive Disclosure Drawer: Advanced Clinical Details -->
+            <details id="l1AdvancedDrawer" class="advanced-drawer">
+              <summary>
+                <span>更多临床细节（阶段细化名 / 操作关系句 / 术中现象 / 易错提醒）</span>
+                <span class="field-hint">选填 ▾</span>
+              </summary>
+
+              <!-- Fine Phase Name & Intent -->
+              <div class="field-block">
+                <label for="l1PhaseName" class="tiny-label">阶段细化名称 &amp; 操作目的（通用术式或特殊操作可在此写明）</label>
+                <input id="l1PhaseName" type="text" class="text-input sm" placeholder="默认沿用上方标准阶段名，可自由细化" />
+                <input id="l1StepIntent" type="text" class="text-input sm mt-6" placeholder="本段具体操作目的（选填）" />
+              </div>
+
+              <!-- Role-Bound Operation Relation Builder -->
+              <div class="field-block">
+                <label class="tiny-label">关键操作关系句（如：施夹器 → 夹闭 → 胆囊动脉，可添加多条）</label>
+                <div class="rel-builder">
+                  <div class="rel-builder-row">
+                    <select id="relInstSelect" class="select-input sm-sel" title="器械"></select>
+                    <select id="relVerbSelect" class="select-input sm-sel" title="动作"></select>
+                    <select id="relAnatSelect" class="select-input sm-sel" title="解剖部位"></select>
+                  </div>
+                  <div class="custom-add-row">
+                    <input id="relDetailInput" type="text" class="text-input sm" placeholder="数量/细节（选填，如：近端2夹远端1夹）" />
+                    <button id="btnAddRelation" class="mini-op-btn">+ 添加</button>
+                  </div>
+                  <div id="relationChainList" class="chip-grid mt-6"></div>
+                </div>
+              </div>
+
+              <!-- Intraop Findings & Idle Wait -->
+              <div class="field-block">
+                <label class="tiny-label">常见术中现象</label>
+                <div id="findingChips" class="chip-grid"></div>
+                <label class="idle-check mt-6">
+                  <input type="checkbox" id="l1HasIdleWait" />
+                  <span>本段含腹腔内术野静止/配合等待期（不标为体外段）</span>
+                </label>
+              </div>
+
+              <!-- Hallucination Traps -->
+              <div class="field-block" style="margin-bottom:0">
+                <label class="tiny-label">易混淆提醒（防止 AI 误判本段解剖或动作）</label>
+                <div id="trapChips" class="chip-grid"></div>
+                <div class="custom-add-row">
+                  <input id="customTrapInput" type="text" class="text-input sm" placeholder="自定义提醒后按 Enter..." />
+                  <button id="btnAddTrap" class="mini-op-btn">添加</button>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- TAB L2: Key Events -->
+        <div class="tab-panel" id="tabL2">
+          <div class="inspector-scroll">
+            <div class="field-block">
+              <div class="field-label-row">
+                <label class="field-label">一键打点关键瞬间 <span class="slot-sub">（播放时按数字键 1–9 / 0）</span></label>
+              </div>
+              <div id="l2QuickGrid" class="l2-quick-grid"></div>
+            </div>
+
+            <div id="l2EditorCard" class="sub-card hidden">
+              <div class="phase-header-row">
+                <strong id="l2EditTitle">编辑关键点</strong>
+                <button id="btnDeleteL2" class="mini-op-btn danger">删除</button>
+              </div>
+              <div class="grid-2 mt-6">
+                <div>
+                  <label class="tiny-label">事件类型</label>
+                  <select id="l2EditType" class="select-input full"></select>
+                </div>
+                <div>
+                  <label class="tiny-label">时刻（秒）</label>
+                  <div class="inline-flex">
+                    <input id="l2EditSec" type="number" step="0.2" class="text-input sm" />
+                    <button id="btnL2SetNow" class="mini-op-btn" title="设为当前播放时间">当前</button>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-6">
+                <label class="tiny-label">作用目标（如：胆囊动脉 / 胆总管前壁）</label>
+                <input id="l2EditTarget" type="text" class="text-input sm" placeholder="选填目标结构" />
+              </div>
+              <div class="mt-6">
+                <label class="tiny-label">补充说明（如：第2枚夹 / 取出2枚结石）</label>
+                <input id="l2EditNote" type="text" class="text-input sm" placeholder="选填细节" />
+              </div>
+            </div>
+
+            <div class="field-block">
+              <div class="field-label-row">
+                <label class="field-label">已标记关键时刻</label>
+                <span id="l2CountLabel" class="muted-text">0 条</span>
+              </div>
+              <div id="l2EventList" class="item-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB L3: Optional Fine-Grained Concurrent Actions (Shown in Full Mode) -->
+        <div class="tab-panel" id="tabL3">
+          <div class="inspector-scroll">
+            <div class="l3-banner">
+              <div>
+                <strong>重点片段精细动作（进阶选填）</strong>
+                <p class="muted-text sm-text">
+                  无需标整台手术，仅在需要精确记录双器械并发动作的高危片段（如夹闭离断、缝合、出血止血）使用。
+                </p>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="toggleL3Tracks" />
+                <span>在底部时间轴展开动作轨</span>
+              </label>
+            </div>
+
+            <div class="sub-card">
+              <div class="phase-header-row">
+                <strong>录入一条动作区间</strong>
+                <button id="btnAddFocusWindow" class="mini-op-btn" title="把当前阶段标为重点精标窗">+ 设为重点窗</button>
+              </div>
+
+              <div class="l3-range-bar mt-6">
+                <button id="btnL3MarkStart" class="mini-op-btn" title="快捷键 [">设起点 <kbd>[</kbd></button>
+                <span id="l3DraftRange" class="mono muted-text">起点未设 → 终点未设</span>
+                <button id="btnL3MarkEnd" class="mini-op-btn" title="快捷键 ]">设终点 <kbd>]</kbd></button>
+              </div>
+
+              <div class="grid-2 mt-6">
+                <div>
+                  <label class="tiny-label">操作手别 / 遮挡</label>
+                  <select id="l3Track" class="select-input full"></select>
+                </div>
+                <div>
+                  <label class="tiny-label">器械入路方位</label>
+                  <select id="l3Position" class="select-input full"></select>
+                </div>
+              </div>
+
+              <div id="l3ActionFields">
+                <div class="grid-2 mt-6">
+                  <div>
+                    <label class="tiny-label">器械类型</label>
+                    <select id="l3Instrument" class="select-input full"></select>
+                  </div>
+                  <div>
+                    <label class="tiny-label">操作动作</label>
+                    <select id="l3Verb" class="select-input full"></select>
+                  </div>
+                </div>
+                <div id="l3VerbRuleHint" class="rule-hint mt-4"></div>
+
+                <div class="grid-2 mt-6">
+                  <div>
+                    <label class="tiny-label">直接作用目标</label>
+                    <select id="l3DirectTarget" class="select-input full"></select>
+                  </div>
+                  <div>
+                    <label class="tiny-label">中介耗材（如纱布/缝针）</label>
+                    <select id="l3Mediator" class="select-input full"></select>
+                  </div>
+                </div>
+
+                <div class="grid-2 mt-6">
+                  <div>
+                    <label class="tiny-label">经耗材作用的器官（选填）</label>
+                    <select id="l3MediatedTarget" class="select-input full"></select>
+                  </div>
+                  <div>
+                    <label class="tiny-label">视野清晰度</label>
+                    <select id="l3Certainty" class="select-input full"></select>
+                  </div>
+                </div>
+
+                <div class="mt-6">
+                  <label class="tiny-label">具体部位细节（选填）</label>
+                  <input id="l3TargetDetail" type="text" class="text-input sm" placeholder="例如：胆总管前壁切口近端 / 胆囊动脉后支" />
+                </div>
+              </div>
+
+              <div class="mt-6">
+                <label class="tiny-label" id="l3ResultLabel">操作结果 / 遮挡原因</label>
+                <input id="l3ResultZh" type="text" class="text-input sm" placeholder="例如：缝针穿透管壁 / 纱布压迫出血减少 / 浓烟遮挡" />
+              </div>
+
+              <div class="phase-header-row mt-8">
+                <button id="btnSaveL3" class="btn-primary sm-btn">保存动作</button>
+                <button id="btnResetL3Form" class="mini-op-btn">新建</button>
+                <button id="btnDeleteL3" class="mini-op-btn danger hidden">删除选中</button>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <div class="field-label-row">
+                <label class="field-label">已录入动作</label>
+                <span id="l3CountLabel" class="muted-text">0 条</span>
+              </div>
+              <div id="l3FocusList" class="chip-grid mb-6"></div>
+              <div id="l3ActionList" class="item-list"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom: Multi-Track Zoomable Timeline -->
+    <section class="timeline-dock" id="timelineDock">
+      <div class="timeline-toolbar">
+        <div class="tl-left">
+          <span class="tl-title">手术时间轴</span>
+          <span id="clipCountPill" class="muted-text sm-text"></span>
+          <span id="thumbProgressBadge" class="thumb-progress hidden">正在生成预览图...</span>
+        </div>
+        <div class="tl-clips" id="clipJumpBar"></div>
+        <div class="tl-zoom">
+          <button id="btnZoomFit" class="mini-op-btn" title="查看全片">全片</button>
+          <button id="btnZoomOut" class="mini-op-btn">−</button>
+          <input id="zoomSlider" type="range" min="1" max="60" step="0.5" value="1" title="缩放时间轴 (Alt+滚轮)" />
+          <button id="btnZoomIn" class="mini-op-btn">+</button>
+          <span id="zoomLabel" class="mono muted-text sm-text">1.0×</span>
+        </div>
+      </div>
+
+      <div class="timeline-viewport">
+        <div class="timeline-labels" id="timelineLabels">
+          <div class="tl-label-cell ruler-h">时间刻度</div>
+          <div class="tl-label-cell film-h">画面预览</div>
+          <div class="tl-label-cell phase-h">手术阶段</div>
+          <div class="tl-label-cell event-h">关键时刻</div>
+          <div class="tl-label-cell l3-h hidden" data-l3-row>右手动作</div>
+          <div class="tl-label-cell l3-h hidden" data-l3-row>左手动作</div>
+          <div class="tl-label-cell l3-h hidden" data-l3-row>助手器械</div>
+          <div class="tl-label-cell l3-h hidden" data-l3-row>遮挡区间</div>
+        </div>
+        <div class="timeline-scroll" id="timelineScroll">
+          <div class="timeline-canvas-wrap" id="timelineContent">
+            <div class="tl-track ruler-h" id="trackRuler"></div>
+            <div class="tl-track film-h" id="trackFilmstrip"></div>
+            <div class="tl-track phase-h" id="trackPhases"></div>
+            <div class="tl-track event-h" id="trackEvents"></div>
+            <div class="tl-track l3-h hidden" data-l3-track="right_hand"></div>
+            <div class="tl-track l3-h hidden" data-l3-track="left_hand"></div>
+            <div class="tl-track l3-h hidden" data-l3-track="assistant"></div>
+            <div class="tl-track l3-h hidden" data-l3-track="uncertain"></div>
+            <div class="playhead-line" id="playhead">
+              <div class="playhead-head"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal: Case Metadata -->
+  <div id="modalL0" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>病例基础信息</h3>
+        <button class="modal-close" data-close="modalL0">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div>
+            <label class="tiny-label">标注医生</label>
+            <input id="l0Annotator" type="text" class="text-input" placeholder="姓名或工号" />
+          </div>
+          <div>
+            <label class="tiny-label">穿刺戳孔布局</label>
+            <input id="l0Trocar" type="text" class="text-input" placeholder="例如：四孔法（10mm×2 + 5mm×2）" />
+          </div>
+        </div>
+        <div class="mt-8">
+          <label class="tiny-label">临床诊断与实际术式名称</label>
+          <input id="l0ProcedureName" type="text" class="text-input" placeholder="例如：腹腔镜胆囊切除 + 胆总管探查取石 + T管引流术" />
+        </div>
+        <div class="mt-8">
+          <label class="tiny-label">本病例包含的操作模块（多选）</label>
+          <div id="l0ModulesGrid" class="chip-grid mt-4"></div>
+        </div>
+        <div class="mt-8">
+          <label class="tiny-label">解剖变异 / 术中特殊情况</label>
+          <textarea id="l0Variants" class="textarea-input" rows="2" placeholder="如：严重粘连、胆总管明显扩张、变异动脉等"></textarea>
+        </div>
+        <div class="mt-8">
+          <label class="tiny-label">视频质量说明</label>
+          <input id="l0Quality" type="text" class="text-input" placeholder="如：整体清晰，偶有镜面起雾或浓烟" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" data-close="modalL0">取消</button>
+        <button id="btnSaveL0" class="btn-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Non-Surgical Candidates -->
+  <div id="modalNonSurgical" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>镜头体外 / 黑屏段落辅助检测</h3>
+        <button class="modal-close" data-close="modalNonSurgical">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-text sm-text">
+          以下仅基于图像亮度与色度自动筛出疑似镜头拔出体外或纯黑画面，请点击「查看画面」确认后再标为体外段。
+        </p>
+        <div id="nonSurgicalList" class="item-list mt-8"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" data-close="modalNonSurgical">关闭</button>
+        <button id="btnApplyAllNonSurgical" class="btn-primary">全部标为体外段</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: QC Details -->
+  <div id="modalQc" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>标注完整性检查</h3>
+        <button class="modal-close" data-close="modalQc">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="qcDetailList" class="item-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" data-close="modalQc">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Export Result -->
+  <div id="modalExport" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>导出完成</h3>
+        <button class="modal-close" data-close="modalExport">&times;</button>
+      </div>
+      <div class="modal-body" id="exportModalBody"></div>
+      <div class="modal-footer">
+        <button class="btn-primary" data-close="modalExport">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Help & Shortcuts -->
+  <div id="modalHelp" class="modal-backdrop hidden">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h3>医生快速上手与常用快捷键</h3>
+        <button class="modal-close" data-close="modalHelp">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="sub-card">
+          <strong>3 步完成一台手术标注：</strong>
+          <ol class="sm-text" style="margin:6px 0 0 18px; line-height:1.75; color:var(--text-dim)">
+            <li><strong>切分阶段</strong>：用 <kbd>2×</kbd>/<kbd>4×</kbd> 浏览视频，看到手术步骤切换时按 <kbd>K</kbd> 切一刀，在右侧点选阶段类别（若需微调边界，直接拖拽时间轴上的竖向分割线）。</li>
+            <li><strong>点选要点</strong>：点选本段涉及的解剖部位与主要器械，必要时补充一句简明备注即可。</li>
+            <li><strong>标记关键时刻</strong>：看到施夹、离断、出血、取石或置管等瞬间，直接按数字键 <kbd>1</kbd>–<kbd>9</kbd>/<kbd>0</kbd> 一键打点；如需精细记录并发动作，可点击顶部切换至「完整模式」。</li>
+          </ol>
+        </div>
+        <table class="help-table mt-8">
+          <thead><tr><th>快捷键</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td><kbd>Space</kbd></td><td>播放 / 暂停</td></tr>
+            <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>微调后退 / 前进 0.2 秒（按住 Shift 为 5 秒）</td></tr>
+            <tr><td><kbd>J</kbd> / <kbd>L</kbd></td><td>快退 / 快进 5 秒</td></tr>
+            <tr><td><kbd>K</kbd></td><td>在当前位置切分手术阶段</td></tr>
+            <tr><td><kbd>O</kbd></td><td>将当前段标为镜头体外 / 擦镜黑屏</td></tr>
+            <tr><td><kbd>1</kbd> – <kbd>9</kbd> / <kbd>0</kbd></td><td>一键标记当前术式的关键时刻点</td></tr>
+            <tr><td><kbd>⌘Z</kbd> / <kbd>Ctrl+Z</kbd></td><td>撤销上一步操作</td></tr>
+            <tr><td><kbd>Alt</kbd> + 滚轮</td><td>缩放时间轴视野</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" data-close="modalHelp">开始标注</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

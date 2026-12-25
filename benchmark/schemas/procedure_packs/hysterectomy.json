@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0.0",
+  "pack_id": "hysterectomy",
+  "procedure_code": "laparoscopic_hysterectomy",
+  "procedure_name_en": "Total Laparoscopic Hysterectomy (TLH)",
+  "procedure_name_zh": "腹腔镜全子宫切除术（TLH）",
+  "kb_references": ["NM408", "NM409", "NM410"],
+  "triplet_spec_path": null,
+  "supports_mediated_target": true,
+  "video_profile": {
+    "target_global_fps": 0.5,
+    "max_global_frames": 2400,
+    "local_clip_sec": 90.0,
+    "local_overlap_sec": 10.0,
+    "high_res_phase_codes": [
+      "GY_P3_uterine_vessels_division",
+      "GY_P4_colpotomy",
+      "GY_P6_vaginal_cuff_closure"
+    ],
+    "fine_detail_instruments": ["bipolar", "ultrasonic_shears", "hook", "needle_holder"]
+  },
+  "phases": [
+    {"code": "GY_P1_access_pelvic_exploration", "phase_id": 0, "en_name": "access-and-pelvic-exploration", "name_zh": "建孔探查与盆腔显露", "definition": "建立气腹置入 Trocar，经阴道举宫器辅助显露子宫、双侧附件、盆腔粘连及输尿管走行。"},
+    {"code": "GY_P2_adnexal_round_ligament_division", "phase_id": 1, "en_name": "ligament-and-adnexa-division", "name_zh": "圆韧带、输卵管/卵巢固有韧带或骨盆漏斗韧带处理", "definition": "凝断双侧圆韧带、阔韧带前后叶及附件韧带（保留或一并切除输卵管/卵巢）。"},
+    {"code": "GY_P3_uterine_vessels_division", "phase_id": 2, "en_name": "bladder-flap-and-uterine-vessels", "name_zh": "推离膀胱反折腹膜与子宫动静脉处理", "definition": "打开膀胱子宫反折腹膜下推膀胱，紧贴宫颈侧壁充分凝闭并离断双侧子宫动静脉及主骶韧带，全程注意保护输尿管。"},
+    {"code": "GY_P4_colpotomy", "phase_id": 3, "en_name": "colpotomy", "name_zh": "环形切开阴道穹窿（离断子宫）", "definition": "沿举宫杯上缘以单极电钩/超声刀环形切开阴道前、侧、后穹窿，使子宫与阴道完全离断。"},
+    {"code": "GY_P5_specimen_extraction", "phase_id": 4, "en_name": "specimen-extraction", "name_zh": "子宫标本经阴道或装袋取出", "definition": "将离体子宫及附件经阴道完整取出（或装袋经腹壁取出）并维持气腹密封。"},
+    {"code": "GY_P6_vaginal_cuff_closure", "phase_id": 5, "en_name": "vaginal-cuff-closure", "name_zh": "阴道残端缝合闭合", "definition": "持针器使用倒刺线或可吸收线连续/间断缝合严密关闭阴道残端。"},
+    {"code": "GY_P7_hemostasis_ureter_check_closure", "phase_id": 6, "en_name": "hemostasis-ureter-check-and-closure", "name_zh": "冲洗止血、复查输尿管蠕动与关腹", "definition": "冲洗吸引盆腔、复查阴道残端与血管蒂无出血、确认双侧输尿管蠕动良好后撤镜关腹。"}
+  ],
+  "workflow_dag": {
+    "switch_penalty": 24.0,
+    "skip_step_penalty": 12.0,
+    "start_skip_penalty": 15.0,
+    "max_free_start_index": 1,
+    "free_forward_jumps": [],
+    "allowed_backward_edges": [["GY_P7_hemostasis_ureter_check_closure", "GY_P6_vaginal_cuff_closure", 25.0]]
+  },
+  "instruments": [
+    {"name": "grasper", "appearance": "无损伤抓钳"},
+    {"name": "bipolar", "appearance": "双极电凝钳 / LigaSure"},
+    {"name": "ultrasonic_shears", "appearance": "超声刀"},
+    {"name": "hook", "appearance": "单极电钩"},
+    {"name": "scissors", "appearance": "腔镜剪刀"},
+    {"name": "needle_holder", "appearance": "持针器"},
+    {"name": "irrigator", "appearance": "冲洗吸引器"}
+  ],
+  "verbs": ["grasp", "retract", "dissect", "coagulate", "seal_divide", "cut", "needle_drive", "pull_suture", "tie_knot", "aspirate", "irrigate", "pack"],
+  "targets": [
+    "uterus", "uterine_artery", "round_ligament", "ovary_tube", "bladder", "ureter",
+    "vaginal_cuff", "suture_needle", "suture_thread", "gauze", "retrieval_bag", "blood_fluid", "specimen"
+  ],
+  "critical_verbs": ["cut", "needle_drive", "pack"],
+  "brief_verbs": ["coagulate", "seal_divide", "aspirate", "irrigate"],
+  "operational_verb_rules": [
+    "严格区分双侧子宫血管凝闭离断（GY_P3）、阴道穹窿环切（GY_P4）与阴道残端缝合（GY_P6）。"
+  ],
+  "clinical_kb_notes": [
+    "[妇科 TLH 要点] 重点关注下推膀胱防膀胱损伤、子宫血管旁输尿管保护以及阴道残端严密缝合。"
+  ],
+  "phase_action_constraints": {
+    "pack_allowed_phases": ["GY_P5_specimen_extraction"]
+  },
+  "studio_meta": {
+    "specialty_zh": "妇科",
+    "short_name_zh": "腹腔镜全子宫切除术 (TLH)",
+    "default_target_groups": ["泌尿妇科", "通用解剖", "通用耗材/介质"],
+    "anatomy_pool_zh": ["子宫", "宫颈/举宫杯缘", "圆韧带", "阔韧带", "输卵管/卵巢", "骨盆漏斗韧带", "膀胱反折腹膜", "子宫动静脉", "主骶韧带", "输尿管", "阴道穹窿/残端"],
+    "instrument_pool_zh": ["穿刺套管(Trocar)", "无损伤抓钳", "双极电凝钳", "LigaSure", "超声刀", "单极电钩", "腔镜剪刀", "举宫器", "持针器", "倒刺缝线", "冲洗吸引管"],
+    "finding_pool_zh": ["膀胱顺利下推", "子宫血管凝断确切", "阴道穹窿环切完成", "标本经阴道取出", "阴道残端严密缝合", "双侧输尿管蠕动良好", "盆腔冲洗干净"],
+    "extra_l2_events": [
+      {"id": "colpotomy_complete", "category": "irreversible", "label_zh": "阴道穹窿环切离断完成", "color": "#d946ef", "hint": "环形切开阴道穹窿使子宫完全离断瞬间"}
+    ],
+    "phase_ui": {
+      "GY_P1_access_pelvic_exploration": {"short_zh": "GY01 盆腔探查", "color": "#38bdf8"},
+      "GY_P2_adnexal_round_ligament_division": {"short_zh": "GY02 韧带附件", "color": "#818cf8"},
+      "GY_P3_uterine_vessels_division": {"short_zh": "GY03 膀胱与子宫血管", "color": "#f43f5e"},
+      "GY_P4_colpotomy": {"short_zh": "GY04 切阴道穹窿", "color": "#ec4899"},
+      "GY_P5_specimen_extraction": {"short_zh": "GY05 取出标本", "color": "#a855f7"},
+      "GY_P6_vaginal_cuff_closure": {"short_zh": "GY06 缝阴道残端", "color": "#22c55e"},
+      "GY_P7_hemostasis_ureter_check_closure": {"short_zh": "GY07 复查关腹", "color": "#14b8a6"}
+    }
+  }
+}

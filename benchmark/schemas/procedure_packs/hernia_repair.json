@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0.0",
+  "pack_id": "hernia_repair",
+  "procedure_code": "laparoscopic_inguinal_hernia_repair",
+  "procedure_name_en": "Laparoscopic Inguinal Hernia Repair (TAPP / TEP)",
+  "procedure_name_zh": "腹腔镜腹股沟疝修补术（TAPP / TEP）",
+  "kb_references": ["NM408", "NM409", "NM410"],
+  "triplet_spec_path": null,
+  "supports_mediated_target": true,
+  "video_profile": {
+    "target_global_fps": 0.5,
+    "max_global_frames": 2400,
+    "local_clip_sec": 60.0,
+    "local_overlap_sec": 10.0,
+    "high_res_phase_codes": [
+      "H_P2_peritoneal_incision_preperitoneal_space",
+      "H_P3_hernia_sac_reduction_parietalization",
+      "H_P4_mesh_placement_fixation",
+      "H_P5_peritoneal_closure"
+    ],
+    "fine_detail_instruments": ["scissors", "hook", "needle_holder", "tacker_stapler"]
+  },
+  "phases": [
+    {"code": "H_P1_access_exploration", "phase_id": 0, "en_name": "access-and-exploration", "name_zh": "建孔探查与辨认疝缺损", "definition": "建立气腹/腹膜前间隙，辨认内环口、直疝三角、股环及腹壁下血管等标志。"},
+    {"code": "H_P2_peritoneal_incision_preperitoneal_space", "phase_id": 1, "en_name": "preperitoneal-space-dissection", "name_zh": "切开腹膜与游离腹膜前间隙", "definition": "弧形切开腹膜（TAPP）或扩张腹膜前间隙（TEP），解剖 Retzius 间隙与 Bogros 间隙，显露耻骨梳韧带（Cooper 韧带）。"},
+    {"code": "H_P3_hernia_sac_reduction_parietalization", "phase_id": 2, "en_name": "hernia-sac-reduction-and-parietalization", "name_zh": "疝囊剥离还纳与精索/圆韧带腹壁化", "definition": "完整剥离或横断疝囊，保护精索血管、输精管（或子宫圆韧带）及死亡冠血管并充分腹壁化。"},
+    {"code": "H_P4_mesh_placement_fixation", "phase_id": 3, "en_name": "mesh-placement-and-fixation", "name_zh": "补片置入、展平与固定", "definition": "置入人工合成补片覆盖整个肌耻骨孔，展平防卷曲，按需钉枪/缝合/医用胶固定（避开危险三角/疼痛三角）。"},
+    {"code": "H_P5_peritoneal_closure", "phase_id": 4, "en_name": "peritoneal-closure", "name_zh": "腹膜缝合/闭合关闭（TAPP）", "definition": "连续倒刺线缝合或钉合严密关闭腹膜瓣，隔绝补片与腹腔脏器接触（TEP 可跳过）。"},
+    {"code": "H_P6_final_inspection_closure", "phase_id": 5, "en_name": "final-inspection-and-closure", "name_zh": "复查止血、放气展片与撤镜", "definition": "复查无出血及腹膜裂孔，直视下缓慢排净气腹确认补片平展无移位并撤镜。"}
+  ],
+  "workflow_dag": {
+    "switch_penalty": 22.0,
+    "skip_step_penalty": 10.0,
+    "start_skip_penalty": 15.0,
+    "max_free_start_index": 1,
+    "free_forward_jumps": [["H_P4_mesh_placement_fixation", "H_P6_final_inspection_closure"]],
+    "allowed_backward_edges": [["H_P6_final_inspection_closure", "H_P4_mesh_placement_fixation", 25.0]]
+  },
+  "instruments": [
+    {"name": "grasper", "appearance": "无损伤抓钳"},
+    {"name": "dissector", "appearance": "分离钳"},
+    {"name": "hook", "appearance": "单极电钩"},
+    {"name": "scissors", "appearance": "腔镜剪刀"},
+    {"name": "bipolar", "appearance": "双极电凝钳"},
+    {"name": "tacker_stapler", "appearance": "疝修补钉枪 / 医用胶推送器"},
+    {"name": "needle_holder", "appearance": "持针器"},
+    {"name": "irrigator", "appearance": "冲洗吸引器"}
+  ],
+  "verbs": ["grasp", "retract", "dissect", "coagulate", "cut", "place_material", "needle_drive", "pull_suture", "tie_knot", "aspirate"],
+  "targets": [
+    "peritoneum", "hernia_sac", "cooper_ligament", "spermatic_cord", "inferior_epigastric_vessels",
+    "mesh", "suture_needle", "suture_thread", "gauze", "blood_fluid"
+  ],
+  "critical_verbs": ["cut", "place_material", "needle_drive"],
+  "brief_verbs": ["coagulate", "aspirate"],
+  "operational_verb_rules": [
+    "明确区分补片置入展平固定（H_P4）与腹膜缝合闭合（H_P5）。",
+    "缝合腹膜时按 NM409 区分持针器夹针与进针穿透腹膜（direct=suture_needle, mediated=peritoneum）。"
+  ],
+  "clinical_kb_notes": [
+    "[TAPP/TEP 要点] 需关注腹壁下血管、Cooper 韧带、精索血管/输精管保护以及危险三角/疼痛三角避让。"
+  ],
+  "phase_action_constraints": {},
+  "studio_meta": {
+    "specialty_zh": "普外科 / 疝与腹壁",
+    "short_name_zh": "腹腔镜疝修补术 (TAPP / TEP)",
+    "default_target_groups": ["疝与腹壁", "通用解剖", "通用耗材/介质"],
+    "anatomy_pool_zh": ["疝囊", "腹膜瓣", "腹壁下血管", "Cooper韧带", "耻骨结节", "精索血管/输精管", "子宫圆韧带", "Retzius间隙", "Bogros间隙", "肌耻骨孔", "补片"],
+    "instrument_pool_zh": ["穿刺套管(Trocar)", "无损伤抓钳", "分离钳", "单极电钩", "腔镜剪刀", "双极电凝钳", "疝修补钉枪", "医用胶推送器", "持针器", "倒刺缝线", "补片", "纱布"],
+    "finding_pool_zh": ["直疝/斜疝/股疝明确", "疝囊完整剥离", "精索充分腹壁化", "补片展平覆盖肌耻骨孔", "钉枪/胶水固定完成", "腹膜严密闭合", "放气确认补片无卷曲"],
+    "extra_l2_events": [
+      {"id": "mesh_deployed", "category": "material", "label_zh": "补片置入展平", "color": "#06b6d4", "hint": "补片经戳孔送入腹膜前间隙并展开覆位瞬间"},
+      {"id": "mesh_fixation", "category": "material", "label_zh": "补片固定(钉枪/缝合)", "color": "#3b82f6", "hint": "钉枪击发或缝合/涂胶固定补片瞬间"}
+    ],
+    "phase_ui": {
+      "H_P1_access_exploration": {"short_zh": "H01 探查辨疝", "color": "#38bdf8"},
+      "H_P2_peritoneal_incision_preperitoneal_space": {"short_zh": "H02 腹膜前间隙", "color": "#818cf8"},
+      "H_P3_hernia_sac_reduction_parietalization": {"short_zh": "H03 剥疝囊腹壁化", "color": "#f59e0b"},
+      "H_P4_mesh_placement_fixation": {"short_zh": "H04 补片展平固定", "color": "#06b6d4"},
+      "H_P5_peritoneal_closure": {"short_zh": "H05 缝闭腹膜", "color": "#22c55e"},
+      "H_P6_final_inspection_closure": {"short_zh": "H06 复查撤镜", "color": "#64748b"}
+    }
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "schema_version": "1.0.0",
+  "pack_id": "generic_laparoscopy",
+  "procedure_code": "laparoscopic_generic",
+  "procedure_name_en": "Generic Laparoscopic Surgery (Universal Fallback Pack)",
+  "procedure_name_zh": "通用腹腔镜手术（任意腹腔镜术式兜底包 · 支持自定义阶段细化名）",
+  "kb_references": ["NM407", "NM408", "NM409", "NM410"],
+  "triplet_spec_path": null,
+  "supports_mediated_target": true,
+  "video_profile": {
+    "target_global_fps": 0.5,
+    "max_global_frames": 2400,
+    "local_clip_sec": 90.0,
+    "local_overlap_sec": 10.0,
+    "high_res_phase_codes": [
+      "U_P03_vascular_pedicle_control",
+      "U_P04_organ_resection_dissection",
+      "U_P05_reconstruction_repair"
+    ],
+    "fine_detail_instruments": [
+      "clipper",
+      "scissors",
+      "linear_stapler",
+      "needle_holder",
+      "bipolar"
+    ]
+  },
+  "phases": [
+    {
+      "code": "U_P01_access_exploration",
+      "phase_id": 0,
+      "en_name": "access-and-exploration",
+      "name_zh": "建立通道与腹腔探查",
+      "definition": "建立气腹、穿刺置入 Trocar 并行全腹腔/盆腔探查，明确病灶位置与毗邻解剖。"
+    },
+    {
+      "code": "U_P02_adhesiolysis_exposure",
+      "phase_id": 1,
+      "en_name": "adhesiolysis-and-exposure",
+      "name_zh": "粘连松解与靶区显露",
+      "definition": "分离周围粘连、牵拉周围脏器或悬吊暴露目标术区解剖界面。"
+    },
+    {
+      "code": "U_P03_vascular_pedicle_control",
+      "phase_id": 2,
+      "en_name": "vascular-pedicle-control",
+      "name_zh": "主要血管 / 蒂部解剖、夹闭与离断",
+      "definition": "游离裸化目标器官或病灶供应血管/蒂部/管道，实施施夹、凝闭、结扎、吻合器或剪断离断。"
+    },
+    {
+      "code": "U_P04_organ_resection_dissection",
+      "phase_id": 3,
+      "en_name": "organ-resection-or-dissection",
+      "name_zh": "靶器官 / 病灶游离、切除或剥除",
+      "definition": "沿目标解剖层面完整游离、离断或剥除病变器官、肿瘤、囊肿或靶组织。"
+    },
+    {
+      "code": "U_P05_reconstruction_repair",
+      "phase_id": 4,
+      "en_name": "reconstruction-suturing-repair",
+      "name_zh": "重建、吻合、缝合修补或置入植入物",
+      "definition": "执行消化道/管腔重建吻合、缺损缝合修补、补片铺置固定或腔内支架/导管置入（视术式可选）。"
+    },
+    {
+      "code": "U_P06_specimen_extraction",
+      "phase_id": 5,
+      "en_name": "specimen-extraction",
+      "name_zh": "标本装袋与取出体外",
+      "definition": "将离体标本装入取物袋并经戳孔或辅助切口完整取出体外。"
+    },
+    {
+      "code": "U_P07_hemostasis_drain_closure",
+      "phase_id": 6,
+      "en_name": "hemostasis-drain-and-closure",
+      "name_zh": "止血冲洗、放置引流管与关腹撤镜",
+      "definition": "独立止血、冲洗吸引、复查创面与吻合/缝合口、按需放置引流管并拔管撤镜关腹。"
+    }
+  ],
+  "workflow_dag": {
+    "switch_penalty": 25.0,
+    "skip_step_penalty": 12.0,
+    "start_skip_penalty": 15.0,
+    "max_free_start_index": 2,
+    "free_forward_jumps": [
+      ["U_P01_access_exploration", "U_P03_vascular_pedicle_control"],
+      ["U_P02_adhesiolysis_exposure", "U_P04_organ_resection_dissection"],
+      ["U_P04_organ_resection_dissection", "U_P06_specimen_extraction"],
+      ["U_P04_organ_resection_dissection", "U_P07_hemostasis_drain_closure"]
+    ],
+    "allowed_backward_edges": [
+      ["U_P07_hemostasis_drain_closure", "U_P03_vascular_pedicle_control", 30.0],
+      ["U_P07_hemostasis_drain_closure", "U_P04_organ_resection_dissection", 30.0],
+      ["U_P07_hemostasis_drain_closure", "U_P05_reconstruction_repair", 30.0]
+    ]
+  },
+  "instruments": [
+    {"name": "grasper", "appearance": "无损伤抓钳 / 肠钳"},
+    {"name": "dissector", "appearance": "分离钳"},
+    {"name": "hook", "appearance": "单极电钩 / 电铲"},
+    {"name": "bipolar", "appearance": "双极电凝钳 / LigaSure"},
+    {"name": "ultrasonic_shears", "appearance": "超声刀"},
+    {"name": "scissors", "appearance": "腔镜剪刀"},
+    {"name": "clipper", "appearance": "施夹器"},
+    {"name": "linear_stapler", "appearance": "腔镜切割吻合器"},
+    {"name": "needle_holder", "appearance": "持针器"},
+    {"name": "irrigator", "appearance": "冲洗吸引器"}
+  ],
+  "verbs": ["grasp", "retract", "dissect", "coagulate", "seal_divide", "clip", "cut", "staple", "suture", "knot", "aspirate", "irrigate", "pack"],
+  "targets": [
+    "target_organ", "tumor_lesion", "artery", "vein", "vascular_pedicle",
+    "adhesion", "peritoneum", "omentum", "mesentery", "lymph_node",
+    "anastomosis", "suture_needle", "suture_thread", "mesh",
+    "gauze", "clip", "drain_tube", "retrieval_bag", "blood_fluid", "specimen"
+  ],
+  "critical_verbs": ["clip", "cut", "staple", "suture", "pack"],
+  "brief_verbs": ["coagulate", "seal_divide", "aspirate", "irrigate"],
+  "operational_verb_rules": [
+    "通用规则：仅标注视频可见实证动作，禁止根据术式套路臆造未发生步骤。",
+    "`clip` / `cut` / `staple` / `pack` 为不可逆关键操作，必须见明确机械闭合、离断或入袋瞬间。",
+    "涉及纱布、缝针、缝线、补片等中介耗材时，按 NM409 显式记录直接目标与经材料作用目标。"
+  ],
+  "clinical_kb_notes": [
+    "[通用腹腔镜规则] 适用于尚未建立专属术式包的任何腹腔镜手术，建议在阶段自定义细化名与 S4 关系链中写明具体解剖部位。"
+  ],
+  "phase_action_constraints": {
+    "pack_allowed_phases": ["U_P06_specimen_extraction", "U_P07_hemostasis_drain_closure"],
+    "clip_forbidden_phases": ["U_P01_access_exploration"],
+    "cut_forbidden_phases": ["U_P01_access_exploration"]
+  },
+  "studio_meta": {
+    "specialty_zh": "通用 / 跨专科兜底",
+    "short_name_zh": "通用腹腔镜 (任意术式)",
+    "default_target_groups": ["通用解剖", "通用耗材/介质"],
+    "anatomy_pool_zh": [
+      "靶器官", "病灶/肿瘤", "腹壁戳孔", "大网膜", "腹膜", "粘连带",
+      "供应动脉", "伴行静脉", "血管蒂", "系膜", "淋巴结",
+      "邻近肠管", "吻合口/修补口", "创面", "标本", "引流管", "纱布"
+    ],
+    "instrument_pool_zh": [
+      "穿刺套管(Trocar)", "无损伤抓钳", "分离钳", "单极电钩", "双极电凝钳",
+      "超声刀", "血管闭合系统(LigaSure)", "腔镜剪刀", "施夹器(钛夹/Hem-o-lok)",
+      "直线切割吻合器", "持针器", "冲洗吸引管", "一次性取物袋", "引流管", "补片固定器"
+    ],
+    "finding_pool_zh": [
+      "粘连明显", "解剖变异", "活动性出血", "电凝/压迫止血完成",
+      "烟雾较多", "置入纱布", "取出纱布", "冲洗吸引术野",
+      "标本完整装袋取出", "放置引流管", "复查无出血无渗漏"
+    ],
+    "extra_l2_events": [],
+    "phase_ui": {
+      "U_P01_access_exploration": {"short_zh": "U01 建孔探查", "color": "#38bdf8"},
+      "U_P02_adhesiolysis_exposure": {"short_zh": "U02 粘连显露", "color": "#818cf8"},
+      "U_P03_vascular_pedicle_control": {"short_zh": "U03 血管蒂处理", "color": "#f43f5e"},
+      "U_P04_organ_resection_dissection": {"short_zh": "U04 游离切除", "color": "#f59e0b"},
+      "U_P05_reconstruction_repair": {"short_zh": "U05 重建修补", "color": "#22c55e"},
+      "U_P06_specimen_extraction": {"short_zh": "U06 标本取出", "color": "#a855f7"},
+      "U_P07_hemostasis_drain_closure": {"short_zh": "U07 止血引流关腹", "color": "#14b8a6"}
+    }
+  }
+}
