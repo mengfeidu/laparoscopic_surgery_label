@@ -591,16 +591,21 @@ def format_relation_sentence(rel: dict[str, Any]) -> str:
     return f"{core}（{detail}）" if detail else core
 
 
-def export_benchmark_bundle(case_meta: dict[str, Any], ann: dict[str, Any]) -> dict[str, Any]:
+def export_benchmark_bundle(case_meta: dict[str, Any], ann: dict[str, Any], *,
+                            output_root: Path | None = None) -> dict[str, Any]:
     """Export annotation with exact VFR PTS alignment into benchmark GT, role-bound Rubric draft, L3 actions, and CSV."""
     case_id = case_meta["case_id"]
-    export_dir = ANNOTATIONS_DIR / "exports" / case_id
+    export_dir = (output_root or ANNOTATIONS_DIR) / "exports" / case_id
     export_dir.mkdir(parents=True, exist_ok=True)
 
     packs = get_all_packs()["packs"]
     pack_id = ann.get("pack_id", "lc_lcbde")
     pack = packs.get(pack_id) or next(iter(packs.values()))
     phase_def_by_code = {p["code"]: p for p in pack["phases"]}
+    # The guided studio stores the L1 vocabulary separately from the procedure.
+    if output_root is not None:
+        procedure = ann.get("l0_metadata", {}).get("procedure_pack_id")
+        pack = packs.get(procedure, pack)
 
     # Build exact VFR PTS timelines concurrently (cached after first export!)
     timelines_by_vid: dict[str, dict[str, Any]] = {}

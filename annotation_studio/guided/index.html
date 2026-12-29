@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>手术视频标注 · L1</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script type="module" src="/static/app.mjs"></script>
+</head>
+<body>
+  <header>
+    <h1><img src="/static/icon.svg" width="28" height="28" alt=""><span>手术视频标注</span></h1>
+    <div class="case-wrap">
+      <select id="cases" aria-label="选择病例" disabled></select>
+      <span id="caseCount"></span>
+    </div>
+    <div class="task"><b id="taskLevel">L1</b><span id="taskName">手术阶段</span></div>
+    <span class="spacer"></span>
+    <div id="saveState" role="status"></div>
+    <button class="flat" id="help" title="操作说明与快捷键" aria-label="操作说明与快捷键" data-icon="help"></button>
+    <div id="footer" hidden><div id="actions"></div></div>
+  </header>
+  <div id="loader" role="status"><span id="loadText">正在读取本机病例…</span><button id="reload" hidden>重新载入</button></div>
+  <main id="work" hidden>
+    <section id="workspace" aria-label="手术视频">
+      <div class="screen" id="screen">
+        <video id="video" preload="auto" playsinline disablepictureinpicture muted aria-label="手术视频"></video>
+        <div id="videoState" role="status">正在载入视频…</div>
+        <button id="retryVideo" hidden>重新载入视频</button>
+        <button id="enlarge" title="全屏视频" aria-label="全屏视频" data-icon="expand"></button>
+      </div>
+      <div class="toolbar" role="group" aria-label="播放控制">
+        <time><span id="now">00:00.0</span><span id="duration"></span></time>
+        <div class="transport">
+          <button class="flat seek" id="rewind" title="后退 5 秒（J）" aria-label="后退 5 秒" data-icon="back5"></button>
+          <button class="flat" id="play" title="播放或暂停（空格）" aria-label="播放" data-icon="play"></button>
+          <button class="flat seek" id="forward" title="前进 5 秒（L）" aria-label="前进 5 秒" data-icon="next5"></button>
+        </div>
+        <select id="speed" aria-label="播放倍速" title="播放倍速">
+          <option value=".5">0.5×</option><option value="1" selected>1×</option>
+          <option value="1.5">1.5×</option><option value="2">2×</option>
+          <option value="4">4×</option><option value="8">8×</option>
+        </select>
+      </div>
+    </section>
+    <aside id="sheet" aria-label="当前标注任务" tabindex="-1"></aside>
+    <section class="timeline" aria-label="手术阶段">
+      <div class="timeline-foot">
+        <div id="editTools" role="group" aria-label="片段编辑">
+          <button id="split" title="在播放位置切分（K）" data-icon="cut">切分<kbd>K</kbd></button>
+          <button id="merge" class="flat" data-icon="merge" title="与上一段合并，沿用上一段的阶段" aria-label="与上一段合并"><span>合并</span></button>
+          <span class="divider"></span>
+          <button id="undo" class="flat" data-icon="undo" title="撤销（⌘ Z）" aria-label="撤销"></button>
+          <button id="redo" class="flat" data-icon="redo" title="重做（⇧ ⌘ Z）" aria-label="重做"></button>
+        </div>
+        <div class="stepper">
+          <button class="flat" id="prev" data-icon="left" title="上一段" aria-label="上一段"></button>
+          <button class="plain" id="currentSegment" title="回到本段开头"></button>
+          <button class="flat" id="next" data-icon="right" title="下一段" aria-label="下一段"></button>
+        </div>
+        <span class="spacer"></span>
+        <div id="count"></div>
+        <span class="divider"></span>
+        <button class="flat" id="zoomOut" data-icon="minus" aria-label="缩小时间轴" title="缩小时间轴"></button>
+        <input type="range" id="zoom" min="0" max="5" step="1" value="0" aria-label="时间轴缩放">
+        <button class="flat" id="zoomIn" data-icon="plus" aria-label="放大时间轴" title="放大时间轴"></button>
+        <button class="flat" id="fit" data-icon="fit" aria-label="显示完整时间轴" title="显示完整时间轴"></button>
+      </div>
+      <div class="timeline-tracks">
+        <div class="track-labels" aria-hidden="true">
+          <span data-icon="film">视频</span><span data-icon="track">阶段</span>
+        </div>
+        <div id="viewport">
+          <div id="track">
+            <div id="ruler" aria-hidden="true"></div>
+            <div id="film" aria-hidden="true"></div>
+            <input id="scrub" type="range" min="0" step="0.01" aria-label="定位到时间" value="0">
+            <div id="lane" aria-label="片段列表"></div>
+            <div id="needle" aria-hidden="true"></div>
+            <output id="hoverTime" hidden></output>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

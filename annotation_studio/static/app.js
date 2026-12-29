@@ -52,6 +52,8 @@ const state = {
 
 const videoEl = document.getElementById("videoPlayer");
 let timeline = null;
+// The guided entry point shares this editor. Only navigation and persistence differ.
+let guidedHost = null;
 
 function uid(prefix) {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -87,6 +89,7 @@ function doUndo() {
   state.redoStack.push(cloneAnnotation());
   state.annotation = state.undoStack.pop();
   updateUndoButtons();
+  guidedHost?.syncTemplate();
   ensureValidSelection();
   renderAll();
   scheduleSave();
@@ -98,6 +101,7 @@ function doRedo() {
   state.undoStack.push(cloneAnnotation());
   state.annotation = state.redoStack.pop();
   updateUndoButtons();
+  guidedHost?.syncTemplate();
   ensureValidSelection();
   renderAll();
   scheduleSave();
@@ -105,6 +109,7 @@ function doRedo() {
 }
 
 function scheduleSave() {
+  if (guidedHost) return guidedHost.scheduleSave();
   const statusEl = document.getElementById("saveStatus");
   statusEl.textContent = "保存中...";
   clearTimeout(state.saveTimer);
@@ -1088,6 +1093,7 @@ async function loadCase(caseId) {
   ]);
   state.meta = await metaRes.json();
   state.annotation = await annRes.json();
+  if (guidedHost) await guidedHost.prepare();
   state.thumbs = [];
   state.nsCandidates = [];
 
@@ -1115,14 +1121,14 @@ async function loadCase(caseId) {
 
 function bindUiEvents() {
   // Case & Pack switching
-  document.getElementById("caseSelect").addEventListener("change", (e) => loadCase(e.target.value));
+  document.getElementById("caseSelect").addEventListener("change", (e) => guidedHost ? guidedHost.switchCase(e.target.value) : loadCase(e.target.value));
   document.getElementById("packSelect").addEventListener("change", (e) => {
     pushUndo();
     state.annotation.pack_id = e.target.value;
     rebuildPackMaps();
     renderAll();
     scheduleSave();
-    showToast(`已切换术式：${getCurrentPack().short_zh}`);
+    showToast(`已切换${guidedHost ? "精标模板" : "术式"}：${getCurrentPack().short_zh}`);
   });
 
   // Soft Low-Contrast Theme Toggle (Default: Mist-Gray Light, Optional: Soft Slate Dark - never pure black)
@@ -1133,7 +1139,7 @@ function bindUiEvents() {
     if (btn) btn.textContent = isDark ? "☀ 柔和护眼浅灰" : "☾ 柔和护眼深灰";
     localStorage.setItem("laparo_theme", isDark ? "soft-dark" : "soft-light");
   };
-  applyTheme(localStorage.getItem("laparo_theme") || "soft-light");
+  applyTheme(localStorage.getItem("laparo_theme") || (guidedHost ? "soft-dark" : "soft-light"));
   document.getElementById("btnThemeToggle")?.addEventListener("click", () => {
     const next = document.body.classList.contains("theme-soft-dark") ? "soft-light" : "soft-dark";
     applyTheme(next);
@@ -1685,7 +1691,7 @@ function bindUiEvents() {
     body.innerHTML = "正在同步并生成标准 Benchmark 文件包...";
     modal.classList.remove("hidden");
     try {
-      const res = await fetch(`/api/cases/${encodeURIComponent(state.caseId)}/export`, {
+      const res = guidedHost ? await guidedHost.exportBundle() : await fetch(`/api/cases/${encodeURIComponent(state.caseId)}/export`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(state.annotation),
@@ -1804,6 +1810,7 @@ function bindCustomChipAdd(inputId, btnId, onAdd) {
 
 async function bootstrap() {
   timeline = new SurgicalTimeline({
+    minWidth: guidedHost ? 1 : 600,
     onSeek: (sec) => seekGlobal(sec),
     onZoomChange: (z) => {
       document.getElementById("zoomSlider").value = String(z);
@@ -1857,7 +1864,7 @@ async function bootstrap() {
   setupVideoEvents();
   bindUiEvents();
 
-  const [packsRes, casesRes] = await Promise.all([fetch("/api/packs"), fetch("/api/cases")]);
+  const [packsRes, casesRes] = await Promise.all([fetch(guidedHost ? "/api/studio/packs" : "/api/packs"), fetch("/api/cases")]);
   state.packsData = await packsRes.json();
   const casesPayload = await casesRes.json();
   state.cases = casesPayload.cases || [];
@@ -1896,10 +1903,19 @@ async function bootstrap() {
   initL3Controls();
 
   if (state.cases.length > 0) {
-    await loadCase(state.cases[0].case_id);
+    const first = guidedHost ? guidedHost.initialCase() : state.cases[0].case_id;
+    caseSel.value = first;
+    await loadCase(first);
+    guidedHost?.ready();
   } else {
     showToast("未在 data/ 目录发现任何 .mp4 视频病例", 5000);
   }
 }
 
-bootstrap();
+if (location.pathname === "/fine") {
+  const { createFineHost } = await import("/static/fine.mjs");
+  guidedHost = createFineHost({ state, videoEl, applyUiMode, switchInspectorTab, seekGlobal, rebuildPackMaps });
+  bootstrap().catch(guidedHost.failBoot);
+} else {
+  bootstrap();
+}

@@ -8,3 +8,10 @@ __pycache__/
 .DS_Store
 dist/
 build/
+
+# Local case files and working data
+/data/
+/annotation_studio/guided_annotations/
+/annotation_studio/annotations/
+/annotation_studio/.cache/
+/.studio-local/

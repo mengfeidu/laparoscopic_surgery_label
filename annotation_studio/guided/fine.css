@@ -1,0 +1,293 @@
+@import url("./common.css");
+
+/* This stylesheet is served only on the guided /fine entry point. */
+body.theme-soft-dark {
+  color-scheme: dark;
+  --bg: var(--graphite);
+  --accent-strong: #26625f;
+  --green: #69d9ac;
+  --green-soft: #173a32;
+  --red: #ff9b96;
+  --red-soft: #472629;
+  --pink: #e99bbe;
+  --video-bg: #0a0b0d;
+  --tl-bg: #191b1e;
+  --tl-track-1: #1b1d21;
+  --tl-track-2: #22252a;
+  --playhead: #f3f5fa;
+}
+body:not(.theme-soft-dark) {
+  --panel: #f5f7f9; --panel-2: #edf0f3; --panel-3: #e2e7eb;
+  --text: #37404c; --text-strong: #151e29; --text-dim: #505e6b; --text-muted: #5d6c79;
+  --border: #d4dce3; --border-hi: #b4bfc9;
+  --accent: #006961; --accent-soft: #d9edea; --accent-border: #86bcb3;
+  --action: #00756e; --action-hover: #00645c; --on-action: white;
+  --amber: #815423; --amber-soft: #f8eddb;
+}
+html:has(.theme-soft-dark) {background: var(--graphite)}
+body {font-variant-numeric: tabular-nums}
+.app-shell {
+  gap: 6px; padding: 0 6px 6px; min-width: 0; min-height: 560px;
+  width: 100%; height: 100dvh; grid-template-rows: auto minmax(0, 1fr) 208px;
+}
+.app-shell.l3-expanded {grid-template-rows: auto minmax(0, 1fr) 312px}
+.topbar {
+  padding: 8px 16px; min-height: 54px; margin-inline: -6px;
+  gap: 12px; border: 0; flex-wrap: nowrap; position: relative; z-index: 30;
+}
+.topbar .brand {display: flex; font-size: 16px; font-weight: 620; white-space: nowrap}
+.topbar-left, .topbar-center, .topbar-right, .selector-group {gap: 7px}
+.topbar-center {margin-left: auto; order: 0; flex-basis: auto}
+.topbar .selector-group {min-width: 0}
+.topbar .select-input {background: var(--panel-2); color: var(--text-strong); font-size: 13px; height: 32px}
+#caseSelect {width: 140px}
+#packSelect {max-width: 190px; min-width: 0; flex: auto}
+.template-caption {font-size: 12px; color: var(--text-dim); white-space: nowrap; margin-left: 8px}
+#overview, #btnExport, .fine-tools summary, .topbar .icon-btn {
+  display: inline-flex; gap: 5px; align-items: center; justify-content: center; font-size: 13px; min-height: 32px;
+}
+#overview, .fine-tools summary, .topbar .icon-btn {background: transparent; border: 0; border-radius: 5px; color: var(--text)}
+#overview {padding-inline: 5px 9px}
+#overview svg {width: 15px}
+.topbar .icon-btn, .fine-tools summary {padding: 6px 7px; cursor: pointer}
+#overview:hover, .fine-tools summary:hover, .topbar .icon-btn:hover:enabled {background: var(--panel-3)}
+#btnExport {padding-inline: 13px}
+#btnExport svg, .transport-actions svg {width: 16px; height: 16px}
+#btnQcStatus {min-height: 28px; border-radius: 6px; font-size: 12px; white-space: nowrap}
+#saveState {padding-inline: 8px; min-width: 0}
+.fine-tools {position: relative}
+.fine-tools summary {list-style: none}
+.fine-tools summary::-webkit-details-marker {display: none}
+.fine-popover {
+  position: absolute; right: 0; top: calc(100% + 5px); width: 218px;
+  display: grid; gap: 5px; background: var(--panel); border: 1px solid var(--border);
+  padding: 9px; box-shadow: 0 12px 36px #0005; border-radius: 8px;
+}
+.fine-popover .mode-switch > button {flex: 1; min-height: 30px}
+.fine-popover .btn-secondary, .fine-popover .icon-btn {border: 0; background: transparent; text-align: left; justify-content: flex-start; padding: 8px; font-size: 13px}
+.fine-popover .btn-secondary:hover {background: var(--panel-3)}
+.fine-extra {display: grid; gap: 7px}
+.fine-extra:empty {display: none}
+
+/* Keep the video clear and the most used tools in reach. */
+.workspace-main {grid-template-columns: minmax(0, 1fr) clamp(398px, 32vw, 508px); gap: 6px}
+.viewport-pane, .inspector-pane, .timeline-dock {min-width: 0; border: 0; border-radius: 8px; overflow: hidden}
+.video-stage {padding: 0; flex-direction: column}
+.video-transform-wrap {min-height: 0; flex: 1; overflow: hidden}
+#videoPlayer {background: var(--video-bg); border-radius: 0}
+.video-hud-top {
+  position: relative; inset: auto; width: 100%; order: -1; flex: none; z-index: 1; min-height: 33px;
+  padding: 4px 8px; gap: 8px; flex-wrap: nowrap; background: var(--panel); color: var(--text);
+}
+.hud-chip, .hud-zoom-group {background: transparent; border: 0; padding: 0; backdrop-filter: none; color: var(--text)}
+.hud-label, .hud-sep {color: var(--text-muted)}
+.hud-clip, #hudGlobalTime {color: var(--accent)}
+.hud-phase {min-width: 0; max-width: 270px; display: block; text-overflow: ellipsis; color: var(--text-dim); margin-left: 8px}
+.hud-zoom-group {margin-left: auto; flex: none}
+.hud-mini-btn {color: var(--text-dim); font-size: 11px; padding: 3px 7px}
+.hud-mini-btn.active, .hud-mini-btn:hover {background: var(--accent-soft); color: var(--accent); border-color: transparent}
+.transport-bar {gap: 5px; padding: 7px 11px; border: 0}
+.transport-left, .transport-speed, .transport-actions {gap: 3px}
+.transport-bar button {min-height: 30px; padding-inline: 6px}
+.transport-bar .t-btn, .transport-bar .action-btn {border-color: transparent; border-left-width: 1px; font-weight: 500}
+.t-btn-play, .t-btn-play:hover, .action-event, .speed-btn.active {background: var(--accent-soft); color: var(--accent)}
+.action-event:hover, .speed-btn.active:hover {border-color: var(--accent-border)}
+.t-btn-play {min-width: 66px}
+.transport-bar .speed-btn {padding-inline: 5px; border-color: transparent}
+.transport-bar .action-btn {gap: 4px}
+.tab-btn {font-size: 13px; padding: 12px 6px; font-weight: 540}
+.inspector-tabs {background: var(--panel)}
+.tab-btn.active, .tab-btn.active .tab-badge {color: var(--accent)}
+.tab-btn.active .tab-badge {background: var(--accent-soft)}
+.inspector-scroll {padding: 13px 15px 22px; scrollbar-gutter: stable}
+.inspector-scroll .field-label {font-size: 13.5px}
+.field-guide, .l3-banner {font-size: 12px; line-height: 1.6; color: var(--text-dim); border-radius: 6px}
+.field-guide:not(.high-risk-hint), .l3-banner {background: var(--panel-2); border: 0}
+.field-guide strong, .l3-banner strong {color: var(--text-strong)}
+.l2-quick-grid {gap: 7px; grid-template-columns: repeat(2, minmax(0, 1fr))}
+.l2-quick-btn {
+  justify-content: center; font-size: 13px; min-height: 37px; padding: 7px 9px;
+  border: 1px solid transparent; border-left: 3px solid var(--ev-color, var(--pink));
+}
+.l2-quick-btn:hover {border-color: var(--ev-color, var(--pink))}
+.l2-quick-btn kbd {font-size: 11px; color: var(--text); border-color: var(--border-hi)}
+.l2-quick-top {gap: 5px}
+.grid-2 {grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px}
+.grid-2 > *, .inline-flex, .text-input, .select-input {min-width: 0}
+.inline-flex .mini-op-btn {flex: none}
+.text-input, .select-input {font-size: 13px}
+.mini-op-btn {min-height: 26px}
+#btnSaveL3 {min-height: 33px; font-size: 13px}
+.fine-hint {
+  font-size: 12px; border: 0; background: transparent; display: inline-flex;
+  align-items: center; color: var(--text-dim); gap: 4px; padding: 2px;
+}
+.fine-hint .ico {width: 14px; height: 14px}
+.fine-hint:hover, .fine-hint[aria-expanded=true] {color: var(--accent)}
+.l3-banner {flex-flow: row wrap; align-items: center; justify-content: space-between; padding: 0; background: transparent}
+#tabL3Help {flex-basis: 100%; background: var(--panel-2); padding: 9px; border-radius: 5px}
+.l3-range-bar {gap: 5px; flex-wrap: wrap}
+#l3DraftRange {font-size: 11px}
+#btnL3MarkEnd, #btnL3MarkStart {padding-inline: 6px}
+.timeline-toolbar {padding: 6px 12px; min-height: 39px; background: var(--panel)}
+.timeline-viewport {grid-template-columns: 88px minmax(0, 1fr)}
+.timeline-labels {background: var(--panel)}
+.tl-label-cell {font-size: 12px; padding-left: 12px}
+.tl-left, .tl-zoom {flex-shrink: 0}
+.tl-zoom {gap: 6px}
+.tl-clips {min-width: 0}
+#zoomSlider {width: 100px; height: 4px}
+.timeline-canvas-wrap {overflow: clip}
+.tl-track.film-h {background: var(--tl-track-2)}
+.phase-block.selected {outline: 1.5px solid var(--accent)}
+.clip-boundary-tag {top: 0; padding-inline: 4px; line-height: 12px; background: var(--panel-3); color: var(--text-dim)}
+.tl-track.ruler-h .tick-mark {display: flex; align-items: end; line-height: 14px}
+.modal-backdrop {z-index: 100}
+.modal-card, .modal-card.wide {max-width: calc(100vw - 24px); max-height: calc(100dvh - 32px)}
+.modal-body {overflow-wrap: anywhere}
+.modal-body table {max-width: 100%}
+.modal-footer {flex-wrap: wrap}
+@media (max-width: 1260px) {
+  .topbar {padding: 6px 9px; gap: 6px}
+  .topbar .brand strong {display: none}
+  .topbar-left, .topbar-center, .topbar-right, .selector-group {gap: 4px}
+  #packSelect {max-width: 154px}
+  #caseSelect {width: 123px}
+  .transport-bar {padding-inline: 8px}
+  .transport-bar .action-btn {padding-inline: 5px; font-size: 12px}
+  .transport-actions kbd {display: none}
+}
+@media (max-width: 1100px) {
+  .topbar .brand, .topbar .template-caption {display: none}
+  #packSelect {max-width: 137px}
+  #saveState {padding: 0}
+  .topbar-right {gap: 2px}
+  .transport-bar {justify-content: center; padding-block: 5px}
+  .transport-left {margin-right: auto}
+  .transport-actions {flex-basis: 100%; justify-content: center}
+  .transport-actions kbd {display: inline-block}
+  .transport-bar button {min-height: 28px}
+  .transport-bar .speed-btn {padding-inline: 4px}
+  .video-hud-top {gap: 3px}
+  .hud-chip {padding-inline: 5px; font-size: 10.5px}
+  .hud-phase {margin-left: 0}
+}
+@media (max-width: 926px) {
+  .topbar .template-caption {display: inline-block; margin: 4px 0 0 4px}
+  .topbar .fine-extra #packSelect {max-width: none; width: 100%}
+}
+@media (min-width: 791px) and (max-width: 926px) {
+  .workspace-main {grid-template-columns: minmax(0, 1fr) 368px}
+  .transport-bar {gap: 4px; padding: 4px}
+  .transport-bar .t-btn {font-size: 11px; padding-inline: 3px}
+  .transport-bar .t-btn-play {min-width: 54px}
+  .transport-bar .speed-btn {padding-inline: 2px; font-size: 11px}
+  .transport-left, .transport-speed {gap: 0}
+  #btnExport {padding-inline: 8px}
+  .topbar #caseSelect {width: 110px}
+}
+@media (max-width: 790px) {
+  html, body {height: auto; overflow: auto}
+  .app-shell, .app-shell.l3-expanded {
+    width: 100%; height: auto; min-height: 100dvh; gap: 4px; padding: 0 4px 4px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .topbar {min-height: 47px; margin-inline: -4px; position: sticky; top: 0}
+  #overview, #btnExport {font-size: 12.5px; padding-inline: 6px; gap: 3px}
+  .topbar .icon-btn, .fine-tools summary {padding: 5px 6px}
+  .workspace-main {display: flex; flex-direction: column; overflow: visible; gap: 4px}
+  .viewport-pane {flex: 0 0 auto}
+  .video-stage {flex: 0 0 clamp(186px, 33vh, 364px)}
+  .transport-bar {padding-inline: 8px; padding-block: 4px}
+  .transport-left {margin-right: auto}
+  .transport-actions {gap: 6px}
+  .transport-bar button {min-height: 27px}
+  .transport-actions .action-btn {justify-content: center; padding: 4px 9px}
+  .inspector-pane {height: clamp(275px, 46dvh, 470px); flex: 1 0 auto}
+  .inspector-scroll {padding: 10px 12px 20px; scrollbar-gutter: auto}
+  .tab-btn {padding-block: 10px}
+  .l2-quick-grid {grid-template-columns: repeat(3, minmax(0,1fr))}
+  .l2-quick-btn {font-size: 12px; padding: 6px; min-height: 34px}
+  .timeline-dock {height: 210px}
+  .l3-expanded .timeline-dock {height: 314px}
+  .timeline-toolbar {padding: 5px 7px; gap: 5px}
+  .tl-left, .tl-zoom {gap: 4px}
+  .tl-title {display: none}
+  #zoomSlider {width: 65px}
+  .timeline-viewport {grid-template-columns: 70px minmax(0, 1fr)}
+  .tl-label-cell {padding-inline: 5px; font-size: 11px}
+  .modal-card .grid-2 {grid-template-columns: repeat(2, minmax(0,1fr))}
+}
+@media (min-width: 531px) and (max-width: 790px) {
+  /* All editing surfaces fit a 584 × 669 side panel. Extra L3 lanes scroll with the page. */
+  .app-shell, .app-shell.l3-expanded {height: 100dvh; min-height: 661px}
+  .app-shell.l3-expanded {min-height: 761px}
+  .video-stage {flex-basis: clamp(198px, 29.6dvh, 340px)}
+  .video-hud-top {min-height: 27px; padding: 2px 6px}
+  .hud-mini-btn {padding: 2px 5px}
+  .hud-chip {gap: 4px; padding-inline: 2px}
+  .inspector-pane {height: auto; flex: 1 0 0}
+  .tab-btn {padding-block: 8px}
+  .inspector-scroll {padding: 6px 10px 15px}
+  .l2-quick-grid {gap: 4px}
+  .l2-quick-btn {padding: 4px 7px; min-height: 29px}
+  #tabL2 .field-label-row {margin-bottom: 4px}
+  .timeline-dock {height: 144px}
+  .l3-expanded .timeline-dock {height: 244px}
+  .timeline-toolbar {padding: 3px 8px; min-height: 32px}
+  .ruler-h {height: 23px}
+  .film-h {height: 34px}
+  .thumb-tile {height: 32px; top: 1px}
+  .phase-h {height: 27px}
+  .phase-block {top: 2px; bottom: 2px; padding: 2px 4px}
+  .phase-block-sub {display: none}
+  .event-h {height: 24px}
+  .l3-h {height: 25px}
+  .tl-track.ruler-h .tick-mark {font-size: 9.5px; line-height: 11px}
+}
+@media (max-width: 530px) {
+  .video-hud-top {flex-wrap: wrap}
+  .hud-phase {flex: auto; order: 2; max-width: 100%!important}
+  #overview span, #btnExport svg {display: none}
+  #caseSelect {width: 107px; font-size: 12px}
+  .topbar {gap: 3px; padding-inline: 4px}
+  .topbar .icon-btn, .fine-tools summary {padding: 5px}
+  .topbar-right {gap: 1px}
+  .transport-bar {padding-inline: 4px}
+  .transport-left, .transport-speed {gap: 1px}
+  .transport-bar .t-btn {font-size: 11px; padding-inline: 3px}
+  .transport-bar .t-btn-play {min-width: 52px}
+  .transport-bar .speed-btn {font-size: 11px; padding-inline: 3px}
+  .l2-quick-grid {grid-template-columns: repeat(2, minmax(0, 1fr))}
+  .hud-chip {padding: 2px 4px; gap: 4px; font-size: 10px}
+  .hud-phase {max-width: 48vw}
+  .fine-tools .fine-popover {right: -50px}
+  .timeline-toolbar {flex-wrap: wrap}
+  .tl-clips {order: 1; max-width: 100%}
+  .timeline-dock {height: 237px}
+  .l3-expanded .timeline-dock {height: 341px}
+  .phase-header-row, .time-range-row {flex-wrap: wrap; gap: 5px}
+  .modal-card .grid-2, .modal-card .grid-3 {grid-template-columns: 1fr}
+  .modal-body {padding: 10px}
+}
+@media (max-width: 417px) {
+  #saveState {font-size: 10px; gap: 2px}
+  #saveState svg, .transport-actions kbd {display: none}
+  .topbar #caseSelect {width: 98px; padding-inline: 2px}
+  .topbar svg.ico {width: 15px; height: 15px}
+  #btnExport {font-size: 12px; padding: 5px}
+  .transport-left {margin: 0}
+  .transport-bar {gap: 2px}
+  .transport-actions {gap: 3px}
+  .transport-actions .action-btn {padding: 4px 7px}
+  .transport-actions svg {display: none}
+  .timeline-toolbar {gap: 3px}
+  #zoomLabel {display: none}
+  #zoomSlider {width: 45px}
+  .inspector-scroll .grid-2 {grid-template-columns: 1fr}
+}
+@media (max-width: 360px) {
+  .topbar {flex-wrap: wrap}
+  .topbar-center {order: 1; flex-basis: 100%}
+  .transport-left {flex-basis: 100%; justify-content: center}
+}

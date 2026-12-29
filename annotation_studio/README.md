@@ -68,7 +68,17 @@
 - 系统已安装 **`ffmpeg`** 与 **`ffprobe`**（用于缩略图提取与 VFR 精确时间戳解析）
 - 推荐使用 Chrome / Edge 浏览器访问
 
-### 启动命令
+### 引导标注工作台
+
+在仓库根目录运行以下命令，将 `/path/to/cases` 替换为本机病例目录。
+
+```bash
+python3 annotation_studio/guided_server.py --data-root /path/to/cases
+```
+
+打开 [本机引导标注工作台](http://127.0.0.1:8766/)，先用通用阶段完成 L1 粗标，确认术式后进入同一病例的 L2 和 L3 精标。详见[引导标注使用说明](docs/引导标注试用.md)。
+
+### 原版工作台启动命令
 在仓库根目录运行：
 
 ```bash

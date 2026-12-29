@@ -1,0 +1,66 @@
+/* Shared editor controls and save/recovery states */
+:root, body.theme-soft-dark {
+  --graphite: #101113;
+  --panel: #1d1f23;
+  --panel-2: #292c31;
+  --panel-3: #363a40;
+  --border: #383b40;
+  --border-hi: #555b64;
+  --text-strong: #f6f7f9;
+  --text: #e3e6eb;
+  --text-dim: #b4bac4;
+  --text-muted: #a5acb7;
+  --accent: #48dfcf;
+  --accent-soft: #1d3d3d;
+  --accent-border: #35847d;
+  --action: #48dfcf;
+  --action-hover: #73eddf;
+  --on-action: #072825;
+  --amber: #efc17a;
+  --amber-soft: #433323;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+[hidden] {display: none !important}
+* {scrollbar-width: thin; scrollbar-color: var(--border-hi) transparent}
+::selection {background: #9aefe5; color: #082421}
+:focus-visible {outline: 2px solid var(--accent); outline-offset: 2px}
+input, textarea, select {caret-color: var(--accent); accent-color: var(--accent)}
+svg.ico {
+  flex: none; width: 18px; height: 18px; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round; stroke: currentColor; fill: none;
+}
+#saveState {display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-dim); white-space: nowrap}
+#saveState svg {width: 15px; height: 15px; color: var(--accent)}
+#saveState.problem {color: var(--amber)}
+.guide-toast, #saveError {
+  position: fixed; z-index: 500; bottom: 28px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  background: var(--panel-2); color: var(--text-strong); padding: 11px 15px;
+  width: max-content; max-width: calc(100vw - 24px); font-size: 14px;
+  border-radius: 8px; border: 1px solid var(--border-hi); box-shadow: 0 8px 24px #0005;
+}
+.guide-toast {pointer-events: none}
+#saveError {color: var(--amber); background: var(--amber-soft)}
+#modal {
+  color: var(--text-strong); width: min(440px, 92vw); background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 22px; box-shadow: 0 20px 70px #0006;
+}
+#modal::backdrop {background: #0607089c}
+#modal[open] {animation: appear .18s cubic-bezier(.16, 1, .3, 1)}
+#modal .dialog-head {display: flex; align-items: center; justify-content: space-between}
+#modal .dialog-head h2 {font-size: 18px; margin: 0}
+#modalBody {color: var(--text); margin: 14px 0 22px; line-height: 1.75; font-size: 14px}
+#modalBody p + p {margin-top: 10px}
+#modalButtons {display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px}
+#modalButtons button, #saveError button, #modal #closeModal {
+  background: var(--panel-2); color: var(--text); padding: 7px 11px; min-height: 35px;
+  border: 1px solid var(--border); border-radius: 6px; font-size: 13px; cursor: pointer;
+}
+#modal #closeModal {background: transparent; border: 0; display: flex; align-items: center; padding: 6px}
+#modal button:hover, #saveError button:hover {background: var(--panel-3)}
+#modalButtons button.primary, button.primary, button.btn-primary {
+  color: var(--on-action); background: var(--action); border-color: transparent; font-weight: 610;
+}
+#modalButtons button.primary:hover, button.primary:hover:enabled, button.btn-primary:hover:enabled {background: var(--action-hover); filter: none}
+@keyframes appear {from {transform: translateY(6px); opacity: .7; box-shadow: 0 12px 36px #0003}}
+@media (prefers-reduced-motion: reduce) {#modal[open] {animation: none}}
