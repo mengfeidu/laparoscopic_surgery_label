@@ -357,15 +357,7 @@
       "止血完成",
       "标本装袋取出"
     ],
-    "extra_l2_events": [
-      {
-        "id": "anastomosis_leak_test",
-        "category": "risk",
-        "label_zh": "吻合口试漏/ICG检查",
-        "color": "#06b6d4",
-        "hint": "充气/注水试漏或 ICG 荧光灌注观察时刻"
-      }
-    ],
+    "extra_l2_events": [],
     "phase_ui": {
       "G_P1_exploration_access": {
         "short_zh": "G1 探查建野",

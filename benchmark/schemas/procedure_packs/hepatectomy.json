@@ -307,22 +307,7 @@
       "覆盖止血材料",
       "标本装袋取出"
     ],
-    "extra_l2_events": [
-      {
-        "id": "pringle_clamp_on",
-        "category": "biliary",
-        "label_zh": "肝门阻断开始(Pringle)",
-        "color": "#06b6d4",
-        "hint": "收紧第一肝门阻断带开始入肝血流阻断瞬间"
-      },
-      {
-        "id": "pringle_clamp_off",
-        "category": "biliary",
-        "label_zh": "肝门阻断解除",
-        "color": "#3b82f6",
-        "hint": "松开阻断带恢复入肝血流瞬间"
-      }
-    ],
+    "extra_l2_events": [],
     "phase_ui": {
       "LV_P1_access_exploration_ious": {
         "short_zh": "LV01 探查超声",

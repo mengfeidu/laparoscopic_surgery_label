@@ -350,15 +350,7 @@
       "涂抹防粘连材料",
       "复查无出血无胆漏"
     ],
-    "extra_l2_events": [
-      {
-        "id": "bile_leak_perforation",
-        "category": "risk",
-        "label_zh": "胆囊穿孔/胆汁漏",
-        "color": "#eab308",
-        "hint": "胆囊破损或胆汁外溢瞬间"
-      }
-    ],
+    "extra_l2_events": [],
     "phase_ui": {
       "P1_port_placement": {
         "short_zh": "P1 建孔入路",

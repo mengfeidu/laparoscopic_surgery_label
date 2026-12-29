@@ -1,16 +1,6 @@
-import { SurgicalTimeline, formatHms, formatShortDur } from "/static/timeline.js";
+import { SurgicalTimeline, formatHms, formatShortDur } from "./timeline.js";
 
-const L0_MODULE_PRESETS = [
-  "腹腔镜胆囊切除 (LC)",
-  "胆总管探查 (LCBDE)",
-  "胆道镜取石",
-  "T管引流与胆总管缝合",
-  "胆总管一期缝合",
-  "粘连松解",
-  "腹腔镜胃癌根治",
-  "腹腔镜结直肠癌切除",
-  "消化道重建吻合",
-];
+/* ==================== State ==================== */
 
 const state = {
   packsData: null,
@@ -19,62 +9,106 @@ const state = {
   meta: null,
   annotation: null,
   thumbs: [],
-  nsCandidates: [],
-  phaseDefMap: {},
-  eventDefMap: {},
-
-  // Playback state
-  globalTime: 0,
+  activeStage: "l1", // "l1" | "l2" | "l3"
   currentClipIdx: 0,
-  playbackRate: 1,
-  isPlaying: false,
-  pendingSeekLocal: null,
-  pendingAutoPlay: false,
-  videoZoom: 1,
-
-  // Selection state
+  globalTime: 0,
+  playbackRate: 1.0,
+  videoZoom: 1.0,
   selectedPhaseId: null,
   selectedEventId: null,
   selectedL3Id: null,
+  l2FocusPhaseId: null, // L1 -> L2 filter/focus
+  l3LinkedPhaseId: null, // L1 -> L3 link
+  l3LinkedEventId: null, // L2 -> L3 link
   l3DraftStart: null,
   l3DraftEnd: null,
-
-  // UI complexity & progressive disclosure
-  uiMode: "simple", // "simple" (default low-friction) | "full"
+  pendingProcPackId: null,
+  pendingStageAfterProc: "l2",
   expandedChipGroups: {},
-
-  // History & autosave
   undoStack: [],
   redoStack: [],
   saveTimer: null,
   thumbPollTimer: null,
+  phaseDefMap: {},
+  eventDefMap: {},
+  verbRuleMap: {},
+  targetLabelMap: {},
+  instLabelMap: {},
+  verbLabelMap: {},
 };
 
-const videoEl = document.getElementById("videoPlayer");
 let timeline = null;
+let videoEl = null;
+let pendingSeek = null;
 
-function uid(prefix) {
-  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+function uid(prefix = "id") {
+  return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
-function showToast(msg, ms = 2200) {
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function showToast(msg, ms = 2400) {
   const el = document.getElementById("toast");
+  if (!el) return;
   el.textContent = msg;
   el.classList.remove("hidden");
-  clearTimeout(el._t);
-  el._t = setTimeout(() => el.classList.add("hidden"), ms);
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.add("hidden"), ms);
 }
 
-function cloneAnnotation() {
-  return JSON.parse(JSON.stringify(state.annotation));
+/* ==================== Pack Helpers ==================== */
+
+function getCurrentPack() {
+  const pid = state.annotation?.pack_id || state.packsData?.default_pack_id || "generic_laparoscopy";
+  return state.packsData.packs[pid] || Object.values(state.packsData.packs)[0];
 }
+
+function rebuildPackMaps() {
+  const pack = getCurrentPack();
+  state.phaseDefMap = {};
+  for (const p of pack.phases || []) state.phaseDefMap[p.code] = p;
+  state.eventDefMap = {};
+  for (const e of pack.key_events || []) state.eventDefMap[e.id] = e;
+
+  const qg = document.getElementById("l2QuickGrid");
+  if (qg) qg.dataset.packId = "";
+  populateL3TargetSelects();
+}
+
+/* ==================== Undo / Redo & Auto-Save ==================== */
 
 function pushUndo() {
   if (!state.annotation) return;
-  state.undoStack.push(cloneAnnotation());
-  if (state.undoStack.length > 50) state.undoStack.shift();
+  state.undoStack.push(deepClone(state.annotation));
+  if (state.undoStack.length > 60) state.undoStack.shift();
   state.redoStack = [];
   updateUndoButtons();
+}
+
+function doUndo() {
+  if (!state.undoStack.length) return;
+  state.redoStack.push(deepClone(state.annotation));
+  state.annotation = state.undoStack.pop();
+  rebuildPackMaps();
+  ensureValidSelection();
+  renderAll();
+  scheduleSave();
+  updateUndoButtons();
+  showToast("已撤销上一步操作");
+}
+
+function doRedo() {
+  if (!state.redoStack.length) return;
+  state.undoStack.push(deepClone(state.annotation));
+  state.annotation = state.redoStack.pop();
+  rebuildPackMaps();
+  ensureValidSelection();
+  renderAll();
+  scheduleSave();
+  updateUndoButtons();
+  showToast("已重做操作");
 }
 
 function updateUndoButtons() {
@@ -82,128 +116,81 @@ function updateUndoButtons() {
   document.getElementById("btnRedo").disabled = state.redoStack.length === 0;
 }
 
-function doUndo() {
-  if (!state.undoStack.length) return;
-  state.redoStack.push(cloneAnnotation());
-  state.annotation = state.undoStack.pop();
-  updateUndoButtons();
-  ensureValidSelection();
-  renderAll();
-  scheduleSave();
-  showToast("已撤销上一步操作");
-}
-
-function doRedo() {
-  if (!state.redoStack.length) return;
-  state.undoStack.push(cloneAnnotation());
-  state.annotation = state.redoStack.pop();
-  updateUndoButtons();
-  ensureValidSelection();
-  renderAll();
-  scheduleSave();
-  showToast("已重做操作");
+function setSaveStatus(text, isBusy = false) {
+  const el = document.getElementById("saveStatus");
+  if (!el) return;
+  el.textContent = text;
+  el.style.color = isBusy ? "var(--warn)" : "var(--text-muted)";
 }
 
 function scheduleSave() {
-  const statusEl = document.getElementById("saveStatus");
-  statusEl.textContent = "保存中...";
+  setSaveStatus("待保存...", true);
   clearTimeout(state.saveTimer);
+  state.saveTimer = setTimeout(saveNow, 550);
+}
+
+async function saveNow() {
+  if (!state.caseId || !state.annotation) return;
+  setSaveStatus("保存中...", true);
   try {
-    localStorage.setItem(`laparolabel_${state.caseId}`, JSON.stringify(state.annotation));
-  } catch (_) {}
-  state.saveTimer = setTimeout(async () => {
-    try {
-      const res = await fetch(`/api/cases/${encodeURIComponent(state.caseId)}/annotation`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state.annotation),
-      });
-      const data = await res.json();
-      if (data.ok) {
-        const t = (data.updated_at || "").split("T")[1] || "";
-        statusEl.textContent = `已自动保存 ${t}`;
-      } else {
-        statusEl.textContent = "保存失败";
-      }
-    } catch (err) {
-      statusEl.textContent = "离线缓存已保留";
-    }
-  }, 550);
+    const res = await fetch(`/api/cases/${encodeURIComponent(state.caseId)}/annotation`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(state.annotation),
+    });
+    if (!res.ok) throw new Error("save failed");
+    const data = await res.json();
+    setSaveStatus(`已保存 ${data.updated_at?.slice(11, 19) || ""}`);
+  } catch (err) {
+    setSaveStatus("保存失败", true);
+    showToast("自动保存失败，请检查本地服务是否运行");
+  }
 }
 
-function getCurrentPack() {
-  const pid = state.annotation?.pack_id || state.packsData.default_pack_id;
-  return state.packsData.packs[pid] || state.packsData.packs[state.packsData.default_pack_id];
-}
+/* ==================== Virtual Seamless Multi-Clip Video Engine ==================== */
 
-function rebuildPackMaps() {
-  const pack = getCurrentPack();
-  state.phaseDefMap = {};
-  for (const p of pack.phases) state.phaseDefMap[p.code] = p;
-  state.eventDefMap = {};
-  for (const ev of pack.key_events || []) state.eventDefMap[ev.id] = ev;
-  // Also index events from all packs so previously tagged events still resolve colors cleanly
-  for (const pk of Object.values(state.packsData.packs)) {
-    for (const ev of pk.key_events || []) {
-      if (!state.eventDefMap[ev.id]) state.eventDefMap[ev.id] = ev;
+function findClipForGlobalSec(gSec) {
+  if (!state.meta || !state.meta.videos.length) return { idx: 0, localSec: 0 };
+  const total = state.meta.total_duration_sec;
+  const clamped = Math.max(0, Math.min(total, gSec));
+  for (let i = 0; i < state.meta.videos.length; i++) {
+    const v = state.meta.videos[i];
+    if (clamped < v.global_end_sec - 0.001 || i === state.meta.videos.length - 1) {
+      return { idx: i, localSec: Math.max(0, Math.min(v.duration_sec, clamped - v.global_start_sec)) };
     }
   }
-  // Force rebuild of L2 quick grid & reorder L3 target groups on pack change
-  const qg = document.getElementById("l2QuickGrid");
-  if (qg) qg.dataset.packId = "";
-  populateL3TargetSelects();
+  return { idx: 0, localSec: 0 };
 }
 
-/* ==================== Virtual Seamless Multi-Clip Player ==================== */
-
-function findClipForGlobalTime(gSec) {
-  const videos = state.meta.videos;
-  const clamped = Math.max(0, Math.min(state.meta.total_duration_sec, gSec));
-  for (let i = 0; i < videos.length; i++) {
-    if (clamped < videos[i].global_end_sec - 1e-4 || i === videos.length - 1) {
-      return {
-        clipIdx: i,
-        clip: videos[i],
-        localSec: Math.max(0, Math.min(videos[i].duration_sec, clamped - videos[i].global_start_sec)),
-      };
-    }
-  }
-  return { clipIdx: 0, clip: videos[0], localSec: 0 };
-}
-
-function seekGlobal(gSec, keepPlayState = true) {
+function seekGlobal(gSec, keepPlaying = null) {
   if (!state.meta) return;
-  const clamped = Math.max(0, Math.min(state.meta.total_duration_sec, gSec));
-  const { clipIdx, clip, localSec } = findClipForGlobalTime(clamped);
-  const wasPlaying = keepPlayState && !videoEl.paused;
+  const total = state.meta.total_duration_sec;
+  const target = Math.max(0, Math.min(total, gSec));
+  const { idx, localSec } = findClipForGlobalSec(target);
+  const wasPlaying = keepPlaying !== null ? keepPlaying : !videoEl.paused;
 
-  state.globalTime = clamped;
-  updateHudAndPlayhead(false);
+  state.globalTime = target;
+  updateHudAndPlayhead(true);
 
-  if (clipIdx !== state.currentClipIdx || !videoEl.src.includes(`/video/${clip.video_id}`)) {
-    state.currentClipIdx = clipIdx;
-    state.pendingSeekLocal = localSec;
-    state.pendingAutoPlay = wasPlaying;
+  if (idx !== state.currentClipIdx) {
+    state.currentClipIdx = idx;
+    const clip = state.meta.videos[idx];
+    pendingSeek = { localSec, play: wasPlaying };
     videoEl.src = `/api/cases/${encodeURIComponent(state.caseId)}/video/${encodeURIComponent(clip.video_id)}`;
     videoEl.load();
     renderClipJumpBar();
-  } else if (videoEl.readyState >= 1) {
-    videoEl.currentTime = localSec;
   } else {
-    state.pendingSeekLocal = localSec;
-  }
-
-  // Highlight phase under playhead automatically when scrubbing if not actively editing text
-  const ph = getPhaseAtTime(clamped);
-  if (ph && ph.id !== state.selectedPhaseId && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
-    state.selectedPhaseId = ph.id;
-    renderL1Panel();
-    timeline.render(state);
+    if (videoEl.readyState >= 1) {
+      videoEl.currentTime = localSec;
+      if (wasPlaying) videoEl.play().catch(() => {});
+    } else {
+      pendingSeek = { localSec, play: wasPlaying };
+    }
   }
 }
 
 function togglePlayPause() {
-  if (!state.meta) return;
+  if (!videoEl.src) return;
   if (videoEl.paused) {
     videoEl.playbackRate = state.playbackRate;
     videoEl.play().catch(() => {});
@@ -220,11 +207,11 @@ function setPlaybackRate(rate) {
   });
 }
 
-function updateHudAndPlayhead(autoFollow = true) {
+function updateHudAndPlayhead(followTimeline = false) {
   if (!state.meta) return;
-  const clip = state.meta.videos[state.currentClipIdx] || state.meta.videos[0];
-  const localSec = Math.max(0, state.globalTime - clip.global_start_sec);
-  document.getElementById("hudClip").textContent = clip.video_id;
+  const clip = state.meta.videos[state.currentClipIdx];
+  const localSec = Math.max(0, state.globalTime - (clip ? clip.global_start_sec : 0));
+  document.getElementById("hudClip").textContent = clip ? clip.video_id : "VID";
   document.getElementById("hudLocalTime").textContent = formatHms(localSec, true);
   document.getElementById("hudGlobalTime").textContent = formatHms(state.globalTime, true);
 
@@ -232,72 +219,119 @@ function updateHudAndPlayhead(autoFollow = true) {
   const hudPhase = document.getElementById("hudCurrentPhase");
   if (ph) {
     const def = state.phaseDefMap[ph.standard_phase_code];
-    hudPhase.textContent = ph.phase_name_zh || (def ? def.name_zh : "未分类阶段");
-    hudPhase.style.borderColor = def ? def.color : "rgba(148,163,184,0.3)";
+    hudPhase.textContent = ph.phase_name_zh || (def ? def.short_zh || def.name_zh : "未分类阶段");
   } else {
-    hudPhase.textContent = "—";
+    hudPhase.textContent = "未覆盖";
   }
 
+  if (timeline) timeline.updatePlayhead(state.globalTime, followTimeline);
+}
+
+/* ==================== 3-Stage Single-Page Controller ==================== */
+
+function setActiveStage(stage, opts = {}) {
+  const { skipProcedureGate = false } = opts;
+  // Gate between L1 and L2: after rough viewing in L1, confirm surgery procedure before L2!
+  if ((stage === "l2" || stage === "l3") && !skipProcedureGate && state.annotation && !state.annotation.procedure_confirmed) {
+    openProcedureGateModal(stage);
+    return;
+  }
+
+  state.activeStage = stage;
+  document.body.dataset.stage = stage;
+
+  // Toggle right stage pages (STRICTLY one stage visible!)
+  document.getElementById("stageL1").classList.toggle("active", stage === "l1");
+  document.getElementById("stageL2").classList.toggle("active", stage === "l2");
+  document.getElementById("stageL3").classList.toggle("active", stage === "l3");
+
+  // Update top stepper pills
+  document.querySelectorAll("[data-stage-btn]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.stageBtn === stage);
+  });
+
+  // Update timeline tracks & header title per stage
+  const titles = {
+    l1: "手术时间轴 · 第 1 步 L1 粗看分段",
+    l2: "手术时间轴 · 第 2 步 L2 关键点打点（上方 L1 可点选定位）",
+    l3: "手术时间轴 · 第 3 步 L3 三元组精标（上方 L1/L2 可点选定位）",
+  };
+  document.getElementById("tlStageTitle").textContent = titles[stage] || "手术时间轴";
   if (timeline) {
-    timeline.updatePlayhead(state.globalTime, autoFollow);
+    timeline.setStageTracks(stage);
+    if (state.meta && state.annotation) timeline.render(state);
   }
+
+  renderAll();
 }
 
-function setupVideoEvents() {
-  videoEl.addEventListener("loadedmetadata", () => {
-    videoEl.playbackRate = state.playbackRate;
-    if (state.pendingSeekLocal !== null) {
-      videoEl.currentTime = Math.min(state.pendingSeekLocal, Math.max(0, videoEl.duration - 0.05));
-      state.pendingSeekLocal = null;
-    }
-    if (state.pendingAutoPlay) {
-      state.pendingAutoPlay = false;
-      videoEl.play().catch(() => {});
-    }
-  });
+function openProcedureGateModal(nextStage = "l2") {
+  state.pendingStageAfterProc = nextStage;
+  state.pendingProcPackId = state.annotation?.pack_id || state.packsData.default_pack_id;
 
-  videoEl.addEventListener("timeupdate", () => {
-    if (!state.meta || state.pendingSeekLocal !== null) return;
-    const clip = state.meta.videos[state.currentClipIdx];
-    if (!clip) return;
-    state.globalTime = clip.global_start_sec + videoEl.currentTime;
-    updateHudAndPlayhead(!videoEl.paused);
-  });
-
-  videoEl.addEventListener("play", () => {
-    state.isPlaying = true;
-    document.getElementById("btnPlayPause").textContent = "❚❚ 暂停";
-  });
-
-  videoEl.addEventListener("pause", () => {
-    state.isPlaying = false;
-    document.getElementById("btnPlayPause").textContent = "▶ 播放";
-  });
-
-  videoEl.addEventListener("ended", () => {
-    if (!state.meta) return;
-    if (state.currentClipIdx + 1 < state.meta.videos.length) {
-      const nextClip = state.meta.videos[state.currentClipIdx + 1];
-      state.currentClipIdx += 1;
-      state.pendingSeekLocal = 0;
-      state.pendingAutoPlay = true;
-      videoEl.src = `/api/cases/${encodeURIComponent(state.caseId)}/video/${encodeURIComponent(nextClip.video_id)}`;
-      videoEl.load();
-      renderClipJumpBar();
-      showToast(`无缝切换至 ${nextClip.video_id}`);
-    }
-  });
-}
-
-/* ==================== Phase Operations (L1) ==================== */
-
-function getPhaseAtTime(gSec) {
   const phases = state.annotation?.phases || [];
-  return phases.find((p) => gSec >= p.start_sec - 1e-4 && gSec <= p.end_sec + 1e-4) || phases[0] || null;
+  const hrCount = phases.filter((p) => p.precision_tier === "high_precision_key_window").length;
+  document.getElementById("procGatePhaseStats").textContent = `${phases.length} 个阶段（其中 ${hrCount} 段标为高危精标段）`;
+
+  const grid = document.getElementById("procGateGrid");
+  grid.innerHTML = "";
+  for (const [pid, pk] of Object.entries(state.packsData.packs)) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "proc-gate-btn" + (pid === state.pendingProcPackId ? " selected" : "");
+    btn.innerHTML = `
+      <span class="proc-gate-spec">${pk.specialty_zh}</span>
+      <span class="proc-gate-name">${pk.short_zh}</span>
+      <span class="proc-gate-desc">${(pk.phases || []).length - 2} 个标准阶段 · ${(pk.l2_quick_presets || []).length} 个高频关键点</span>
+    `;
+    btn.addEventListener("click", () => {
+      state.pendingProcPackId = pid;
+      grid.querySelectorAll(".proc-gate-btn").forEach((x) => x.classList.remove("selected"));
+      btn.classList.add("selected");
+    });
+    grid.appendChild(btn);
+  }
+
+  document.getElementById("modalProcedureGate").classList.remove("hidden");
+}
+
+function confirmProcedureGateSelection() {
+  if (!state.annotation || !state.pendingProcPackId) return;
+  pushUndo();
+  const changed = state.annotation.pack_id !== state.pendingProcPackId;
+  state.annotation.pack_id = state.pendingProcPackId;
+  state.annotation.procedure_confirmed = true;
+  if (state.annotation.l0_metadata) {
+    state.annotation.l0_metadata.procedure_verified_by_expert = true;
+    state.annotation.l0_metadata.procedure_name_zh = getCurrentPack().name_zh;
+  }
+  rebuildPackMaps();
+  document.getElementById("modalProcedureGate").classList.add("hidden");
+  scheduleSave();
+  const pk = getCurrentPack();
+  showToast(`已确认术式：${pk.short_zh}${changed ? "（已切换对应高频关键点与词表）" : ""}`);
+  setActiveStage(state.pendingStageAfterProc || "l2", { skipProcedureGate: true });
+}
+
+/* ==================== L1 Phase Operations ==================== */
+
+function getPhaseAtTime(sec) {
+  const phases = state.annotation?.phases || [];
+  for (const p of phases) {
+    if (sec >= p.start_sec - 0.001 && sec <= p.end_sec + 0.001) return p;
+  }
+  return phases[0] || null;
 }
 
 function getSelectedPhase() {
-  return (state.annotation?.phases || []).find((p) => p.id === state.selectedPhaseId) || null;
+  const phases = state.annotation?.phases || [];
+  return phases.find((p) => p.id === state.selectedPhaseId) || phases[0] || null;
+}
+
+function getPhaseDisplayName(ph) {
+  if (!ph) return "未分类阶段";
+  const def = state.phaseDefMap[ph.standard_phase_code];
+  return ph.phase_name_zh || (def ? def.short_zh || def.name_zh : "未分类阶段");
 }
 
 function ensureValidSelection() {
@@ -310,8 +344,8 @@ function ensureValidSelection() {
   if (state.selectedEventId && !evs.some((e) => e.id === state.selectedEventId)) {
     state.selectedEventId = null;
   }
-  const acts = state.annotation?.l3_actions || [];
-  if (state.selectedL3Id && !acts.some((a) => a.id === state.selectedL3Id)) {
+  const l3 = state.annotation?.l3_actions || [];
+  if (state.selectedL3Id && !l3.some((a) => a.id === state.selectedL3Id)) {
     state.selectedL3Id = null;
   }
 }
@@ -351,10 +385,9 @@ function splitPhaseAtPlayhead() {
   cur.end_sec = t;
   phases.splice(idx + 1, 0, right);
   state.selectedPhaseId = right.id;
-  switchInspectorTab("l1");
   renderAll();
   scheduleSave();
-  showToast(`已在 ${formatHms(t)} 切分出新阶段，请在右侧点选阶段类别`);
+  showToast(`已在 ${formatHms(t)} 切分出新阶段，请在右侧点选阶段标签`);
 }
 
 function mergeSelectedPhase(direction) {
@@ -363,97 +396,125 @@ function mergeSelectedPhase(direction) {
   if (idx === -1) return;
   const targetIdx = direction === "prev" ? idx - 1 : idx + 1;
   if (targetIdx < 0 || targetIdx >= phases.length) {
-    showToast("没有可合并的相邻阶段");
+    showToast(direction === "prev" ? "已经是第一段" : "已经是最后一段");
     return;
   }
   pushUndo();
   const keepIdx = Math.min(idx, targetIdx);
   const dropIdx = Math.max(idx, targetIdx);
-  phases[keepIdx].end_sec = phases[dropIdx].end_sec;
+  const keep = phases[keepIdx];
+  const drop = phases[dropIdx];
+  keep.end_sec = drop.end_sec;
+  keep.anatomy = [...new Set([...(keep.anatomy || []), ...(drop.anatomy || [])])];
+  keep.instruments = [...new Set([...(keep.instruments || []), ...(drop.instruments || [])])];
   phases.splice(dropIdx, 1);
-  state.selectedPhaseId = phases[keepIdx].id;
+  state.selectedPhaseId = keep.id;
   renderAll();
   scheduleSave();
   showToast("已合并相邻阶段");
 }
 
 function markCurrentPhaseOutOfBody() {
-  const ph = getSelectedPhase() || getPhaseAtTime(state.globalTime);
+  const ph = getPhaseAtTime(state.globalTime) || getSelectedPhase();
   if (!ph) return;
   pushUndo();
   ph.standard_phase_code = "P0_out_of_body";
-  ph.phase_name_zh = "镜头拔出体外 / 非有效术野";
+  ph.phase_name_zh = "镜头体外 / 擦镜模糊 / 纯黑隐私";
   ph.is_non_surgical = true;
-  ph.anatomy = ["非腹腔术野"];
-  ph.instruments = ["腹腔镜镜头"];
-  ph.findings = ["镜头拔出体外"];
   state.selectedPhaseId = ph.id;
   renderAll();
   scheduleSave();
-  showToast("已标记为 P0 体外/非术野（评测自动排除）");
+  showToast("已将当前段标为 P0 体外/隐私");
 }
 
-function applyNonSurgicalInterval(startSec, endSec, reason) {
-  const s = Math.max(0, Math.round(startSec * 5) / 5);
-  const e = Math.min(state.meta.total_duration_sec, Math.round(endSec * 5) / 5);
-  if (e - s < 2.0) return;
+/* ==================== L2 Key Events (Linked to L1 Phases!) ==================== */
 
-  const next = [];
-  for (const ph of state.annotation.phases) {
-    if (ph.end_sec <= s + 0.2 || ph.start_sec >= e - 0.2) {
-      next.push(ph);
-      continue;
-    }
-    if (ph.start_sec < s - 0.5) {
-      next.push({ ...JSON.parse(JSON.stringify(ph)), id: uid("ph"), end_sec: s });
-    }
-    if (ph.end_sec > e + 0.5) {
-      next.push({ ...JSON.parse(JSON.stringify(ph)), id: uid("ph"), start_sec: e });
+function findLatestOpenEpisodeId(forTypeId, beforeSec) {
+  const evs = (state.annotation?.key_events || []).filter((x) => Number(x.sec) <= beforeSec + 0.01);
+  const openerTypes = forTypeId === "occlusion_changed"
+    ? new Set(["occlusion_changed"])
+    : new Set(["bleeding_onset", "adverse_event_detected"]);
+  const closedSet = new Set();
+  for (const x of evs) {
+    if (!x.episode_id) continue;
+    if (x.type_id === "incident_controlled" || (x.type_id === "occlusion_changed" && x.result === "occlusion_off")) {
+      closedSet.add(x.episode_id);
     }
   }
-  next.push({
-    id: uid("ph"),
-    start_sec: s,
-    end_sec: e,
-    standard_phase_code: "P0_out_of_body",
-    phase_name_zh: reason || "镜头体外 / 非有效术野",
-    step_intent: "",
-    anatomy: ["非腹腔术野"],
-    instruments: ["腹腔镜镜头"],
-    findings: [reason || "镜头拔出体外"],
-    note_zh: "由无偏像素统计初筛并经医生确认",
-    hallucination_traps: ["此时段镜头在体外或无手术操作，严禁捏造腹腔内动作"],
-    is_non_surgical: true,
-  });
-  next.sort((a, b) => a.start_sec - b.start_sec);
-  // Stitch tiny floating gaps
-  for (let i = 0; i < next.length - 1; i++) {
-    next[i].end_sec = next[i + 1].start_sec;
+  for (let i = evs.length - 1; i >= 0; i--) {
+    const x = evs[i];
+    if (!x.episode_id || closedSet.has(x.episode_id)) continue;
+    if (openerTypes.has(x.type_id)) {
+      if (x.type_id === "occlusion_changed" && x.result !== "occlusion_on") continue;
+      return x.episode_id;
+    }
   }
-  if (next.length) {
-    next[0].start_sec = 0;
-    next[next.length - 1].end_sec = round3(state.meta.total_duration_sec);
-  }
-  state.annotation.phases = next;
+  return "";
 }
 
-function round3(v) {
-  return Math.round(v * 1000) / 1000;
+function normalizeLegacyL2Events() {
+  const legacyMap = state.packsData?.legacy_l2_type_map || {};
+  const evs = state.annotation?.key_events || [];
+  for (const ev of evs) {
+    if (legacyMap[ev.type_id]) {
+      const m = legacyMap[ev.type_id];
+      ev.type_id = m.type_id;
+      if (m.method && !ev.method) ev.method = m.method;
+      if (m.result && !ev.result) ev.result = m.result;
+      if (m.state && !ev.result) ev.result = m.state;
+      if (m.target_zh && !ev.target_zh) ev.target_zh = m.target_zh;
+    }
+    const def = state.eventDefMap[ev.type_id];
+    if (def && !ev.label_zh) ev.label_zh = def.label_zh;
+    if (!ev.method) ev.method = "unspecified";
+    if (!ev.side_role) ev.side_role = "na";
+    if (!ev.result) ev.result = "achieved_pass";
+    if (!ev.evidence) ev.evidence = "direct_visible";
+    if (!ev.count) ev.count = 1;
+    if (!Array.isArray(ev.secondary_outcomes)) ev.secondary_outcomes = [];
+    if (!ev.linked_phase_id) {
+      const owner = getPhaseAtTime(Number(ev.sec) || 0);
+      if (owner) ev.linked_phase_id = owner.id;
+    }
+  }
 }
 
-/* ==================== L2 Key Events ==================== */
-
-function dropKeyEvent(typeId) {
+function dropKeyEvent(typeId, preset = null) {
   const packEvents = getCurrentPack().key_events || [];
-  const def = state.eventDefMap[typeId] || packEvents[0];
+  const resolvedType = preset?.type_id || typeId;
+  const def = state.eventDefMap[resolvedType] || packEvents[0];
   if (!def) return;
   pushUndo();
+
+  const sec = Math.round(state.globalTime * 5) / 5;
+  const ownerPhase = getPhaseAtTime(sec);
+  const d = preset?.defaults || {};
+  const resultVal = d.result || (def.id === "occlusion_changed" ? "occlusion_on" : "achieved_pass");
+
+  let episodeId = "";
+  if (def.id === "bleeding_onset" || def.id === "adverse_event_detected" || (def.id === "occlusion_changed" && resultVal === "occlusion_on")) {
+    const prefix = def.id === "occlusion_changed" ? "occ" : (def.id === "bleeding_onset" ? "bleed" : "adv");
+    const n = (state.annotation.key_events || []).filter((x) => (x.episode_id || "").startsWith(`ep_${prefix}_`)).length + 1;
+    episodeId = `ep_${prefix}_${String(n).padStart(2, "0")}`;
+  } else if (def.id === "incident_controlled" || (def.id === "occlusion_changed" && resultVal === "occlusion_off")) {
+    episodeId = findLatestOpenEpisodeId(def.id, sec);
+  }
+
   const ev = {
     id: uid("ev"),
-    sec: Math.round(state.globalTime * 5) / 5,
+    sec,
+    linked_phase_id: ownerPhase ? ownerPhase.id : "",
     type_id: def.id,
     label_zh: def.label_zh,
-    target_zh: "",
+    preset_label_zh: preset?.label_zh || "",
+    target_zh: d.target_zh || "",
+    method: d.method || "unspecified",
+    side_role: d.side_role || "na",
+    result: resultVal,
+    evidence: d.evidence || "direct_visible",
+    episode_id: episodeId,
+    count: 1,
+    secondary_outcomes: [],
     note_zh: "",
   };
   state.annotation.key_events.push(ev);
@@ -461,247 +522,133 @@ function dropKeyEvent(typeId) {
   state.selectedEventId = ev.id;
   renderAll();
   scheduleSave();
-  showToast(`已打点：${def.label_zh} @ ${formatHms(ev.sec, true)}`);
+  const shown = preset?.label_zh || def.label_zh;
+  showToast(`已打点：${shown} @ ${formatHms(ev.sec, true)}`);
 }
 
-/* ==================== Rendering UI ==================== */
+/* ==================== Smart L2 -> L3 Auto-Prefill Helpers ==================== */
 
-function switchInspectorTab(tabId) {
-  document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
-  document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab${tabId.toUpperCase()}`));
+function inferL3TargetCodeFromZh(targetZh) {
+  const txt = String(targetZh || "");
+  const rules = [
+    ["胆囊管", "cystic_duct"],
+    ["胆囊动脉", "cystic_artery"],
+    ["胆总管", "common_bile_duct"],
+    ["胆囊", "gallbladder"],
+    ["结石", "gallstone"],
+    ["T型", "t_tube"],
+    ["T管", "t_tube"],
+    ["引流管", "drain_tube"],
+    ["补片", "mesh"],
+    ["阑尾", "appendix"],
+    ["肾动脉", "renal_artery"],
+    ["肾静脉", "renal_vein"],
+    ["输尿管", "ureter"],
+    ["子宫", "uterus"],
+    ["吻合口", "anastomosis"],
+    ["肝床", "liver_bed"],
+    ["肝断面", "liver_parenchyma"],
+    ["脾", "spleen"],
+    ["胃", "stomach"],
+    ["肠", "bowel"],
+  ];
+  const sel = document.getElementById("l3DirectTarget");
+  const validCodes = sel ? new Set([...sel.options].map((o) => o.value)) : new Set();
+  for (const [kw, code] of rules) {
+    if (txt.includes(kw) && validCodes.has(code)) return code;
+  }
+  return "";
 }
+
+function focusL3OnKeyEvent(ev) {
+  const total = state.meta?.total_duration_sec || 3600;
+  const start = Math.max(0, Math.round((ev.sec - 2.0) * 5) / 5);
+  const end = Math.min(total, Math.round((ev.sec + 2.0) * 5) / 5);
+
+  state.selectedL3Id = null;
+  state.l3LinkedEventId = ev.id;
+  state.l3LinkedPhaseId = ev.linked_phase_id || getPhaseAtTime(ev.sec)?.id || null;
+  state.l3DraftStart = start;
+  state.l3DraftEnd = end;
+
+  // Smart prefill Instrument / Verb / Target based on L2 key event!
+  const instSel = document.getElementById("l3Instrument");
+  const verbSel = document.getElementById("l3Verb");
+  const targSel = document.getElementById("l3DirectTarget");
+  document.getElementById("l3Track").value = "right_hand";
+
+  const methodToInstVerb = {
+    clip: ["clip_applier", "clip"],
+    scissors: ["scissors", "cut"],
+    bipolar_ligasure: ["bipolar_forceps", "coagulate"],
+    ultrasonic: ["ultrasonic_shears", "energy_dissect"],
+    monopolar_hook: ["electrocautery_hook", "energy_dissect"],
+    stapler: ["stapler", "staple"],
+    suture: ["needle_holder", "needle_drive"],
+    vascular_clamp_tape: ["vascular_clamp", "clamp_unclamp"],
+    compression_gauze: ["grasper", "compress"],
+  };
+  let pair = methodToInstVerb[ev.method];
+  if (!pair) {
+    if (ev.type_id === "structure_secured") pair = ["clip_applier", "clip"];
+    else if (ev.type_id === "structure_transected") pair = ["scissors", "cut"];
+    else if (ev.type_id === "stapler_fired") pair = ["stapler", "staple"];
+    else if (ev.type_id === "closure_completed") pair = ["needle_holder", "needle_drive"];
+    else if (ev.type_id === "occlusion_changed") pair = ["vascular_clamp", "clamp_unclamp"];
+    else if (ev.type_id === "specimen_status_changed" && ev.result === "packed") pair = ["grasper", "pack"];
+    else if (ev.type_id === "device_positioned") pair = ["grasper", "place_material"];
+    else if (ev.type_id === "stone_extracted" || ev.type_id === "choledochoscope_entry") pair = ["choledochoscope", "explore_extract_stone"];
+  }
+  if (pair) {
+    if ([...instSel.options].some((o) => o.value === pair[0])) instSel.value = pair[0];
+    if ([...verbSel.options].some((o) => o.value === pair[1])) verbSel.value = pair[1];
+  }
+  const inferredTarget = inferL3TargetCodeFromZh(ev.target_zh || ev.preset_label_zh || ev.label_zh);
+  if (inferredTarget && targSel) targSel.value = inferredTarget;
+
+  // Seek & zoom tightly around the L2 key event!
+  seekGlobal(start, false);
+  if (timeline) timeline.focusWindow(Math.max(0, ev.sec - 15), Math.min(total, ev.sec + 15), 0.1);
+  renderL3Panel();
+  timeline?.render(state);
+  showToast(`已定位至关键点「${ev.preset_label_zh || ev.label_zh}」并预填三元组`);
+}
+
+function focusL3OnPhase(ph) {
+  state.selectedL3Id = null;
+  state.l3LinkedEventId = null;
+  state.l3LinkedPhaseId = ph.id;
+  seekGlobal(ph.start_sec, false);
+  if (timeline) timeline.focusWindow(ph.start_sec, ph.end_sec, 0.12);
+  renderL3Panel();
+  timeline?.render(state);
+  showToast(`已定位至高危段「${getPhaseDisplayName(ph)}」`);
+}
+
+/* ==================== Rendering ==================== */
 
 function renderClipJumpBar() {
   const bar = document.getElementById("clipJumpBar");
   bar.innerHTML = "";
   if (!state.meta) return;
   document.getElementById("clipCountPill").textContent = `${state.meta.video_count} 分片 · ${formatHms(state.meta.total_duration_sec)}`;
-  state.meta.videos.forEach((v, idx) => {
-    const btn = document.createElement("button");
-    btn.className = "clip-pill" + (idx === state.currentClipIdx ? " active" : "");
-    btn.textContent = v.video_id;
-    btn.title = `${v.filename} (${formatShortDur(v.duration_sec)})`;
-    btn.addEventListener("click", () => seekGlobal(v.global_start_sec + 0.1));
-    bar.appendChild(btn);
+  state.meta.videos.forEach((v, i) => {
+    const b = document.createElement("button");
+    b.className = "clip-pill" + (i === state.currentClipIdx ? " active" : "");
+    b.textContent = v.video_id;
+    b.title = `跳至 ${v.video_id} (${formatHms(v.global_start_sec)})`;
+    b.addEventListener("click", () => seekGlobal(v.global_start_sec + 0.05));
+    bar.appendChild(b);
   });
 }
 
-function renderL1Panel() {
-  const ph = getSelectedPhase();
-  if (!ph) return;
-  const pack = getCurrentPack();
-  const phases = state.annotation.phases;
-  const idx = phases.findIndex((p) => p.id === ph.id);
-
-  document.getElementById("l1PhaseIndexBadge").textContent = `阶段 #${idx + 1} / ${phases.length}`;
-  document.getElementById("l1PhaseDuration").textContent = formatShortDur(ph.end_sec - ph.start_sec);
-  document.getElementById("l1StartHms").textContent = formatHms(ph.start_sec, true);
-  document.getElementById("l1EndHms").textContent = formatHms(ph.end_sec, true);
-  document.getElementById("btnMergePrev").disabled = idx <= 0;
-  document.getElementById("btnMergeNext").disabled = idx >= phases.length - 1;
-  document.getElementById("btnCopyPrevSlots").disabled = idx <= 0;
-
-  // Phase code grid
-  const codeGrid = document.getElementById("phaseCodeGrid");
-  codeGrid.innerHTML = "";
-  for (const pdef of pack.phases) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "phase-code-btn" + (ph.standard_phase_code === pdef.code ? " active" : "");
-    btn.style.setProperty("--phase-color", pdef.color);
-    btn.title = pdef.definition_zh;
-    btn.innerHTML = `<span class="phase-dot" style="background:${pdef.color}"></span><span>${pdef.short_zh || pdef.name_zh}</span>`;
-    btn.addEventListener("click", () => {
-      pushUndo();
-      ph.standard_phase_code = pdef.code;
-      ph.is_non_surgical = !!pdef.is_non_surgical;
-      if (!ph.phase_name_zh || Object.values(state.phaseDefMap).some((d) => d.name_zh === ph.phase_name_zh)) {
-        ph.phase_name_zh = pdef.name_zh;
-      }
-      if ((pack.high_risk_phase_codes || []).includes(pdef.code) && ph.precision_tier !== "high_precision_key_window") {
-        ph.precision_tier = "high_precision_key_window";
-        showToast("已识别高危阶段，自动切换为「高危精细段」提示");
-      } else if (pdef.code === "P99_other_surgical") {
-        const adv = document.getElementById("l1AdvancedBox");
-        if (adv) adv.open = true;
-        showToast("已选「P99 其他/特殊操作」，请在下方「阶段细化名」写清具体操作（如胆囊穿刺减压、术中造影等）", 4500);
-      }
-      renderAll();
-      scheduleSave();
-    });
-    codeGrid.appendChild(btn);
-  }
-
-  // Precision tier pills (routine vs high_precision_key_window)
-  const tier = ph.precision_tier || "routine_segment";
-  document.querySelectorAll(".tier-pill").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tier === tier);
-  });
-  const hrBanner = document.getElementById("highRiskGuidanceBanner");
-  if (hrBanner) hrBanner.classList.toggle("hidden", tier !== "high_precision_key_window");
-
-  const curDef = state.phaseDefMap[ph.standard_phase_code];
-  document.getElementById("l1PhaseDefHint").textContent = curDef
-    ? `阶段说明：${curDef.definition_zh}`
-    : "这里填什么：点选本段核心阶段（支持跳步与重复出现）。遇穿刺减压、术中造影/超声、意外修补等选「P99 其他/特殊操作」；镜头拔出或全模糊选「P0 体外/隐私」。";
-
-  // Inputs
-  const nameIn = document.getElementById("l1PhaseName");
-  if (nameIn && document.activeElement !== nameIn) nameIn.value = ph.phase_name_zh || "";
-  const intentIn = document.getElementById("l1StepIntent");
-  if (intentIn && document.activeElement !== intentIn) intentIn.value = ph.step_intent || "";
-  const noteIn = document.getElementById("l1NoteZh");
-  if (noteIn && document.activeElement !== noteIn) noteIn.value = ph.note_zh || "";
-  const pearlIn = document.getElementById("l1ClinicalPearl");
-  if (pearlIn && document.activeElement !== pearlIn) pearlIn.value = ph.clinical_pearl_zh || "";
-  const clipIn = document.getElementById("l1ClipRetention");
-  if (clipIn && document.activeElement !== clipIn) clipIn.value = ph.clip_retention_note || "";
-  const idleChk = document.getElementById("l1HasIdleWait");
-  if (idleChk) idleChk.checked = !!ph.has_idle_wait;
-  const revSel = document.getElementById("l1ReviewStatus");
-  if (revSel) revSel.value = ph.review_status || "expert_verified";
-
-  // High-Value Clinical Experience: Safety Check Label & Select (procedure-adaptive!)
-  const safetyLabel = document.getElementById("l1SafetyCheckLabel");
-  if (safetyLabel) safetyLabel.textContent = `③ ${pack.safety_check_label_zh || "关键安全视野是否达成"}`;
-  const safetySel = document.getElementById("l1SafetyCheck");
-  if (safetySel) {
-    if (!safetySel.options.length && state.packsData?.safety_check_options) {
-      fillSelect("l1SafetyCheck", state.packsData.safety_check_options, "code", "label_zh");
-    }
-    safetySel.value = ph.safety_check_status || "not_applicable";
-  }
-
-  // Clinical Experience Chips: Exposed Landmarks & Risk Structures
-  ph.exposed_landmarks = ph.exposed_landmarks || [];
-  ph.risk_structures = ph.risk_structures || [];
-  renderSlotChips("landmarkChips", pack.landmark_pool || [], [], ph.exposed_landmarks, (val) => {
-    pushUndo();
-    toggleArrayItem(ph.exposed_landmarks, val);
-    renderL1Panel();
-    scheduleSave();
-  });
-  renderSlotChips("riskChips", pack.risk_structure_pool || [], [], ph.risk_structures, (val) => {
-    pushUndo();
-    toggleArrayItem(ph.risk_structures, val);
-    renderL1Panel();
-    scheduleSave();
-  }, "risk-chip");
-
-  // Populate L1 Role-Bound Relation builder dropdowns (selected chips first, then pack pool)
-  renderRelationBuilder(ph, pack);
-
-  // Context-aware sorted chips (recommended for selected phase go FIRST!)
-  renderSlotChips("anatomyChips", pack.anatomy_pool, curDef?.recommended_anatomy || [], ph.anatomy || [], (val) => {
-    pushUndo();
-    toggleArrayItem(ph.anatomy, val);
-    renderL1Panel();
-    timeline.render(state);
-    scheduleSave();
-  });
-
-  renderSlotChips("instrumentChips", pack.instrument_pool, curDef?.recommended_instruments || [], ph.instruments || [], (val) => {
-    pushUndo();
-    toggleArrayItem(ph.instruments, val);
-    renderL1Panel();
-    timeline.render(state);
-    scheduleSave();
-  });
-
-  renderSlotChips("findingChips", pack.finding_presets || pack.finding_pool || [], curDef?.recommended_findings || [], ph.findings || [], (val) => {
-    pushUndo();
-    toggleArrayItem(ph.findings, val);
-    renderL1Panel();
-    scheduleSave();
-  });
-
-  const defaultTraps = [
-    ...(curDef?.hallucination_traps || []),
-    "本段仅预施夹，未发生实质离断",
-    "本段无活动性出血，勿捏造止血抢救",
-    "严格区分目标管道与邻近重要管道",
-    "严格区分动脉与伴行静脉",
-  ];
-  renderSlotChips("trapChips", defaultTraps, curDef?.hallucination_traps || [], ph.hallucination_traps || [], (val) => {
-    pushUndo();
-    toggleArrayItem(ph.hallucination_traps, val);
-    renderL1Panel();
-    scheduleSave();
-  });
-}
-
-function renderRelationBuilder(ph, pack) {
-  const instSel = document.getElementById("relInstSelect");
-  const verbSel = document.getElementById("relVerbSelect");
-  const anatSel = document.getElementById("relAnatSelect");
-  const chainEl = document.getElementById("relationChainList");
-  if (!instSel || !verbSel || !anatSel || !chainEl) return;
-
-  const prevInst = instSel.value;
-  const prevVerb = verbSel.value;
-  const prevAnat = anatSel.value;
-
-  const instOpts = [...new Set([...(ph.instruments || []), ...(pack.instrument_pool || [])])];
-  const anatOpts = [...new Set([...(ph.anatomy || []), ...(pack.anatomy_pool || [])])];
-  const verbOpts = state.packsData?.l1_relation_verbs || [];
-
-  instSel.innerHTML = `<option value="">[器械(可选)]</option>` + instOpts.map((x) => `<option value="${x}">${x}</option>`).join("");
-  verbSel.innerHTML = verbOpts.map((x) => `<option value="${x}">${x}</option>`).join("");
-  anatSel.innerHTML = `<option value="">[解剖目标]</option>` + anatOpts.map((x) => `<option value="${x}">${x}</option>`).join("");
-
-  if (prevInst && instOpts.includes(prevInst)) instSel.value = prevInst;
-  if (prevVerb && verbOpts.includes(prevVerb)) verbSel.value = prevVerb;
-  if (prevAnat && anatOpts.includes(prevAnat)) anatSel.value = prevAnat;
-
-  chainEl.innerHTML = "";
-  const rels = ph.role_relations || [];
-  rels.forEach((rel, idx) => {
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "chip active";
-    const text = `${idx + 1}. ${rel.instrument ? rel.instrument + " → " : ""}${rel.verb} ${rel.anatomy}${rel.detail ? "（" + rel.detail + "）" : ""} ×`;
-    chip.textContent = text;
-    chip.title = "点击移除该关系绑定句";
-    chip.addEventListener("click", () => {
-      pushUndo();
-      ph.role_relations.splice(idx, 1);
-      renderL1Panel();
-      renderQcBadge();
-      scheduleSave();
-    });
-    chainEl.appendChild(chip);
-  });
-}
-
-function toggleArrayItem(arr, val) {
-  const i = arr.indexOf(val);
-  if (i >= 0) arr.splice(i, 1);
-  else arr.push(val);
-}
-
-function applyUiMode(mode) {
-  state.uiMode = mode === "full" ? "full" : "simple";
-  const isFull = state.uiMode === "full";
-  document.getElementById("btnModeSimple")?.classList.toggle("active", !isFull);
-  document.getElementById("btnModeFull")?.classList.toggle("active", isFull);
-
-  // Show/hide L3 tab cleanly (always visible in full mode, hidden in simple mode unless user clicks full)
-  const l3TabBtn = document.getElementById("tabBtnL3");
-  if (l3TabBtn) {
-    l3TabBtn.classList.toggle("hidden", !isFull);
-    if (!isFull && l3TabBtn.classList.contains("active")) {
-      switchInspectorTab("l1");
-    }
-  }
-
-  // Open/close advanced drawer smoothly when switching modes
-  const adv = document.getElementById("l1AdvancedDrawer");
-  if (adv) adv.open = isFull;
-
-  if (state.annotation) {
-    renderL1Panel();
-    renderQcBadge();
-  }
+function renderStepperCounts() {
+  const phases = state.annotation?.phases || [];
+  const evs = state.annotation?.key_events || [];
+  const l3 = state.annotation?.l3_actions || [];
+  document.getElementById("stepCountL1").textContent = String(phases.length);
+  document.getElementById("stepCountL2").textContent = String(evs.length);
+  document.getElementById("stepCountL3").textContent = String(l3.length);
 }
 
 function renderSlotChips(containerId, pool, recommended, selected, onClick, extraClass = "") {
@@ -712,9 +659,8 @@ function renderSlotChips(containerId, pool, recommended, selected, onClick, extr
   const selSet = new Set(selected);
   const ordered = [...new Set([...selected, ...recommended, ...pool])];
 
-  // In Simple Mode, keep Anatomy & Instrument chip grids compact (max 6 + selected) with "+ 更多"
   const compactable = containerId === "anatomyChips" || containerId === "instrumentChips";
-  const isExpanded = state.uiMode === "full" || !!state.expandedChipGroups[containerId];
+  const isExpanded = !!state.expandedChipGroups[containerId];
   const baseLimit = Math.max(6, selected.length);
   const visible = compactable && !isExpanded && ordered.length > baseLimit ? ordered.slice(0, baseLimit) : ordered;
 
@@ -742,80 +688,313 @@ function renderSlotChips(containerId, pool, recommended, selected, onClick, extr
   }
 }
 
+function renderL1Panel() {
+  const phases = state.annotation?.phases || [];
+  const ph = getSelectedPhase();
+  if (!ph) return;
+  const pack = getCurrentPack();
+  const idx = phases.indexOf(ph);
+
+  document.getElementById("l1TotalCount").textContent = `${phases.length} 段`;
+  const assignedCount = phases.filter((p) => !!p.standard_phase_code).length;
+  document.getElementById("l1FooterSummary").textContent = `已分类 ${assignedCount}/${phases.length} 段`;
+
+  // Overview list of all segmented L1 phases
+  const ovList = document.getElementById("l1PhaseOverviewList");
+  ovList.innerHTML = "";
+  phases.forEach((p, i) => {
+    const def = state.phaseDefMap[p.standard_phase_code];
+    const isHr = p.precision_tier === "high_precision_key_window";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "context-nav-item" + (p.id === ph.id ? " active" : "") + (isHr ? " high-risk" : "");
+    btn.innerHTML = `
+      <span class="context-nav-left">
+        <span class="phase-dot" style="background:${def ? def.color : "#94a3b8"}"></span>
+        <span class="context-nav-name">${isHr ? "★ " : ""}#${i + 1} ${getPhaseDisplayName(p)}</span>
+      </span>
+      <span class="context-nav-meta mono">${formatHms(p.start_sec)} · ${formatShortDur(p.end_sec - p.start_sec)}</span>
+    `;
+    btn.addEventListener("click", () => {
+      state.selectedPhaseId = p.id;
+      seekGlobal(p.start_sec);
+      renderL1Panel();
+      timeline?.render(state);
+    });
+    ovList.appendChild(btn);
+  });
+
+  document.getElementById("l1PhaseIndexBadge").textContent = `阶段 #${idx + 1} / ${phases.length}`;
+  document.getElementById("l1PhaseDuration").textContent = formatShortDur(ph.end_sec - ph.start_sec);
+  document.getElementById("l1StartHms").textContent = formatHms(ph.start_sec, true);
+  document.getElementById("l1EndHms").textContent = formatHms(ph.end_sec, true);
+  document.getElementById("btnMergePrev").disabled = idx <= 0;
+  document.getElementById("btnMergeNext").disabled = idx >= phases.length - 1;
+
+  // Precision tier pills
+  const tier = ph.precision_tier || "routine_segment";
+  document.querySelectorAll(".tier-pill").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tier === tier);
+  });
+
+  // Phase buttons
+  const codeGrid = document.getElementById("phaseCodeGrid");
+  codeGrid.innerHTML = "";
+  for (const pdef of pack.phases || []) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "phase-code-btn" + (ph.standard_phase_code === pdef.code ? " active" : "");
+    btn.title = pdef.definition_zh || pdef.name_zh;
+    btn.innerHTML = `<span class="phase-dot" style="background:${pdef.color}"></span><span>${pdef.short_zh || pdef.name_zh}</span>`;
+    btn.addEventListener("click", () => {
+      pushUndo();
+      ph.standard_phase_code = pdef.code;
+      ph.is_non_surgical = !!pdef.is_non_surgical;
+      if (!ph.phase_name_zh || Object.values(state.phaseDefMap).some((d) => d.name_zh === ph.phase_name_zh)) {
+        ph.phase_name_zh = pdef.name_zh;
+      }
+      if ((pack.high_risk_phase_codes || []).includes(pdef.code) && ph.precision_tier !== "high_precision_key_window") {
+        ph.precision_tier = "high_precision_key_window";
+        showToast("已识别高危阶段，自动标为「★ 高危精标段」");
+      } else if (pdef.code === "P99_other_surgical") {
+        document.getElementById("l1PhaseName")?.focus();
+        showToast("已选「P99 其他/特殊操作」，请在下方写明具体操作名称");
+      }
+      renderAll();
+      scheduleSave();
+    });
+    codeGrid.appendChild(btn);
+  }
+
+  const curDef = state.phaseDefMap[ph.standard_phase_code];
+  document.getElementById("l1PhaseDefHint").textContent = curDef
+    ? `阶段说明：${curDef.definition_zh}`
+    : "这里填什么：按粗看印象点选最贴合的阶段（支持跳步与重复；未列举操作选「P99 其他/特殊操作」；镜头体外选「P0 体外/隐私」）。";
+
+  // Text inputs
+  const nameIn = document.getElementById("l1PhaseName");
+  if (nameIn && document.activeElement !== nameIn) nameIn.value = ph.phase_name_zh || "";
+  const pearlIn = document.getElementById("l1ClinicalPearl");
+  if (pearlIn && document.activeElement !== pearlIn) pearlIn.value = ph.clinical_pearl_zh || "";
+
+  // Clinical Safety & Experience
+  document.getElementById("l1SafetyCheckLabel").textContent = `③ ${pack.safety_check_label_zh || "关键安全视野是否达成"}`;
+  const safetySel = document.getElementById("l1SafetyCheck");
+  if (safetySel && !safetySel.options.length && state.packsData?.safety_check_options) {
+    fillSelect("l1SafetyCheck", state.packsData.safety_check_options, "code", "label_zh");
+  }
+  if (safetySel) safetySel.value = ph.safety_check_status || "not_applicable";
+
+  ph.exposed_landmarks = ph.exposed_landmarks || [];
+  ph.risk_structures = ph.risk_structures || [];
+  ph.anatomy = ph.anatomy || [];
+  ph.instruments = ph.instruments || [];
+
+  renderSlotChips("landmarkChips", pack.landmark_pool || [], [], ph.exposed_landmarks, (val) => {
+    pushUndo();
+    toggleArrayItem(ph.exposed_landmarks, val);
+    renderL1Panel();
+    scheduleSave();
+  });
+  renderSlotChips("riskChips", pack.risk_structure_pool || [], [], ph.risk_structures, (val) => {
+    pushUndo();
+    toggleArrayItem(ph.risk_structures, val);
+    renderL1Panel();
+    scheduleSave();
+  }, "risk-chip");
+  renderSlotChips("anatomyChips", pack.anatomy_pool || [], curDef?.recommended_anatomy || [], ph.anatomy, (val) => {
+    pushUndo();
+    toggleArrayItem(ph.anatomy, val);
+    renderL1Panel();
+    timeline?.render(state);
+    scheduleSave();
+  });
+  renderSlotChips("instrumentChips", pack.instrument_pool || [], curDef?.recommended_instruments || [], ph.instruments, (val) => {
+    pushUndo();
+    toggleArrayItem(ph.instruments, val);
+    renderL1Panel();
+    timeline?.render(state);
+    scheduleSave();
+  });
+}
+
 function renderL2Panel() {
+  normalizeLegacyL2Events();
   const evs = state.annotation.key_events || [];
+  const phases = state.annotation.phases || [];
   const pack = getCurrentPack();
   const packEvents = pack.key_events || [];
-  document.getElementById("tabBadgeL2").textContent = String(evs.length);
-  document.getElementById("l2CountLabel").textContent = `${evs.length} 条`;
+  const presets = pack.l2_quick_presets || [];
 
-  // Dynamic per-pack atomic quick drop grid (rebuilds automatically on pack switch!)
-  const quickGrid = document.getElementById("l2QuickGrid");
-  if (quickGrid.dataset.packId !== pack.pack_id) {
-    quickGrid.dataset.packId = pack.pack_id;
-    quickGrid.innerHTML = "";
-    const typeSelect = document.getElementById("l2EditType");
-    typeSelect.innerHTML = "";
-    for (const def of packEvents) {
+  document.getElementById("l2ProcedureName").textContent = pack.short_zh;
+
+  // 1. Render L1 -> L2 Phase Locator List!
+  const onlyHr = !!document.getElementById("chkL2OnlyHighRisk")?.checked;
+  const navList = document.getElementById("l2PhaseNavList");
+  navList.innerHTML = "";
+  const shownPhases = phases.filter((p) => !p.is_non_surgical && (!onlyHr || p.precision_tier === "high_precision_key_window"));
+  if (!shownPhases.length) {
+    navList.innerHTML = `<div class="muted-text sm-text">${onlyHr ? "尚未在 L1 标记高危精标段，请取消勾选查看全部阶段。" : "请先在第一步划分 L1 阶段。"}</div>`;
+  } else {
+    for (const p of shownPhases) {
+      const def = state.phaseDefMap[p.standard_phase_code];
+      const isHr = p.precision_tier === "high_precision_key_window";
+      const cnt = evs.filter((e) => e.linked_phase_id === p.id || (e.sec >= p.start_sec - 0.1 && e.sec <= p.end_sec + 0.1)).length;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "l2-quick-btn";
-      btn.style.setProperty("--ev-color", def.color);
-      btn.title = def.hint;
-      btn.innerHTML = `<div class="l2-quick-top"><span>${def.label_zh}</span>${def.shortcut ? `<kbd>${def.shortcut}</kbd>` : ""}</div>`;
-      btn.addEventListener("click", () => dropKeyEvent(def.id));
-      quickGrid.appendChild(btn);
-
-      const opt = document.createElement("option");
-      opt.value = def.id;
-      opt.textContent = def.shortcut ? `${def.label_zh} (${def.shortcut})` : def.label_zh;
-      typeSelect.appendChild(opt);
+      btn.className = "context-nav-item" + (state.l2FocusPhaseId === p.id ? " active" : "") + (isHr ? " high-risk" : "");
+      btn.innerHTML = `
+        <span class="context-nav-left">
+          <span class="phase-dot" style="background:${def ? def.color : "#94a3b8"}"></span>
+          <span class="context-nav-name">${isHr ? "★ " : ""}${getPhaseDisplayName(p)}</span>
+        </span>
+        <span class="context-nav-meta mono">${formatHms(p.start_sec)} · ${cnt} 点</span>
+      `;
+      btn.addEventListener("click", () => {
+        state.l2FocusPhaseId = p.id;
+        state.selectedPhaseId = p.id;
+        seekGlobal(p.start_sec, false);
+        timeline?.focusWindow(p.start_sec, p.end_sec, 0.12);
+        renderL2Panel();
+        timeline?.render(state);
+      });
+      navList.appendChild(btn);
     }
   }
 
-  // Editor card
+  // 2. Populate structured attribute selects once
+  const l2Ont = state.packsData?.l2_attribute_ontology || {};
+  const mSel = document.getElementById("l2EditMethod");
+  if (mSel && !mSel.options.length && l2Ont.methods) {
+    fillSelect("l2EditMethod", l2Ont.methods, "code", "label_zh");
+    fillSelect("l2EditSideRole", l2Ont.side_roles || [], "code", "label_zh");
+    fillSelect("l2EditResult", l2Ont.results || [], "code", "label_zh");
+    fillSelect("l2EditEvidence", l2Ont.evidences || [], "code", "label_zh");
+  }
+
+  // 3. Per-pack 10 clinical quick preset buttons + 14 universal buttons
+  const quickGrid = document.getElementById("l2QuickGrid");
+  const univGrid = document.getElementById("l2UniversalGrid");
+  if (quickGrid.dataset.packId !== pack.pack_id) {
+    quickGrid.dataset.packId = pack.pack_id;
+    quickGrid.innerHTML = "";
+    for (const pr of presets) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "l2-quick-btn";
+      btn.style.setProperty("--ev-color", pr.color || "#4b6b8a");
+      btn.title = pr.hint || "";
+      btn.innerHTML = `<div class="l2-quick-top"><span>${pr.label_zh}</span>${pr.shortcut ? `<kbd>${pr.shortcut}</kbd>` : ""}</div>`;
+      btn.addEventListener("click", () => dropKeyEvent(pr.type_id, pr));
+      quickGrid.appendChild(btn);
+    }
+    if (univGrid) {
+      univGrid.innerHTML = "";
+      for (const def of packEvents) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "l2-quick-btn";
+        btn.style.setProperty("--ev-color", def.color);
+        btn.title = def.hint || "";
+        btn.innerHTML = `<div class="l2-quick-top"><span>${def.label_zh}</span></div>`;
+        btn.addEventListener("click", () => dropKeyEvent(def.id, null));
+        univGrid.appendChild(btn);
+      }
+    }
+    const typeSelect = document.getElementById("l2EditType");
+    typeSelect.innerHTML = "";
+    const groups = new Map();
+    for (const def of packEvents) {
+      const g = def.group_zh || "其他";
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(def);
+    }
+    for (const [gName, items] of groups.entries()) {
+      const og = document.createElement("optgroup");
+      og.label = gName;
+      for (const def of items) {
+        const opt = document.createElement("option");
+        opt.value = def.id;
+        opt.textContent = def.label_zh;
+        og.appendChild(opt);
+      }
+      typeSelect.appendChild(og);
+    }
+  }
+
+  // 4. Selected L2 Editor Card
   const editorCard = document.getElementById("l2EditorCard");
   const sel = evs.find((e) => e.id === state.selectedEventId);
   if (sel) {
     editorCard.classList.remove("hidden");
+    const owner = phases.find((p) => p.id === sel.linked_phase_id) || getPhaseAtTime(sel.sec);
+    document.getElementById("l2LinkedPhaseBadge").textContent = owner
+      ? `所属 L1 阶段：${getPhaseDisplayName(owner)} (${formatHms(owner.start_sec)}–${formatHms(owner.end_sec)})`
+      : "";
     document.getElementById("l2EditType").value = sel.type_id;
     document.getElementById("l2EditSec").value = sel.sec;
     const tIn = document.getElementById("l2EditTarget");
     if (document.activeElement !== tIn) tIn.value = sel.target_zh || "";
     const nIn = document.getElementById("l2EditNote");
     if (document.activeElement !== nIn) nIn.value = sel.note_zh || "";
+    const epIn = document.getElementById("l2EditEpisodeId");
+    if (epIn && document.activeElement !== epIn) epIn.value = sel.episode_id || "";
+    const cIn = document.getElementById("l2EditCount");
+    if (cIn && document.activeElement !== cIn) cIn.value = String(sel.count || 1);
+    if (mSel) mSel.value = sel.method || "unspecified";
+    document.getElementById("l2EditSideRole").value = sel.side_role || "na";
+    document.getElementById("l2EditResult").value = sel.result || "achieved_pass";
+    document.getElementById("l2EditEvidence").value = sel.evidence || "direct_visible";
+    document.getElementById("l2EditAlsoDetached").checked = (sel.secondary_outcomes || []).includes("specimen_detached");
   } else {
     editorCard.classList.add("hidden");
   }
 
-  // Event list
+  // 5. Event list (scoped to focused L1 phase if active, with quick "显示全片" toggle)
+  const focusPh = state.l2FocusPhaseId ? phases.find((p) => p.id === state.l2FocusPhaseId) : null;
+  const visibleEvs = focusPh
+    ? evs.filter((e) => e.linked_phase_id === focusPh.id || (e.sec >= focusPh.start_sec - 0.1 && e.sec <= focusPh.end_sec + 0.1))
+    : evs;
+  document.getElementById("l2CountLabel").textContent = focusPh
+    ? `本段 ${visibleEvs.length} 条 / 全片 ${evs.length} 条`
+    : `${evs.length} 条`;
+  document.getElementById("btnL2ShowAllEvents").classList.toggle("hidden", !focusPh);
+
   const listEl = document.getElementById("l2EventList");
   listEl.innerHTML = "";
-  if (!evs.length) {
-    listEl.innerHTML = `<div class="muted-text sm-text">尚未打点。播放中直接按数字键 1–9 或点击上方按钮即可瞬间标记关键时刻。</div>`;
+  if (!visibleEvs.length) {
+    listEl.innerHTML = `<div class="muted-text sm-text">${focusPh ? "本阶段暂未打点，播放并按 1–9/0 即可直接关联本阶段打点。" : "尚未打点，先点选上方 L1 阶段定位，再按 1–9/0 瞬间打点。"}</div>`;
     return;
   }
-  for (const ev of evs) {
-    const def = state.eventDefMap[ev.type_id] || { color: "#ec4899" };
+  for (const ev of visibleEvs) {
+    const def = state.eventDefMap[ev.type_id] || { color: "#db2777", label_zh: ev.label_zh };
+    const titleMain = ev.preset_label_zh || def.label_zh || ev.label_zh;
+    const metaTags = [];
+    if (ev.count && Number(ev.count) > 1) metaTags.push(`×${ev.count}`);
+    if (ev.episode_id) metaTags.push(ev.episode_id);
+    if (ev.evidence === "not_observable") metaTags.push("不可观察");
+    if ((ev.secondary_outcomes || []).includes("specimen_detached")) metaTags.push("+离体");
     const row = document.createElement("div");
     row.className = "list-row" + (ev.id === state.selectedEventId ? " active" : "");
     row.innerHTML = `
       <span class="phase-dot" style="background:${def.color}"></span>
       <div class="list-row-main">
-        <div class="list-row-title">${ev.label_zh}${ev.target_zh ? " · " + ev.target_zh : ""}</div>
-        <div class="list-row-sub">${ev.note_zh || "无备注"}</div>
+        <div class="list-row-title">${titleMain}${ev.target_zh ? " · " + ev.target_zh : ""}</div>
+        <div class="list-row-sub">${[metaTags.join(" · "), ev.note_zh].filter(Boolean).join(" — ") || def.label_zh}</div>
       </div>
       <span class="mono sm-text muted-text">${formatHms(ev.sec, true)}</span>
     `;
     row.addEventListener("click", () => {
       state.selectedEventId = ev.id;
-      seekGlobal(ev.sec);
+      seekGlobal(ev.sec, false);
       renderL2Panel();
-      timeline.render(state);
+      timeline?.render(state);
     });
     listEl.appendChild(row);
   }
 }
+
+/* ==================== L3 Triplets (Driven by L1 High-Risk + L2 Key Events!) ==================== */
 
 function populateL3TargetSelects() {
   const ont = state.packsData?.l3_ontology;
@@ -823,32 +1002,33 @@ function populateL3TargetSelects() {
   const pack = getCurrentPack();
   const priorityGroups = pack?.default_target_groups || ["通用解剖", "通用耗材/介质"];
 
-  const grouped = new Map();
+  const groups = new Map();
   for (const t of ont.targets) {
     const g = t.group || "其他";
-    if (!grouped.has(g)) grouped.set(g, []);
-    grouped.get(g).push(t);
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(t);
+    state.targetLabelMap[t.code] = t.label_zh;
   }
-  const orderedGroups = [
-    ...priorityGroups.filter((g) => grouped.has(g)),
-    ...[...grouped.keys()].filter((g) => !priorityGroups.includes(g)),
+  const orderedGroupNames = [
+    ...priorityGroups.filter((g) => groups.has(g)),
+    ...[...groups.keys()].filter((g) => !priorityGroups.includes(g)),
   ];
 
-  const fillGrouped = (selId, includeNone) => {
+  const buildGrouped = (selId, includeNone) => {
     const sel = document.getElementById(selId);
     if (!sel) return;
     const prev = sel.value;
     sel.innerHTML = "";
     if (includeNone) {
-      const noneOpt = document.createElement("option");
-      noneOpt.value = "none";
-      noneOpt.textContent = "无经材料间接目标 (none)";
-      sel.appendChild(noneOpt);
+      const opt = document.createElement("option");
+      opt.value = "none";
+      opt.textContent = "无 (直接作用，无中介耗材)";
+      sel.appendChild(opt);
     }
-    for (const g of orderedGroups) {
+    for (const gName of orderedGroupNames) {
       const og = document.createElement("optgroup");
-      og.label = g;
-      for (const item of grouped.get(g)) {
+      og.label = gName;
+      for (const item of groups.get(gName)) {
         const opt = document.createElement("option");
         opt.value = item.code;
         opt.textContent = item.label_zh;
@@ -859,12 +1039,21 @@ function populateL3TargetSelects() {
     if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
   };
 
-  fillGrouped("l3DirectTarget", false);
-  fillGrouped("l3MediatedTarget", true);
+  buildGrouped("l3DirectTarget", false);
+  buildGrouped("l3MediatedTarget", true);
 }
 
 function initL3Controls() {
   const ont = state.packsData.l3_ontology;
+  state.verbRuleMap = {};
+  state.instLabelMap = {};
+  state.verbLabelMap = {};
+  for (const v of ont.verbs) {
+    state.verbRuleMap[v.code] = v.rule;
+    state.verbLabelMap[v.code] = v.label_zh;
+  }
+  for (const i of ont.instruments) state.instLabelMap[i.code] = i.label_zh;
+
   fillSelect("l3Track", ont.tracks, "id", "label_zh");
   fillSelect("l3Position", ont.positions, "code", "label_zh");
   fillSelect("l3Instrument", ont.instruments, "code", "label_zh");
@@ -874,90 +1063,18 @@ function initL3Controls() {
   if (ont.retraction_qualities) fillSelect("l3RetractionQuality", ont.retraction_qualities, "code", "label_zh");
   populateL3TargetSelects();
 
-  const updateVerbRule = () => {
+  const updateVerbHint = () => {
     const code = document.getElementById("l3Verb").value;
-    const found = ont.verbs.find((v) => v.code === code);
-    document.getElementById("l3VerbRuleHint").textContent = found ? `V0.4 判据：${found.rule}` : "";
+    document.getElementById("l3VerbRuleHint").textContent = state.verbRuleMap[code] ? `动作判据：${state.verbRuleMap[code]}` : "";
   };
-  document.getElementById("l3Verb").addEventListener("change", updateVerbRule);
-  updateVerbRule();
+  document.getElementById("l3Verb").addEventListener("change", updateVerbHint);
+  updateVerbHint();
 
-  document.getElementById("l3Track").addEventListener("change", (e) => {
-    const isUnc = e.target.value === "uncertain";
+  document.getElementById("l3Track").addEventListener("change", () => {
+    const isUnc = document.getElementById("l3Track").value === "uncertain";
     document.getElementById("l3ActionFields").classList.toggle("hidden", isUnc);
-    document.getElementById("l3ResultLabel").textContent = isUnc ? "遮挡 / 不确定原因 (reason_zh)" : "局部可见结果 (result_zh)";
+    document.getElementById("l3ResultLabel").textContent = isUnc ? "遮挡 / 不确定原因" : "简短结果（选填）";
   });
-}
-
-function fillSelect(id, items, valKey, labelKey) {
-  const sel = document.getElementById(id);
-  sel.innerHTML = "";
-  for (const item of items) {
-    const opt = document.createElement("option");
-    opt.value = item[valKey];
-    opt.textContent = item[labelKey];
-    sel.appendChild(opt);
-  }
-}
-
-function renderL3Panel() {
-  const acts = state.annotation.l3_actions || [];
-  const fws = state.annotation.l3_focus_windows || [];
-  document.getElementById("tabBadgeL3").textContent = String(acts.length);
-  document.getElementById("l3CountLabel").textContent = `${acts.length} 条`;
-
-  const sTxt = state.l3DraftStart !== null ? formatHms(state.l3DraftStart, true) : "起点未设";
-  const eTxt = state.l3DraftEnd !== null ? formatHms(state.l3DraftEnd, true) : "终点未设";
-  document.getElementById("l3DraftRange").textContent = `${sTxt} → ${eTxt}`;
-  document.getElementById("btnDeleteL3").classList.toggle("hidden", !state.selectedL3Id);
-
-  const fwEl = document.getElementById("l3FocusList");
-  fwEl.innerHTML = "";
-  for (const fw of fws) {
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "chip active";
-    chip.textContent = `🎯 ${fw.label} (${formatHms(fw.start_sec)}–${formatHms(fw.end_sec)}) ×`;
-    chip.title = "点击跳转；Shift+点击移除关注窗";
-    chip.addEventListener("click", (e) => {
-      if (e.shiftKey) {
-        pushUndo();
-        state.annotation.l3_focus_windows = state.annotation.l3_focus_windows.filter((x) => x.id !== fw.id);
-        renderAll();
-        scheduleSave();
-      } else {
-        seekGlobal(fw.start_sec);
-        timeline.setZoom(Math.max(8, state.meta.total_duration_sec / Math.max(60, (fw.end_sec - fw.start_sec) * 1.4)), (fw.start_sec + fw.end_sec) / 2);
-      }
-    });
-    fwEl.appendChild(chip);
-  }
-
-  const listEl = document.getElementById("l3ActionList");
-  listEl.innerHTML = "";
-  if (!acts.length) {
-    listEl.innerHTML = `<div class="muted-text sm-text">尚未录制 L3 并发动作。建议仅在夹闭离断、胆总管缝合、出血止血等高危片段开启精标。</div>`;
-    return;
-  }
-  for (const a of acts) {
-    const row = document.createElement("div");
-    row.className = "list-row" + (a.id === state.selectedL3Id ? " active" : "");
-    const dt = a.direct_target_code || a.direct_target || "?";
-    const mt = a.mediated_target_code && a.mediated_target_code !== "none" ? a.mediated_target_code : (a.mediated_target || "");
-    const title =
-      a.track === "uncertain"
-        ? `[遮挡/不确定] ${a.result_zh || "工作端不可见"}`
-        : `[${a.track}] ${a.instrument_code} · ${a.action_code} → ${dt}${mt ? " ⇢ " + mt : ""}`;
-    row.innerHTML = `
-      <div class="list-row-main">
-        <div class="list-row-title">${title}</div>
-        <div class="list-row-sub">${a.target_detail_zh ? "[" + a.target_detail_zh + "] " : ""}${a.result_zh || "—"} (${a.target_certainty || "visible_clear"})</div>
-      </div>
-      <span class="mono sm-text muted-text">${formatHms(a.start_sec, true)}</span>
-    `;
-    row.addEventListener("click", () => loadL3IntoForm(a.id));
-    listEl.appendChild(row);
-  }
 }
 
 function loadL3IntoForm(actId) {
@@ -966,7 +1083,10 @@ function loadL3IntoForm(actId) {
   state.selectedL3Id = act.id;
   state.l3DraftStart = act.start_sec;
   state.l3DraftEnd = act.end_sec;
-  document.getElementById("l3Track").value = act.track;
+  state.l3LinkedPhaseId = act.linked_phase_id || null;
+  state.l3LinkedEventId = act.linked_event_id || null;
+
+  document.getElementById("l3Track").value = act.track || "right_hand";
   document.getElementById("l3Track").dispatchEvent(new Event("change"));
   document.getElementById("l3Position").value = act.tool_position || "right";
   if (act.track !== "uncertain") {
@@ -979,76 +1099,166 @@ function loadL3IntoForm(actId) {
     document.getElementById("l3Certainty").value = act.target_certainty || "visible_clear";
     const rq = document.getElementById("l3RetractionQuality");
     if (rq) rq.value = act.retraction_quality || "not_applicable";
-    const det = document.getElementById("l3TargetDetail");
-    if (det) det.value = act.target_detail_zh || "";
+    document.getElementById("l3TargetDetail").value = act.target_detail_zh || "";
   }
   document.getElementById("l3ResultZh").value = act.result_zh || "";
-  seekGlobal(act.start_sec);
+  seekGlobal(act.start_sec, false);
   renderL3Panel();
-  timeline.render(state);
+  timeline?.render(state);
 }
 
-/* ==================== Live QC Engine ==================== */
+function renderL3Panel() {
+  const actions = state.annotation.l3_actions || [];
+  const evs = state.annotation.key_events || [];
+  const phases = state.annotation.phases || [];
 
-function computeQcIssues() {
-  const issues = [];
-  const phases = state.annotation?.phases || [];
-  const highRisk = new Set(getCurrentPack()?.high_risk_phase_codes || []);
-  let namedCount = 0;
-  phases.forEach((ph, i) => {
-    if (!ph.standard_phase_code) {
-      issues.push({ level: "warn", sec: ph.start_sec, phaseId: ph.id, msg: `阶段 #${i + 1} (${formatHms(ph.start_sec)}–${formatHms(ph.end_sec)}) 尚未指定标准阶段类别` });
-    } else {
-      namedCount++;
-      const isNs = ph.is_non_surgical || ph.standard_phase_code === "P0_out_of_body";
-      if (!isNs && (!ph.anatomy?.length || !ph.instruments?.length)) {
-        issues.push({
-          level: "info",
-          sec: ph.start_sec,
-          phaseId: ph.id,
-          msg: `阶段 #${i + 1}「${ph.phase_name_zh || ph.standard_phase_code}」缺少核心解剖或器械标签（影响 Rubric 四槽位完整度）`,
-        });
-      }
-      if (!isNs && highRisk.has(ph.standard_phase_code) && !(ph.role_relations?.length) && !(ph.note_zh || "").trim()) {
-        issues.push({
-          level: "info",
-          sec: ph.start_sec,
-          phaseId: ph.id,
-          msg: `高危核心阶段 #${i + 1}「${ph.phase_name_zh || ph.standard_phase_code}」建议添加至少 1 条关系绑定句或临床备注`,
-        });
-      }
+  // 1. Render L1 High-Risk + L2 Key Events Anchor Navigator!
+  const anchorEl = document.getElementById("l3AnchorNavList");
+  anchorEl.innerHTML = "";
+  const highRiskPhases = phases.filter((p) => p.precision_tier === "high_precision_key_window");
+
+  if (!evs.length && !highRiskPhases.length) {
+    anchorEl.innerHTML = `<div class="muted-text sm-text">前两步尚未标记高危段或 L2 关键点；你也可以直接拖动播放头并用 [ / ] 录制三元组。</div>`;
+  } else {
+    // Show L2 key events first (most precise anchors for triplets!)
+    for (const ev of evs) {
+      const def = state.eventDefMap[ev.type_id] || { color: "#db2777", label_zh: ev.label_zh };
+      const cnt = actions.filter((a) => a.linked_event_id === ev.id).length;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "context-nav-item" + (state.l3LinkedEventId === ev.id ? " active" : "");
+      btn.innerHTML = `
+        <span class="context-nav-left">
+          <span class="phase-dot" style="background:${def.color}"></span>
+          <span class="context-nav-name">L2 · ${ev.preset_label_zh || def.label_zh}${ev.target_zh ? " · " + ev.target_zh : ""}</span>
+        </span>
+        <span class="context-nav-meta mono">${formatHms(ev.sec, true)} · ${cnt} 条</span>
+      `;
+      btn.addEventListener("click", () => focusL3OnKeyEvent(ev));
+      anchorEl.appendChild(btn);
     }
-    if (i > 0 && Math.abs(ph.start_sec - phases[i - 1].end_sec) > 0.5) {
-      issues.push({ level: "err", sec: ph.start_sec, phaseId: ph.id, msg: `阶段 #${i} 与 #${i + 1} 之间存在时间缝隙或重叠` });
+    // Also show L1 high-risk phases
+    for (const p of highRiskPhases) {
+      const cnt = actions.filter((a) => a.linked_phase_id === p.id).length;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "context-nav-item high-risk" + (!state.l3LinkedEventId && state.l3LinkedPhaseId === p.id ? " active" : "");
+      btn.innerHTML = `
+        <span class="context-nav-left">
+          <span class="context-nav-name">★ L1 高危段 · ${getPhaseDisplayName(p)}</span>
+        </span>
+        <span class="context-nav-meta mono">${formatHms(p.start_sec)}–${formatHms(p.end_sec)} · ${cnt} 条</span>
+      `;
+      btn.addEventListener("click", () => focusL3OnPhase(p));
+      anchorEl.appendChild(btn);
     }
-  });
-  return { issues, namedCount, totalPhases: phases.length };
-}
+  }
 
-function renderQcBadge() {
-  const { issues, namedCount, totalPhases } = computeQcIssues();
-  const evCount = state.annotation?.key_events?.length || 0;
-  const l3Count = state.annotation?.l3_actions?.length || 0;
-  const errCount = issues.filter((x) => x.level === "err").length;
-  const warnCount = issues.filter((x) => x.level === "warn").length;
+  // 2. Show active linkage badge inside L3 entry card
+  const badgeEl = document.getElementById("l3LinkedAnchorBadge");
+  const linkedEv = state.l3LinkedEventId ? evs.find((e) => e.id === state.l3LinkedEventId) : null;
+  const linkedPh = state.l3LinkedPhaseId ? phases.find((p) => p.id === state.l3LinkedPhaseId) : null;
+  const linkParts = [];
+  if (linkedPh) linkParts.push(`关联 L1：${getPhaseDisplayName(linkedPh)}`);
+  if (linkedEv) linkParts.push(`关联 L2：${linkedEv.preset_label_zh || linkedEv.label_zh} @${formatHms(linkedEv.sec, true)}`);
+  badgeEl.textContent = linkParts.join("  |  ");
 
-  const dot = document.getElementById("qcDot");
-  dot.className = "qc-dot " + (errCount > 0 ? "err" : warnCount > 0 ? "warn" : "ok");
-  const l3Suffix = state.uiMode === "full" || l3Count > 0 ? ` · 动作 ${l3Count}` : "";
-  document.getElementById("qcSummaryText").textContent = `阶段 ${namedCount}/${totalPhases} · 关键点 ${evCount}${l3Suffix}${warnCount ? ` · 待选 ${warnCount}` : ""}`;
+  document.getElementById("l3StartHms").textContent = state.l3DraftStart !== null ? formatHms(state.l3DraftStart, true) : "--:--.--";
+  document.getElementById("l3EndHms").textContent = state.l3DraftEnd !== null ? formatHms(state.l3DraftEnd, true) : "--:--.--";
+  document.getElementById("btnDeleteL3").classList.toggle("hidden", !state.selectedL3Id);
+
+  // 3. Render saved L3 actions (filtered by selected anchor if chosen, with "显示全部" toggle)
+  const hasFilter = !!(linkedEv || linkedPh);
+  const visibleActions = linkedEv
+    ? actions.filter((a) => a.linked_event_id === linkedEv.id)
+    : (linkedPh ? actions.filter((a) => a.linked_phase_id === linkedPh.id) : actions);
+  document.getElementById("l3CountLabel").textContent = hasFilter
+    ? `当前关联 ${visibleActions.length} 条 / 共 ${actions.length} 条`
+    : `${actions.length} 条`;
+  document.getElementById("btnL3ShowAllActions").classList.toggle("hidden", !hasFilter);
+
+  const listEl = document.getElementById("l3ActionList");
+  listEl.innerHTML = "";
+  if (!visibleActions.length) {
+    listEl.innerHTML = `<div class="muted-text sm-text">${hasFilter ? "该节点下暂未录入三元组，确认上方预填内容后点「保存此条三元组」即可。" : "尚未录入三元组。点选上方任一条 L2 关键点即可自动定位并预填。"}</div>`;
+    return;
+  }
+
+  const trackColors = { right_hand: "#38bdf8", left_hand: "#a78bfa", assistant: "#34d399", uncertain: "#94a3b8" };
+  const trackNames = { right_hand: "主手", left_hand: "辅手", assistant: "助手", uncertain: "遮挡" };
+  for (const act of visibleActions) {
+    const row = document.createElement("div");
+    row.className = "list-row" + (act.id === state.selectedL3Id ? " active" : "");
+    const title = act.track === "uncertain"
+      ? `[遮挡] ${act.result_zh || "视野遮挡"}`
+      : `[${trackNames[act.track] || act.track}] ${(state.instLabelMap[act.instrument_code] || act.instrument_code || "").split(" (")[0]} · ${(state.verbLabelMap[act.action_code] || act.action_code || "").split(" (")[0]} → ${(state.targetLabelMap[act.direct_target_code] || act.direct_target_code || "").split(" (")[0]}`;
+    const subEv = act.linked_event_id ? evs.find((e) => e.id === act.linked_event_id) : null;
+    const subParts = [
+      subEv ? `关联 L2:${subEv.preset_label_zh || subEv.label_zh}` : "",
+      act.result_zh || "",
+    ].filter(Boolean);
+    row.innerHTML = `
+      <span class="phase-dot" style="background:${trackColors[act.track] || "#94a3b8"}"></span>
+      <div class="list-row-main">
+        <div class="list-row-title">${title}</div>
+        <div class="list-row-sub">${subParts.join(" · ") || "无补充说明"}</div>
+      </div>
+      <span class="mono sm-text muted-text">${formatHms(act.start_sec)}–${formatHms(act.end_sec)}</span>
+    `;
+    row.addEventListener("click", () => loadL3IntoForm(act.id));
+    listEl.appendChild(row);
+  }
 }
 
 function renderAll() {
+  if (!state.meta || !state.annotation) return;
+  renderStepperCounts();
   renderClipJumpBar();
-  renderL1Panel();
-  renderL2Panel();
-  renderL3Panel();
-  renderQcBadge();
+  if (state.activeStage === "l1") renderL1Panel();
+  else if (state.activeStage === "l2") renderL2Panel();
+  else if (state.activeStage === "l3") renderL3Panel();
+  if (timeline) timeline.render(state);
   updateHudAndPlayhead(false);
-  timeline.render(state);
 }
 
-/* ==================== Thumbnail & Unbiased Scan Polling ==================== */
+/* ==================== Helpers & Thumbnail Polling ==================== */
+
+function fillSelect(id, items, valKey, labelKey) {
+  const sel = document.getElementById(id);
+  if (!sel) return;
+  sel.innerHTML = "";
+  for (const it of items) {
+    const opt = document.createElement("option");
+    opt.value = it[valKey];
+    opt.textContent = it[labelKey];
+    sel.appendChild(opt);
+  }
+}
+
+function toggleArrayItem(arr, item) {
+  const idx = arr.indexOf(item);
+  if (idx >= 0) arr.splice(idx, 1);
+  else arr.push(item);
+}
+
+function bindCustomChipAdd(inputId, btnId, onAdd) {
+  const input = document.getElementById(inputId);
+  const btn = document.getElementById(btnId);
+  if (!input || !btn) return;
+  const submit = () => {
+    const val = input.value.trim();
+    if (!val) return;
+    input.value = "";
+    onAdd(val);
+  };
+  btn.addEventListener("click", submit);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      submit();
+    }
+  });
+}
 
 async function pollThumbnails(caseId) {
   clearTimeout(state.thumbPollTimer);
@@ -1056,21 +1266,41 @@ async function pollThumbnails(caseId) {
   try {
     const res = await fetch(`/api/cases/${encodeURIComponent(caseId)}/thumbs`);
     const data = await res.json();
+    if (state.caseId !== caseId) return;
     if (data.status === "ready") {
-      state.thumbs = data.thumbs || [];
-      state.nsCandidates = data.non_surgical_candidates || [];
       badge.classList.add("hidden");
-      timeline.render(state);
-      if (state.nsCandidates.length) {
-        document.getElementById("btnScanNonSurgical").textContent = `体外段辅助 (${state.nsCandidates.length})`;
-      }
+      state.thumbs = data.thumbs || data.thumbnails || [];
+      if (timeline) timeline.render(state);
     } else {
       badge.classList.remove("hidden");
-      badge.textContent = `胶片预览生成中 ${data.done || 0}/${data.total || "?"}...`;
+      badge.textContent = `预览图生成中 ${data.done || 0}/${data.total || "?"}...`;
       state.thumbPollTimer = setTimeout(() => pollThumbnails(caseId), 1400);
     }
   } catch (_) {
     badge.classList.add("hidden");
+  }
+}
+
+async function triggerExport() {
+  await saveNow();
+  showToast("正在生成 L1/L2/L3 关联评测标注包...", 3000);
+  try {
+    const res = await fetch(`/api/cases/${encodeURIComponent(state.caseId)}/export`, { method: "POST" });
+    const data = await res.json();
+    const body = document.getElementById("exportResultBody");
+    const links = Object.entries(data.download_urls || {})
+      .map(([name, url]) => `<div class="export-file-row"><span>${name}</span><a href="${url}" download>下载</a></div>`)
+      .join("");
+    body.innerHTML = `
+      <div class="sm-text">已保存至 <code>${data.export_dir}</code></div>
+      <div class="sm-text muted-text mt-4">
+        L1 阶段 ${data.summary.phase_count} 段 · L2 关键点 ${data.summary.key_event_count} 条 · L3 三元组 ${data.summary.l3_action_count} 条
+      </div>
+      <div class="mt-8">${links}</div>
+    `;
+    document.getElementById("modalExport").classList.remove("hidden");
+  } catch (_) {
+    showToast("导出失败，请检查服务端日志");
   }
 }
 
@@ -1080,6 +1310,9 @@ async function loadCase(caseId) {
   state.caseId = caseId;
   state.undoStack = [];
   state.redoStack = [];
+  state.l2FocusPhaseId = null;
+  state.l3LinkedPhaseId = null;
+  state.l3LinkedEventId = null;
   updateUndoButtons();
 
   const [metaRes, annRes] = await Promise.all([
@@ -1089,82 +1322,66 @@ async function loadCase(caseId) {
   state.meta = await metaRes.json();
   state.annotation = await annRes.json();
   state.thumbs = [];
-  state.nsCandidates = [];
 
-  document.getElementById("packSelect").value = state.annotation.pack_id || state.packsData.default_pack_id;
   rebuildPackMaps();
   ensureValidSelection();
 
-  // Expand L3 automatically if case already has L3 items
-  const hasL3 = (state.annotation.l3_actions?.length || 0) > 0;
-  document.getElementById("toggleL3Tracks").checked = hasL3;
-  timeline.setL3Expanded(hasL3);
-
-  // Load first clip
+  // Always start cleanly at Step 1 (L1) when opening a case
   state.currentClipIdx = 0;
   state.globalTime = 0;
   const firstClip = state.meta.videos[0];
   videoEl.src = `/api/cases/${encodeURIComponent(caseId)}/video/${encodeURIComponent(firstClip.video_id)}`;
   videoEl.load();
 
-  renderAll();
+  setActiveStage("l1", { skipProcedureGate: true });
   pollThumbnails(caseId);
 }
 
 /* ==================== Event Bindings ==================== */
 
 function bindUiEvents() {
-  // Case & Pack switching
   document.getElementById("caseSelect").addEventListener("change", (e) => loadCase(e.target.value));
-  document.getElementById("packSelect").addEventListener("change", (e) => {
-    pushUndo();
-    state.annotation.pack_id = e.target.value;
-    rebuildPackMaps();
-    renderAll();
-    scheduleSave();
-    showToast(`已切换术式：${getCurrentPack().short_zh}`);
+
+  // Top 3-stage Stepper buttons
+  document.querySelectorAll("[data-stage-btn]").forEach((btn) => {
+    btn.addEventListener("click", () => setActiveStage(btn.dataset.stageBtn));
   });
 
-  // Soft Low-Contrast Theme Toggle (Default: Mist-Gray Light, Optional: Soft Slate Dark - never pure black)
+  // Step Footer Navigation Buttons
+  document.getElementById("btnGoToL2").addEventListener("click", () => setActiveStage("l2"));
+  document.getElementById("btnBackToL1").addEventListener("click", () => setActiveStage("l1", { skipProcedureGate: true }));
+  document.getElementById("btnGoToL3").addEventListener("click", () => setActiveStage("l3"));
+  document.getElementById("btnBackToL2").addEventListener("click", () => setActiveStage("l2", { skipProcedureGate: true }));
+  document.getElementById("btnExportFromL3").addEventListener("click", triggerExport);
+  document.getElementById("btnExport").addEventListener("click", triggerExport);
+
+  // Procedure Confirmation Gate (L1 -> L2, also accessible via "切换词表" / "修改术式")
+  document.getElementById("btnSwitchPackInL1").addEventListener("click", () => openProcedureGateModal("l1"));
+  document.getElementById("btnChangeProcedure").addEventListener("click", () => openProcedureGateModal("l2"));
+  document.getElementById("btnConfirmProcedureGate").addEventListener("click", confirmProcedureGateSelection);
+
+  // Soft Low-Contrast Theme Toggle
   const applyTheme = (mode) => {
     const isDark = mode === "soft-dark";
     document.body.classList.toggle("theme-soft-dark", isDark);
     const btn = document.getElementById("btnThemeToggle");
-    if (btn) btn.textContent = isDark ? "☀ 柔和护眼浅灰" : "☾ 柔和护眼深灰";
+    if (btn) btn.textContent = isDark ? "☀ 浅灰" : "☾ 深灰";
     localStorage.setItem("laparo_theme", isDark ? "soft-dark" : "soft-light");
   };
   applyTheme(localStorage.getItem("laparo_theme") || "soft-light");
-  document.getElementById("btnThemeToggle")?.addEventListener("click", () => {
-    const next = document.body.classList.contains("theme-soft-dark") ? "soft-light" : "soft-dark";
-    applyTheme(next);
+  document.getElementById("btnThemeToggle").addEventListener("click", () => {
+    applyTheme(document.body.classList.contains("theme-soft-dark") ? "soft-light" : "soft-dark");
   });
 
-  // Real-case Examples Modal (病例255 + CholecT50)
-  document.getElementById("btnExamplesModal")?.addEventListener("click", () => {
-    document.getElementById("modalExamples")?.classList.remove("hidden");
+  // Examples Modal & generic modal close
+  document.getElementById("btnExamplesModal").addEventListener("click", () => {
+    document.getElementById("modalExamples").classList.remove("hidden");
+  });
+  document.querySelectorAll("[data-close]").forEach((btn) => {
+    btn.addEventListener("click", () => document.getElementById(btn.dataset.close).classList.add("hidden"));
   });
 
-  // Simple / Full Mode Switcher
-  document.getElementById("btnModeSimple")?.addEventListener("click", () => {
-    applyUiMode("simple");
-    showToast("已切换至简洁模式（仅保留高频核心项）");
-  });
-  document.getElementById("btnModeFull")?.addEventListener("click", () => {
-    applyUiMode("full");
-    showToast("已切换至完整模式（展开关系句与精细动作）");
-  });
-
-  // Dismissible 3-step onboarding strip
-  const guideEl = document.getElementById("guideStrip");
-  if (guideEl && localStorage.getItem("laparo_hide_guide") === "1") {
-    guideEl.classList.add("hidden");
-  }
-  document.getElementById("btnCloseGuide")?.addEventListener("click", () => {
-    guideEl?.classList.add("hidden");
-    localStorage.setItem("laparo_hide_guide", "1");
-  });
-
-  // Undo/Redo
+  // Undo / Redo
   document.getElementById("btnUndo").addEventListener("click", doUndo);
   document.getElementById("btnRedo").addEventListener("click", doRedo);
 
@@ -1174,12 +1391,9 @@ function bindUiEvents() {
   document.getElementById("btnStepFwd5").addEventListener("click", () => seekGlobal(state.globalTime + 5));
   document.getElementById("btnStepBackFrame").addEventListener("click", () => { videoEl.pause(); seekGlobal(state.globalTime - 0.2, false); });
   document.getElementById("btnStepFwdFrame").addEventListener("click", () => { videoEl.pause(); seekGlobal(state.globalTime + 0.2, false); });
-
   document.querySelectorAll(".speed-btn").forEach((b) => {
     b.addEventListener("click", () => setPlaybackRate(Number(b.dataset.rate)));
   });
-
-  // Video Zoom
   document.querySelectorAll("[data-zoom]").forEach((b) => {
     b.addEventListener("click", () => {
       state.videoZoom = Number(b.dataset.zoom);
@@ -1188,22 +1402,13 @@ function bindUiEvents() {
     });
   });
 
-  // Core quick actions
+  // L1 Controls
   document.getElementById("btnSplitPhase").addEventListener("click", splitPhaseAtPlayhead);
   document.getElementById("btnMarkOutOfBody").addEventListener("click", markCurrentPhaseOutOfBody);
-  document.getElementById("btnQuickEvent").addEventListener("click", () => switchInspectorTab("l2"));
-
-  // Inspector Tabs
-  document.querySelectorAll(".tab-btn").forEach((b) => {
-    b.addEventListener("click", () => switchInspectorTab(b.dataset.tab));
-  });
-
-  // L1 Operations
   document.getElementById("btnMergePrev").addEventListener("click", () => mergeSelectedPhase("prev"));
   document.getElementById("btnMergeNext").addEventListener("click", () => mergeSelectedPhase("next"));
   document.getElementById("btnJumpPhaseStart").addEventListener("click", () => { const p = getSelectedPhase(); if (p) seekGlobal(p.start_sec); });
   document.getElementById("btnJumpPhaseEnd").addEventListener("click", () => { const p = getSelectedPhase(); if (p) seekGlobal(Math.max(p.start_sec, p.end_sec - 0.2)); });
-
   document.getElementById("btnCopyPrevSlots").addEventListener("click", () => {
     const phases = state.annotation.phases;
     const idx = phases.findIndex((p) => p.id === state.selectedPhaseId);
@@ -1215,10 +1420,9 @@ function bindUiEvents() {
     cur.instruments = [...new Set([...(cur.instruments || []), ...(prev.instruments || [])])];
     renderAll();
     scheduleSave();
-    showToast("已复用上一段的解剖与器械标签");
+    showToast("已沿用上一段的解剖与器械");
   });
 
-  // L1 Precision Tier pills (routine_segment vs high_precision_key_window)
   document.querySelectorAll(".tier-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
       const ph = getSelectedPhase();
@@ -1226,41 +1430,30 @@ function bindUiEvents() {
       pushUndo();
       ph.precision_tier = btn.dataset.tier;
       renderL1Panel();
-      timeline.render(state);
+      timeline?.render(state);
       scheduleSave();
-      showToast(
-        ph.precision_tier === "high_precision_key_window"
-          ? "已设为高危精细段：建议填近远端留置夹、在 L2 打精确秒数"
-          : "已设为常规操作段：仅需填核心阶段意图与安全标志"
-      );
     });
   });
 
-  // L1 High-Value Clinical Experience & Review inputs
-  document.getElementById("l1SafetyCheck")?.addEventListener("change", (e) => {
+  document.getElementById("l1PhaseName").addEventListener("input", (e) => {
+    const ph = getSelectedPhase();
+    if (!ph) return;
+    ph.phase_name_zh = e.target.value;
+    timeline?.render(state);
+    updateHudAndPlayhead(false);
+    scheduleSave();
+  });
+  document.getElementById("l1SafetyCheck").addEventListener("change", (e) => {
     const ph = getSelectedPhase();
     if (!ph) return;
     pushUndo();
     ph.safety_check_status = e.target.value;
     scheduleSave();
   });
-  document.getElementById("l1ClinicalPearl")?.addEventListener("input", (e) => {
+  document.getElementById("l1ClinicalPearl").addEventListener("input", (e) => {
     const ph = getSelectedPhase();
     if (!ph) return;
     ph.clinical_pearl_zh = e.target.value;
-    scheduleSave();
-  });
-  document.getElementById("l1ClipRetention")?.addEventListener("input", (e) => {
-    const ph = getSelectedPhase();
-    if (!ph) return;
-    ph.clip_retention_note = e.target.value;
-    scheduleSave();
-  });
-  document.getElementById("l1ReviewStatus")?.addEventListener("change", (e) => {
-    const ph = getSelectedPhase();
-    if (!ph) return;
-    pushUndo();
-    ph.review_status = e.target.value;
     scheduleSave();
   });
   bindCustomChipAdd("customLandmarkInput", "btnAddLandmark", (val) => {
@@ -1281,62 +1474,6 @@ function bindUiEvents() {
     renderL1Panel();
     scheduleSave();
   });
-
-  // L1 text bindings
-  document.getElementById("l1PhaseName").addEventListener("input", (e) => {
-    const ph = getSelectedPhase();
-    if (!ph) return;
-    ph.phase_name_zh = e.target.value;
-    timeline.render(state);
-    updateHudAndPlayhead(false);
-    scheduleSave();
-  });
-  document.getElementById("l1StepIntent").addEventListener("input", (e) => {
-    const ph = getSelectedPhase();
-    if (!ph) return;
-    ph.step_intent = e.target.value;
-    scheduleSave();
-  });
-  document.getElementById("l1NoteZh").addEventListener("input", (e) => {
-    const ph = getSelectedPhase();
-    if (!ph) return;
-    ph.note_zh = e.target.value;
-    scheduleSave();
-  });
-  document.getElementById("l1HasIdleWait").addEventListener("change", (e) => {
-    const ph = getSelectedPhase();
-    if (!ph) return;
-    pushUndo();
-    ph.has_idle_wait = !!e.target.checked;
-    scheduleSave();
-  });
-  document.getElementById("btnAddRelation").addEventListener("click", () => {
-    const ph = getSelectedPhase();
-    if (!ph) return;
-    const instrument = document.getElementById("relInstSelect").value;
-    const verb = document.getElementById("relVerbSelect").value;
-    const anatomy = document.getElementById("relAnatSelect").value;
-    const detail = document.getElementById("relDetailInput").value.trim();
-    if (!anatomy && !instrument) {
-      showToast("请至少选择器械或解剖目标再加入关系链");
-      return;
-    }
-    pushUndo();
-    ph.role_relations = ph.role_relations || [];
-    ph.role_relations.push({ instrument, verb, anatomy, detail });
-    // Auto-sync into S2/S3 chips so rubric slots stay consistent!
-    ph.instruments = ph.instruments || [];
-    ph.anatomy = ph.anatomy || [];
-    if (instrument && !ph.instruments.includes(instrument)) ph.instruments.push(instrument);
-    if (anatomy && !ph.anatomy.includes(anatomy)) ph.anatomy.push(anatomy);
-    document.getElementById("relDetailInput").value = "";
-    renderL1Panel();
-    renderQcBadge();
-    scheduleSave();
-    showToast("已添加关系绑定句并同步到器械/解剖槽位");
-  });
-
-  // Custom chip additions
   bindCustomChipAdd("customAnatomyInput", "btnAddAnatomy", (val) => {
     const ph = getSelectedPhase();
     if (!ph) return;
@@ -1353,43 +1490,14 @@ function bindUiEvents() {
     renderL1Panel();
     scheduleSave();
   });
-  bindCustomChipAdd("customTrapInput", "btnAddTrap", (val) => {
-    const ph = getSelectedPhase();
-    if (!ph) return;
-    pushUndo();
-    ph.hallucination_traps = ph.hallucination_traps || [];
-    if (!ph.hallucination_traps.includes(val)) ph.hallucination_traps.push(val);
-    renderL1Panel();
-    scheduleSave();
-  });
 
-  // Voice dictation (Web Speech API)
-  document.getElementById("btnVoiceNote").addEventListener("click", () => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      showToast("当前浏览器不支持语音听写，请使用 Chrome/Edge 或直接输入");
-      return;
-    }
-    const rec = new SR();
-    rec.lang = "zh-CN";
-    rec.interimResults = false;
-    rec.onstart = () => showToast("🎤 请开始口述临床备注...", 4000);
-    rec.onresult = (ev) => {
-      const text = ev.results[0][0].transcript;
-      const ph = getSelectedPhase();
-      if (ph && text) {
-        pushUndo();
-        ph.note_zh = (ph.note_zh ? ph.note_zh + "；" : "") + text;
-        renderL1Panel();
-        scheduleSave();
-        showToast("已写入语音备注");
-      }
-    };
-    rec.onerror = () => showToast("语音听写未成功，请重试");
-    rec.start();
+  // L2 Controls
+  document.getElementById("chkL2OnlyHighRisk").addEventListener("change", () => renderL2Panel());
+  document.getElementById("btnL2ShowAllEvents").addEventListener("click", () => {
+    state.l2FocusPhaseId = null;
+    timeline?.setZoom(1);
+    renderL2Panel();
   });
-
-  // L2 Event editing
   document.getElementById("l2EditType").addEventListener("change", (e) => {
     const sel = state.annotation.key_events.find((x) => x.id === state.selectedEventId);
     if (!sel) return;
@@ -1397,6 +1505,7 @@ function bindUiEvents() {
     const def = state.eventDefMap[e.target.value];
     sel.type_id = def.id;
     sel.label_zh = def.label_zh;
+    sel.preset_label_zh = "";
     renderAll();
     scheduleSave();
   });
@@ -1405,6 +1514,7 @@ function bindUiEvents() {
     if (!sel) return;
     pushUndo();
     sel.sec = Math.max(0, Math.min(state.meta.total_duration_sec, Number(e.target.value) || 0));
+    sel.linked_phase_id = getPhaseAtTime(sel.sec)?.id || sel.linked_phase_id;
     state.annotation.key_events.sort((a, b) => a.sec - b.sec);
     renderAll();
     scheduleSave();
@@ -1414,21 +1524,49 @@ function bindUiEvents() {
     if (!sel) return;
     pushUndo();
     sel.sec = Math.round(state.globalTime * 5) / 5;
+    sel.linked_phase_id = getPhaseAtTime(sel.sec)?.id || sel.linked_phase_id;
     state.annotation.key_events.sort((a, b) => a.sec - b.sec);
     renderAll();
     scheduleSave();
   });
-  document.getElementById("l2EditTarget").addEventListener("input", (e) => {
+  const bindL2 = (id, prop, evType = "change", fn = (v) => v) => {
+    document.getElementById(id)?.addEventListener(evType, (e) => {
+      const sel = state.annotation.key_events.find((x) => x.id === state.selectedEventId);
+      if (!sel) return;
+      sel[prop] = fn(e.target.value);
+      renderL2Panel();
+      scheduleSave();
+    });
+  };
+  bindL2("l2EditTarget", "target_zh", "input");
+  bindL2("l2EditNote", "note_zh", "input");
+  bindL2("l2EditMethod", "method");
+  bindL2("l2EditSideRole", "side_role");
+  bindL2("l2EditResult", "result");
+  bindL2("l2EditEvidence", "evidence");
+  bindL2("l2EditEpisodeId", "episode_id", "input", (v) => v.trim());
+  bindL2("l2EditCount", "count", "change", (v) => Math.max(1, parseInt(v, 10) || 1));
+
+  document.getElementById("btnL2PairEpisode").addEventListener("click", () => {
     const sel = state.annotation.key_events.find((x) => x.id === state.selectedEventId);
     if (!sel) return;
-    sel.target_zh = e.target.value;
+    const ep = findLatestOpenEpisodeId(sel.type_id, sel.sec);
+    if (!ep) { showToast("未找到在此之前尚未闭合的出血/阻断/异常记录"); return; }
+    pushUndo();
+    sel.episode_id = ep;
     renderL2Panel();
     scheduleSave();
+    showToast(`已关联事件组：${ep}`);
   });
-  document.getElementById("l2EditNote").addEventListener("input", (e) => {
+  document.getElementById("l2EditAlsoDetached").addEventListener("change", (e) => {
     const sel = state.annotation.key_events.find((x) => x.id === state.selectedEventId);
     if (!sel) return;
-    sel.note_zh = e.target.value;
+    pushUndo();
+    const list = new Set(sel.secondary_outcomes || []);
+    if (e.target.checked) list.add("specimen_detached");
+    else list.delete("specimen_detached");
+    sel.secondary_outcomes = [...list];
+    renderL2Panel();
     scheduleSave();
   });
   document.getElementById("btnDeleteL2").addEventListener("click", () => {
@@ -1438,53 +1576,48 @@ function bindUiEvents() {
     state.selectedEventId = null;
     renderAll();
     scheduleSave();
-    showToast("已删除关键事件点");
+    showToast("已删除关键点");
   });
 
   // L3 Controls
-  document.getElementById("toggleL3Tracks").addEventListener("change", (e) => {
-    timeline.setL3Expanded(e.target.checked);
-    timeline.render(state);
-  });
-  document.getElementById("btnAddFocusWindow").addEventListener("click", () => {
-    const ph = getSelectedPhase() || getPhaseAtTime(state.globalTime);
-    if (!ph) return;
-    pushUndo();
-    state.annotation.l3_focus_windows = state.annotation.l3_focus_windows || [];
-    state.annotation.l3_focus_windows.push({
-      id: uid("fw"),
-      start_sec: ph.start_sec,
-      end_sec: ph.end_sec,
-      label: ph.phase_name_zh || ph.standard_phase_code || "重点精标段",
-    });
-    document.getElementById("toggleL3Tracks").checked = true;
-    timeline.setL3Expanded(true);
-    renderAll();
-    scheduleSave();
-    showToast("已将当前阶段设为 L3 精标关注窗");
-  });
-  document.getElementById("btnL3MarkStart").addEventListener("click", () => {
+  const markL3Start = () => {
     state.l3DraftStart = Math.round(state.globalTime * 5) / 5;
     renderL3Panel();
-    showToast(`L3 起点设为 ${formatHms(state.l3DraftStart, true)}`);
-  });
-  document.getElementById("btnL3MarkEnd").addEventListener("click", () => {
+    showToast(`起点设为 ${formatHms(state.l3DraftStart, true)}`);
+  };
+  const markL3End = () => {
     state.l3DraftEnd = Math.round(state.globalTime * 5) / 5;
     renderL3Panel();
-    showToast(`L3 终点设为 ${formatHms(state.l3DraftEnd, true)}`);
+    showToast(`终点设为 ${formatHms(state.l3DraftEnd, true)}`);
+  };
+  document.getElementById("btnL3MarkStart").addEventListener("click", markL3Start);
+  document.getElementById("btnL3MarkEnd").addEventListener("click", markL3End);
+  document.getElementById("btnL3BarStart").addEventListener("click", markL3Start);
+  document.getElementById("btnL3BarEnd").addEventListener("click", markL3End);
+
+  document.getElementById("btnL3ShowAllActions").addEventListener("click", () => {
+    state.l3LinkedEventId = null;
+    state.l3LinkedPhaseId = null;
+    timeline?.setZoom(1);
+    renderL3Panel();
   });
+
   document.getElementById("btnSaveL3").addEventListener("click", () => {
     if (state.l3DraftStart === null || state.l3DraftEnd === null || state.l3DraftEnd <= state.l3DraftStart) {
-      showToast("请先用 [ 和 ] 设置有效的动作起止时间（终点须大于起点）");
+      showToast("请先用 [ 和 ] 设置有效的起止时间（终点须大于起点）");
       return;
     }
     const track = document.getElementById("l3Track").value;
     pushUndo();
+    const mid = 0.5 * (state.l3DraftStart + state.l3DraftEnd);
+    const linkedPhaseId = state.l3LinkedPhaseId || getPhaseAtTime(mid)?.id || "";
     const record = {
       id: state.selectedL3Id || uid("l3"),
       track,
       start_sec: state.l3DraftStart,
       end_sec: state.l3DraftEnd,
+      linked_phase_id: linkedPhaseId,
+      linked_event_id: state.l3LinkedEventId || "",
       tool_position: document.getElementById("l3Position").value,
       instrument_code: track === "uncertain" ? null : document.getElementById("l3Instrument").value,
       action_code: track === "uncertain" ? null : document.getElementById("l3Verb").value,
@@ -1502,23 +1635,21 @@ function bindUiEvents() {
     else arr.push(record);
     arr.sort((a, b) => a.start_sec - b.start_sec);
     state.selectedL3Id = record.id;
-    document.getElementById("toggleL3Tracks").checked = true;
-    timeline.setL3Expanded(true);
     renderAll();
     scheduleSave();
-    showToast("已保存 L3 动作区间");
+    showToast("已保存三元组并关联到对应 L1/L2");
   });
+
   document.getElementById("btnResetL3Form").addEventListener("click", () => {
     state.selectedL3Id = null;
     state.l3DraftStart = null;
     state.l3DraftEnd = null;
     document.getElementById("l3MediatedTarget").value = "none";
-    const det = document.getElementById("l3TargetDetail");
-    if (det) det.value = "";
+    document.getElementById("l3TargetDetail").value = "";
     document.getElementById("l3ResultZh").value = "";
     renderL3Panel();
-    timeline.render(state);
   });
+
   document.getElementById("btnDeleteL3").addEventListener("click", () => {
     if (!state.selectedL3Id) return;
     pushUndo();
@@ -1526,283 +1657,88 @@ function bindUiEvents() {
     state.selectedL3Id = null;
     renderAll();
     scheduleSave();
-    showToast("已删除 L3 动作条");
+    showToast("已删除该条三元组");
   });
 
-  // Zoom controls
+  // Timeline Zoom Controls
   const zoomSlider = document.getElementById("zoomSlider");
   zoomSlider.addEventListener("input", () => timeline.setZoom(Number(zoomSlider.value)));
   document.getElementById("btnZoomFit").addEventListener("click", () => timeline.setZoom(1));
   document.getElementById("btnZoomIn").addEventListener("click", () => timeline.setZoom(timeline.zoom * 1.6));
   document.getElementById("btnZoomOut").addEventListener("click", () => timeline.setZoom(timeline.zoom / 1.6));
 
-  // Modals
-  document.querySelectorAll("[data-close]").forEach((btn) => {
-    btn.addEventListener("click", () => document.getElementById(btn.dataset.close).classList.add("hidden"));
-  });
-
-  // L0 Modal
-  document.getElementById("btnL0Modal").addEventListener("click", () => {
-    const l0 = state.annotation.l0_metadata || {};
-    document.getElementById("l0Annotator").value = l0.annotator_name || "";
-    document.getElementById("l0CenterId").value = l0.center_id || "";
-    document.getElementById("l0DeviceType").value = l0.device_type || "standard_handheld_laparoscope";
-    document.getElementById("l0TrajectorySource").value = l0.trajectory_source || "cv_2d_model_pending";
-    document.getElementById("l0PipelineProcedure").value = l0.pipeline_predicted_procedure || "";
-    document.getElementById("l0AnnotationSource").value = l0.annotation_source || "human_expert";
-    document.getElementById("l0Trocar").value = l0.trocar_layout || "";
-    document.getElementById("l0ProcedureName").value = l0.procedure_name_zh || getCurrentPack().name_zh;
-    document.getElementById("l0Variants").value = l0.anatomical_variants || "";
-    document.getElementById("l0Quality").value = l0.video_quality_note || "";
-    const mods = new Set(l0.procedure_modules || []);
-    const grid = document.getElementById("l0ModulesGrid");
-    grid.innerHTML = "";
-    for (const m of L0_MODULE_PRESETS) {
-      const c = document.createElement("button");
-      c.type = "button";
-      c.className = "chip" + (mods.has(m) ? " active" : "");
-      c.textContent = m;
-      c.addEventListener("click", () => {
-        if (mods.has(m)) mods.delete(m);
-        else mods.add(m);
-        c.classList.toggle("active", mods.has(m));
-        grid._selected = [...mods];
-      });
-      grid.appendChild(c);
-    }
-    grid._selected = [...mods];
-    document.getElementById("modalL0").classList.remove("hidden");
-  });
-  document.getElementById("btnSaveL0").addEventListener("click", () => {
-    pushUndo();
-    state.annotation.l0_metadata = {
-      ...(state.annotation.l0_metadata || {}),
-      annotator_name: document.getElementById("l0Annotator").value.trim(),
-      center_id: document.getElementById("l0CenterId").value.trim(),
-      device_type: document.getElementById("l0DeviceType").value,
-      trajectory_source: document.getElementById("l0TrajectorySource").value,
-      pipeline_predicted_procedure: document.getElementById("l0PipelineProcedure").value.trim(),
-      procedure_verified_by_expert: true,
-      annotation_source: document.getElementById("l0AnnotationSource").value,
-      trocar_layout: document.getElementById("l0Trocar").value.trim(),
-      procedure_name_zh: document.getElementById("l0ProcedureName").value.trim(),
-      procedure_modules: document.getElementById("l0ModulesGrid")._selected || [],
-      anatomical_variants: document.getElementById("l0Variants").value.trim(),
-      video_quality_note: document.getElementById("l0Quality").value.trim(),
-    };
-    document.getElementById("modalL0").classList.add("hidden");
-    scheduleSave();
-    showToast("已保存 L0 病例与采集元信息");
-  });
-
-  // Non-Surgical Candidates Modal
-  document.getElementById("btnScanNonSurgical").addEventListener("click", () => {
-    const list = document.getElementById("nonSurgicalList");
-    list.innerHTML = "";
-    if (!state.nsCandidates.length) {
-      list.innerHTML = `<div class="muted-text sm-text">未检测到明显的纯黑/镜头体外候选段（或胶片缩略图仍在生成中）。</div>`;
-    } else {
-      for (const c of state.nsCandidates) {
-        const row = document.createElement("div");
-        row.className = "list-row";
-        row.innerHTML = `
-          <div class="list-row-main">
-            <div class="list-row-title">${c.reason}（约 ${formatShortDur(c.end_sec - c.start_sec)}）</div>
-            <div class="list-row-sub mono">${formatHms(c.start_sec)} → ${formatHms(c.end_sec)}（命中 ${c.sample_count} 个采样帧）</div>
-          </div>
-          <div class="inline-flex">
-            <button class="mini-op-btn btn-jump">查看画面</button>
-            <button class="mini-op-btn btn-apply">标为体外段</button>
-          </div>
-        `;
-        row.querySelector(".btn-jump").addEventListener("click", (e) => {
-          e.stopPropagation();
-          seekGlobal((c.start_sec + c.end_sec) / 2);
-          document.getElementById("modalNonSurgical").classList.add("hidden");
-        });
-        row.querySelector(".btn-apply").addEventListener("click", (e) => {
-          e.stopPropagation();
-          pushUndo();
-          applyNonSurgicalInterval(c.start_sec, c.end_sec, c.reason);
-          ensureValidSelection();
-          renderAll();
-          scheduleSave();
-          showToast(`已将 ${formatHms(c.start_sec)}–${formatHms(c.end_sec)} 标为 P0 体外段`);
-        });
-        list.appendChild(row);
-      }
-    }
-    document.getElementById("modalNonSurgical").classList.remove("hidden");
-  });
-
-  document.getElementById("btnApplyAllNonSurgical").addEventListener("click", () => {
-    if (!state.nsCandidates.length) return;
-    pushUndo();
-    for (const c of state.nsCandidates) {
-      applyNonSurgicalInterval(c.start_sec, c.end_sec, c.reason);
-    }
-    ensureValidSelection();
-    renderAll();
-    scheduleSave();
-    document.getElementById("modalNonSurgical").classList.add("hidden");
-    showToast(`已一键标记 ${state.nsCandidates.length} 段体外/非术野区间`);
-  });
-
-  // QC Modal
-  document.getElementById("btnQcStatus").addEventListener("click", () => {
-    const { issues } = computeQcIssues();
-    const list = document.getElementById("qcDetailList");
-    list.innerHTML = "";
-    if (!issues.length) {
-      list.innerHTML = `<div class="list-row"><strong style="color:#10b981">✓ 全部质控检查通过！所有阶段均已分类且具备四槽位核心信息，可直接导出 Benchmark 包。</strong></div>`;
-    } else {
-      for (const it of issues) {
-        const row = document.createElement("div");
-        row.className = "list-row";
-        const color = it.level === "err" ? "#ef4444" : it.level === "warn" ? "#f59e0b" : "#38bdf8";
-        row.innerHTML = `
-          <span class="phase-dot" style="background:${color}"></span>
-          <div class="list-row-main"><div class="list-row-title">${it.msg}</div></div>
-          <span class="mono sm-text muted-text">${formatHms(it.sec)}</span>
-        `;
-        row.addEventListener("click", () => {
-          state.selectedPhaseId = it.phaseId;
-          seekGlobal(it.sec);
-          switchInspectorTab("l1");
-          renderAll();
-          document.getElementById("modalQc").classList.add("hidden");
-        });
-        list.appendChild(row);
-      }
-    }
-    document.getElementById("modalQc").classList.remove("hidden");
-  });
-
-  // Export Modal
-  document.getElementById("btnExport").addEventListener("click", async () => {
-    const modal = document.getElementById("modalExport");
-    const body = document.getElementById("exportModalBody");
-    body.innerHTML = "正在同步并生成标准 Benchmark 文件包...";
-    modal.classList.remove("hidden");
-    try {
-      const res = await fetch(`/api/cases/${encodeURIComponent(state.caseId)}/export`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state.annotation),
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || "导出失败");
-      body.innerHTML = `
-        <p class="sm-text">已自动按 <code>VID001–VID${String(state.meta.video_count).padStart(3, "0")}</code> 分片边界切分对齐（<strong>精确 VFR Packet PTS 帧号对齐</strong>），写入本地目录：<br/><code class="mono">${data.export_dir}</code></p>
-        <div class="sub-card">
-          <div>有效手术阶段分片：<strong>${data.phase_count}</strong> 段 · 体外/非术野排除：<strong>${data.non_surgical_count}</strong> 段</div>
-          <div class="mt-4">L2 原子关键事件：<strong>${data.key_event_count}</strong> 条 · L3 并发动作：<strong>${data.l3_action_count}</strong> 条 · 遮挡区间：<strong>${data.l3_uncertain_count}</strong> 条</div>
-        </div>
-        ${data.files
-          .map(
-            (f) => `<div class="export-file-row">
-              <span class="mono">${f.name}</span>
-              <a href="${f.url}" download="${f.name}">下载文件</a>
-            </div>`
-          )
-          .join("")}
-      `;
-    } catch (err) {
-      body.innerHTML = `<div style="color:#ef4444">导出失败：${err.message}</div>`;
-    }
-  });
-
-  // Help Modal
-  document.getElementById("btnHelp").addEventListener("click", () => {
-    document.getElementById("modalHelp").classList.remove("hidden");
-  });
-
-  // Keyboard shortcuts
+  // Stage-Scoped Clean Keyboard Shortcuts
   window.addEventListener("keydown", (e) => {
-    const tag = document.activeElement?.tagName;
-    const isTyping = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
 
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
-      if (!isTyping) {
-        e.preventDefault();
-        if (e.shiftKey) doRedo();
-        else doUndo();
-      }
+      e.preventDefault();
+      if (e.shiftKey) doRedo();
+      else doUndo();
       return;
     }
+    if (e.code === "Space") { e.preventDefault(); togglePlayPause(); return; }
+    if (e.key === "ArrowLeft") { e.preventDefault(); videoEl.pause(); seekGlobal(state.globalTime - (e.shiftKey ? 5 : 0.2), false); return; }
+    if (e.key === "ArrowRight") { e.preventDefault(); videoEl.pause(); seekGlobal(state.globalTime + (e.shiftKey ? 5 : 0.2), false); return; }
+    if (e.key.toLowerCase() === "j") { e.preventDefault(); seekGlobal(state.globalTime - 5); return; }
+    if (e.key.toLowerCase() === "l") { e.preventDefault(); seekGlobal(state.globalTime + 5); return; }
 
-    if (isTyping) return;
-
-    if (e.code === "Space") {
-      e.preventDefault();
-      togglePlayPause();
-    } else if (e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      splitPhaseAtPlayhead();
-    } else if (e.key.toLowerCase() === "o") {
-      e.preventDefault();
-      markCurrentPhaseOutOfBody();
-    } else if (e.key.toLowerCase() === "e") {
-      e.preventDefault();
-      switchInspectorTab("l2");
-    } else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      videoEl.pause();
-      seekGlobal(state.globalTime - (e.shiftKey ? 5 : 0.2), false);
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      videoEl.pause();
-      seekGlobal(state.globalTime + (e.shiftKey ? 5 : 0.2), false);
-    } else if (e.key.toLowerCase() === "j") {
-      e.preventDefault();
-      seekGlobal(state.globalTime - 5);
-    } else if (e.key.toLowerCase() === "l") {
-      e.preventDefault();
-      seekGlobal(state.globalTime + 5);
-    } else if (e.key === "[") {
-      e.preventDefault();
-      state.l3DraftStart = Math.round(state.globalTime * 5) / 5;
-      switchInspectorTab("l3");
-      renderL3Panel();
-      showToast(`L3 起点设为 ${formatHms(state.l3DraftStart, true)}`);
-    } else if (e.key === "]") {
-      e.preventDefault();
-      state.l3DraftEnd = Math.round(state.globalTime * 5) / 5;
-      switchInspectorTab("l3");
-      renderL3Panel();
-      showToast(`L3 终点设为 ${formatHms(state.l3DraftEnd, true)}`);
-    } else if (e.key === "?" || (e.shiftKey && e.key === "/")) {
-      document.getElementById("modalHelp").classList.toggle("hidden");
-    } else if (/^[0-9]$/.test(e.key)) {
-      const def = (getCurrentPack()?.key_events || []).find((ev) => ev.shortcut === e.key);
-      if (def) {
+    // L1-only shortcuts
+    if (state.activeStage === "l1") {
+      if (e.key.toLowerCase() === "k") { e.preventDefault(); splitPhaseAtPlayhead(); }
+      else if (e.key.toLowerCase() === "o") { e.preventDefault(); markCurrentPhaseOutOfBody(); }
+    }
+    // L2-only shortcuts (1-9, 0 trigger active pack's 10 clinical high-frequency presets)
+    else if (state.activeStage === "l2" && /^[0-9]$/.test(e.key)) {
+      const preset = (getCurrentPack()?.l2_quick_presets || []).find((pr) => pr.shortcut === e.key);
+      if (preset) {
         e.preventDefault();
-        dropKeyEvent(def.id);
+        dropKeyEvent(preset.type_id, preset);
       }
     }
-  });
-}
-
-function bindCustomChipAdd(inputId, btnId, onAdd) {
-  const input = document.getElementById(inputId);
-  const submit = () => {
-    const val = input.value.trim();
-    if (!val) return;
-    input.value = "";
-    onAdd(val);
-  };
-  document.getElementById(btnId).addEventListener("click", submit);
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      submit();
+    // L3-only shortcuts
+    else if (state.activeStage === "l3") {
+      if (e.key === "[") { e.preventDefault(); markL3Start(); }
+      else if (e.key === "]") { e.preventDefault(); markL3End(); }
     }
   });
 }
 
-/* ==================== Bootstrap ==================== */
+/* ==================== Video Element Wiring & Bootstrap ==================== */
+
+function bindVideoEvents() {
+  videoEl.addEventListener("loadedmetadata", () => {
+    videoEl.playbackRate = state.playbackRate;
+    if (pendingSeek) {
+      const { localSec, play } = pendingSeek;
+      pendingSeek = null;
+      videoEl.currentTime = Math.min(videoEl.duration || localSec, localSec);
+      if (play) videoEl.play().catch(() => {});
+    }
+  });
+  videoEl.addEventListener("timeupdate", () => {
+    if (!state.meta) return;
+    const clip = state.meta.videos[state.currentClipIdx];
+    if (!clip) return;
+    state.globalTime = Math.min(state.meta.total_duration_sec, clip.global_start_sec + videoEl.currentTime);
+    updateHudAndPlayhead(!videoEl.paused);
+  });
+  videoEl.addEventListener("play", () => { document.getElementById("btnPlayPause").textContent = "❚❚ 暂停"; });
+  videoEl.addEventListener("pause", () => { document.getElementById("btnPlayPause").textContent = "▶ 播放"; });
+  videoEl.addEventListener("ended", () => {
+    if (!state.meta) return;
+    if (state.currentClipIdx + 1 < state.meta.videos.length) {
+      const next = state.meta.videos[state.currentClipIdx + 1];
+      seekGlobal(next.global_start_sec + 0.02, true);
+    }
+  });
+}
 
 async function bootstrap() {
+  videoEl = document.getElementById("videoPlayer");
+  bindVideoEvents();
+
   timeline = new SurgicalTimeline({
     onSeek: (sec) => seekGlobal(sec),
     onZoomChange: (z) => {
@@ -1813,19 +1749,28 @@ async function bootstrap() {
       if (state.meta && state.annotation) timeline.render(state);
     },
     onSelectPhase: (phaseId, jumpToStart) => {
+      const ph = (state.annotation.phases || []).find((p) => p.id === phaseId);
+      if (!ph) return;
       state.selectedPhaseId = phaseId;
-      switchInspectorTab("l1");
-      if (jumpToStart) {
-        const ph = getSelectedPhase();
-        if (ph) seekGlobal(ph.start_sec);
+      if (state.activeStage === "l1") {
+        if (jumpToStart) seekGlobal(ph.start_sec);
+        renderL1Panel();
+      } else if (state.activeStage === "l2") {
+        state.l2FocusPhaseId = ph.id;
+        seekGlobal(ph.start_sec, false);
+        timeline.focusWindow(ph.start_sec, ph.end_sec, 0.12);
+        renderL2Panel();
+      } else if (state.activeStage === "l3") {
+        focusL3OnPhase(ph);
       }
-      renderL1Panel();
       timeline.render(state);
     },
     onBoundaryDragStart: () => {
+      if (state.activeStage !== "l1") return;
       pushUndo();
     },
     onBoundaryDragMove: (leftIdx, rightIdx, sec) => {
+      if (state.activeStage !== "l1") return;
       const phases = state.annotation.phases;
       const left = phases[leftIdx];
       const right = phases[rightIdx];
@@ -1837,53 +1782,31 @@ async function bootstrap() {
       timeline.render(state);
     },
     onBoundaryDragEnd: () => {
+      if (state.activeStage !== "l1") return;
       scheduleSave();
-      renderQcBadge();
     },
     onSelectEvent: (evId) => {
+      const ev = (state.annotation.key_events || []).find((x) => x.id === evId);
+      if (!ev) return;
       state.selectedEventId = evId;
-      switchInspectorTab("l2");
-      const ev = state.annotation.key_events.find((x) => x.id === evId);
-      if (ev) seekGlobal(ev.sec);
-      renderL2Panel();
+      if (state.activeStage === "l2") {
+        seekGlobal(ev.sec, false);
+        renderL2Panel();
+      } else if (state.activeStage === "l3") {
+        focusL3OnKeyEvent(ev);
+      }
       timeline.render(state);
     },
     onSelectL3: (actId) => {
-      switchInspectorTab("l3");
-      loadL3IntoForm(actId);
+      if (state.activeStage === "l3") loadL3IntoForm(actId);
     },
   });
 
-  setupVideoEvents();
-  bindUiEvents();
-
   const [packsRes, casesRes] = await Promise.all([fetch("/api/packs"), fetch("/api/cases")]);
   state.packsData = await packsRes.json();
-  const casesPayload = await casesRes.json();
-  state.cases = casesPayload.cases || [];
+  const casesJson = await casesRes.json();
+  state.cases = casesJson.cases || [];
 
-  // Populate pack selector grouped by surgical specialty (loaded dynamically from procedure_packs/*.json)
-  const packSel = document.getElementById("packSelect");
-  packSel.innerHTML = "";
-  const bySpec = new Map();
-  for (const p of Object.values(state.packsData.packs)) {
-    const spec = p.specialty_zh || "其他腹腔镜术式";
-    if (!bySpec.has(spec)) bySpec.set(spec, []);
-    bySpec.get(spec).push(p);
-  }
-  for (const [spec, list] of bySpec.entries()) {
-    const og = document.createElement("optgroup");
-    og.label = spec;
-    for (const p of list) {
-      const opt = document.createElement("option");
-      opt.value = p.pack_id;
-      opt.textContent = p.short_zh || p.short_name_zh || p.name_zh;
-      og.appendChild(opt);
-    }
-    packSel.appendChild(og);
-  }
-
-  // Populate case selector
   const caseSel = document.getElementById("caseSelect");
   caseSel.innerHTML = "";
   for (const c of state.cases) {
@@ -1894,12 +1817,11 @@ async function bootstrap() {
   }
 
   initL3Controls();
+  bindUiEvents();
 
-  if (state.cases.length > 0) {
+  if (state.cases.length) {
     await loadCase(state.cases[0].case_id);
-  } else {
-    showToast("未在 data/ 目录发现任何 .mp4 视频病例", 5000);
   }
 }
 
-bootstrap();
+window.addEventListener("DOMContentLoaded", bootstrap);

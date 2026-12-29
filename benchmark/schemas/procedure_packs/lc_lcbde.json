@@ -342,31 +342,24 @@
     "extra_l2_events": [
       {
         "id": "cbd_incision",
-        "category": "irreversible",
+        "category": "biliary",
         "label_zh": "胆总管切开",
-        "color": "#d946ef",
+        "color": "#b4538a",
         "hint": "开始纵行切开胆总管前壁瞬间"
       },
       {
         "id": "choledochoscope_entry",
         "category": "biliary",
         "label_zh": "胆道镜入管",
-        "color": "#06b6d4",
-        "hint": "胆道镜进入胆总管切口开始管腔探查瞬间"
+        "color": "#0e7490",
+        "hint": "胆道镜经胆总管切口或胆囊管进入管腔探查瞬间"
       },
       {
         "id": "stone_extracted",
         "category": "biliary",
         "label_zh": "结石取出",
-        "color": "#0ea5e9",
-        "hint": "网篮/钳夹/冲洗将胆管结石取出切口瞬间"
-      },
-      {
-        "id": "ttube_inserted",
-        "category": "biliary",
-        "label_zh": "T管置入胆总管",
-        "color": "#3b82f6",
-        "hint": "T型引流管短臂置入胆总管就位瞬间"
+        "color": "#0284c7",
+        "hint": "网篮/钳夹/冲洗将胆管结石取出切口瞬间（清石完成另用验证结果）"
       }
     ],
     "phase_ui": {

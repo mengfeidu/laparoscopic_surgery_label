@@ -266,22 +266,7 @@
       "放置肾窝引流管",
       "标本装袋取出"
     ],
-    "extra_l2_events": [
-      {
-        "id": "renal_artery_clamp_on",
-        "category": "biliary",
-        "label_zh": "肾动脉阻断(热缺血开始)",
-        "color": "#06b6d4",
-        "hint": "Bulldog 夹闭合阻断肾动脉瞬间"
-      },
-      {
-        "id": "renal_artery_clamp_off",
-        "category": "biliary",
-        "label_zh": "肾动脉开放(热缺血结束)",
-        "color": "#3b82f6",
-        "hint": "取下血管阻断夹恢复肾脏血供瞬间"
-      }
-    ],
+    "extra_l2_events": [],
     "phase_ui": {
       "RN_P1_access_space_creation": {
         "short_zh": "RN01 建间隙",

@@ -268,15 +268,7 @@
       "根部双夹/套扎确切",
       "冲洗吸引干净"
     ],
-    "extra_l2_events": [
-      {
-        "id": "appendix_transected",
-        "category": "irreversible",
-        "label_zh": "阑尾根部离断",
-        "color": "#f43f5e",
-        "hint": "阑尾根部剪断或吻合器击发离断瞬间"
-      }
-    ],
+    "extra_l2_events": [],
     "phase_ui": {
       "A_P1_access_exploration": {
         "short_zh": "A01 探查寻阑尾",

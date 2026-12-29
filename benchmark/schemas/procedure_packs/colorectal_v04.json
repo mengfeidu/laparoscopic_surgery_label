@@ -351,15 +351,7 @@
       "ICG荧光血运良好",
       "放置盆腔引流管"
     ],
-    "extra_l2_events": [
-      {
-        "id": "anastomosis_leak_test",
-        "category": "risk",
-        "label_zh": "吻合口试漏/ICG检查",
-        "color": "#06b6d4",
-        "hint": "充气/注水试漏或 ICG 荧光灌注观察时刻"
-      }
-    ],
+    "extra_l2_events": [],
     "phase_ui": {
       "C_P1_exploration_exposure": {
         "short_zh": "C1 探查显露",

@@ -260,18 +260,18 @@
     ],
     "extra_l2_events": [
       {
-        "id": "mesh_deployed",
-        "category": "material",
-        "label_zh": "补片置入展平",
-        "color": "#06b6d4",
-        "hint": "补片经戳孔送入腹膜前间隙并展开覆位瞬间"
+        "id": "hernia_reduced",
+        "category": "milestone",
+        "label_zh": "疝内容物还纳完成",
+        "color": "#0f766e",
+        "hint": "疝内容物/疝囊完全还纳或离断处理完成瞬间"
       },
       {
-        "id": "mesh_fixation",
-        "category": "material",
-        "label_zh": "补片固定(钉枪/缝合)",
-        "color": "#3b82f6",
-        "hint": "钉枪击发或缝合/涂胶固定补片瞬间"
+        "id": "mesh_fixation_completed",
+        "category": "milestone",
+        "label_zh": "补片固定完成",
+        "color": "#2563eb",
+        "hint": "补片钉合/缝合/涂胶固定全部完成瞬间（未固定病例可跳过）"
       }
     ],
     "phase_ui": {

@@ -570,6 +570,7 @@ def build_default_annotation(case_meta: dict[str, Any]) -> dict[str, Any]:
         "key_events": [],
         "l3_focus_windows": [],
         "l3_actions": [],
+        "procedure_confirmed": False,
     }
 
 
@@ -845,6 +846,17 @@ def export_benchmark_bundle(case_meta: dict[str, Any], ann: dict[str, Any]) -> d
                 "note_zh": composed_note,
             })
 
+    # Helper: resolve owning L1 phase_id by timestamp so L1 <-> L2 <-> L3 always link cleanly
+    raw_phases_sorted = sorted(ann.get("phases", []), key=lambda x: float(x.get("start_sec", 0.0)))
+
+    def resolve_phase_id(g_sec: float, explicit_id: str = "") -> str:
+        if explicit_id and any(p.get("id") == explicit_id for p in raw_phases_sorted):
+            return explicit_id
+        for p in raw_phases_sorted:
+            if float(p.get("start_sec", 0.0)) - 1e-6 <= g_sec <= float(p.get("end_sec", 0.0)) + 1e-6:
+                return str(p.get("id") or "")
+        return ""
+
     # Atomic L2 Key Events with exact VFR PTS nearest frame
     gt_events: list[dict[str, Any]] = []
     ev_per_video: dict[str, int] = {}
@@ -869,13 +881,24 @@ def export_benchmark_bundle(case_meta: dict[str, Any], ann: dict[str, Any]) -> d
 
         ev_per_video[v_id] = ev_per_video.get(v_id, 0) + 1
         ev_id = f"{case_id}_{v_id}_E{ev_per_video[v_id]:02d}"
+        linked_phase = resolve_phase_id(float(ev["sec"]), str(ev.get("linked_phase_id") or ""))
         ev_obj = {
             "event_id": ev_id,
+            "studio_event_id": ev.get("id", ""),
+            "linked_phase_id": linked_phase,
             "video_index": v_idx,
             "video_id": v_id,
             "event_code": ev.get("type_id", "other"),
             "event_type_zh": ev.get("label_zh", "关键事件"),
+            "preset_label_zh": ev.get("preset_label_zh", ""),
             "target_zh": ev.get("target_zh", ""),
+            "method": ev.get("method", "unspecified"),
+            "side_role": ev.get("side_role", "na"),
+            "result": ev.get("result", "achieved_pass"),
+            "evidence": ev.get("evidence", "direct_visible"),
+            "episode_id": ev.get("episode_id", ""),
+            "count": int(ev.get("count") or 1),
+            "secondary_outcomes": list(ev.get("secondary_outcomes") or []),
             "note_zh": ev.get("note_zh", ""),
             "local_time": {"hms": format_hms(local_s, with_ms=True), "sec": local_s},
             "global_time": {"hms": format_hms(float(ev["sec"]), with_ms=True), "sec": round(float(ev["sec"]), 3)},
@@ -910,8 +933,12 @@ def export_benchmark_bundle(case_meta: dict[str, Any], ann: dict[str, Any]) -> d
         tl_e = timelines_by_vid[v_e["video_id"]]
         sf = bisect.bisect_left(tl_s["times"], ls - 1e-7) if tl_s["times"] else 0
         ef = bisect.bisect_left(tl_e["times"], le - 1e-7) if tl_e["times"] else 0
+        mid_sec = 0.5 * (float(act["start_sec"]) + float(act["end_sec"]))
+        linked_phase = resolve_phase_id(mid_sec, str(act.get("linked_phase_id") or ""))
         l3_out.append({
             **act,
+            "linked_phase_id": linked_phase,
+            "linked_event_id": str(act.get("linked_event_id") or ""),
             "start_video_id": v_s["video_id"],
             "start_local_sec": ls,
             "start_source_frame": sf,

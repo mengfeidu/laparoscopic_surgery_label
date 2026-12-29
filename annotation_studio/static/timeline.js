@@ -137,11 +137,27 @@ export class SurgicalTimeline {
     this.scrollEl.scrollLeft = Math.max(0, newX - offset);
   }
 
-  setL3Expanded(expanded) {
-    this.l3Expanded = !!expanded;
-    document.getElementById("app").classList.toggle("l3-expanded", this.l3Expanded);
+  focusWindow(startSec, endSec, padRatio = 0.15) {
+    const dur = Math.max(8.0, (endSec - startSec) * (1 + padRatio * 2));
+    const targetZoom = Math.max(1.0, Math.min(60.0, this.totalDur / dur));
+    const center = (startSec + endSec) / 2;
+    this.setZoom(targetZoom, center, this.scrollEl.clientWidth / 2);
+  }
+
+  setStageTracks(stage) {
+    // Stage-scoped clean timeline:
+    // l1: ruler + film + phases ONLY
+    // l2: ruler + film + phases (context) + events
+    // l3: ruler + film + phases (context) + events (context) + L3 concurrent tracks
+    const showL2 = stage === "l2" || stage === "l3";
+    const showL3 = stage === "l3";
+    this.l3Expanded = showL3;
+    document.getElementById("app").classList.toggle("l3-expanded", showL3);
+    document.querySelectorAll("[data-l2-row], [data-l2-track]").forEach((el) => {
+      el.classList.toggle("hidden", !showL2);
+    });
     document.querySelectorAll("[data-l3-row], [data-l3-track]").forEach((el) => {
-      el.classList.toggle("hidden", !this.l3Expanded);
+      el.classList.toggle("hidden", !showL3);
     });
   }
 

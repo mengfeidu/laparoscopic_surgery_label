@@ -277,10 +277,10 @@
     "extra_l2_events": [
       {
         "id": "colpotomy_complete",
-        "category": "irreversible",
-        "label_zh": "阴道穹窿环切离断完成",
-        "color": "#d946ef",
-        "hint": "环形切开阴道穹窿使子宫完全离断瞬间"
+        "category": "milestone",
+        "label_zh": "阴道穹窿环切完成",
+        "color": "#9333ea",
+        "hint": "环形切开阴道穹窿使子宫颈完全离断瞬间（可同步勾选标本离体）"
       }
     ],
     "phase_ui": {
