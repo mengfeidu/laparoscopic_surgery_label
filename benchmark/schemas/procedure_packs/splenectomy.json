@@ -4,7 +4,11 @@
   "procedure_code": "laparoscopic_splenectomy",
   "procedure_name_en": "Laparoscopic Splenectomy",
   "procedure_name_zh": "腹腔镜脾切除术",
-  "kb_references": ["NM408", "NM409", "NM410"],
+  "kb_references": [
+    "NM408",
+    "NM409",
+    "NM410"
+  ],
   "triplet_spec_path": null,
   "supports_mediated_target": true,
   "video_profile": {
@@ -16,41 +20,210 @@
       "SP_P3_short_gastric_vessels_division",
       "SP_P4_splenic_hilum_transection"
     ],
-    "fine_detail_instruments": ["ultrasonic_shears", "ligasure", "clipper", "linear_stapler"]
+    "fine_detail_instruments": [
+      "ultrasonic_shears",
+      "ligasure",
+      "clipper",
+      "linear_stapler"
+    ]
   },
   "phases": [
-    {"code": "SP_P1_access_exploration", "phase_id": 0, "en_name": "access-and-exploration", "name_zh": "建孔探查与寻找副脾", "definition": "建立通道、探查脾脏大小及脾周粘连，排查是否存在副脾。"},
-    {"code": "SP_P2_splenocolic_lower_pole_mobilization", "phase_id": 1, "en_name": "lower-pole-mobilization", "name_zh": "脾结肠韧带与脾下极游离", "definition": "离断脾结肠韧带及脾肾韧带下部，游离脾下极并显露脾门下缘。"},
-    {"code": "SP_P3_short_gastric_vessels_division", "phase_id": 2, "en_name": "short-gastric-vessels-division", "name_zh": "胃脾韧带与胃短血管离断", "definition": "逐支凝断胃脾韧带及胃短动静脉，显露脾门前侧与胰尾。"},
-    {"code": "SP_P4_splenic_hilum_transection", "phase_id": 3, "en_name": "splenic-hilum-transection", "name_zh": "脾蒂解剖与脾动静脉离断", "definition": "保护胰尾，显露并采用血管型直线切割吻合器（或分束施夹结扎）离断脾门动静脉主干/分支。"},
-    {"code": "SP_P5_splenophrenic_posterior_release", "phase_id": 4, "en_name": "posterior-attachments-release", "name_zh": "脾膈/脾肾韧带游离与脾脏离体", "definition": "离断剩余脾膈韧带及后方附着组织，使脾脏完全游离。"},
-    {"code": "SP_P6_specimen_retrieval_morcellation", "phase_id": 5, "en_name": "specimen-bagging-and-extraction", "name_zh": "脾脏装袋与取出（含袋内粉碎）", "definition": "将离体脾脏装入加厚取物袋，经扩大戳孔袋内粉碎或完整取出。"},
-    {"code": "SP_P7_hemostasis_pancreas_check_closure", "phase_id": 6, "en_name": "hemostasis-pancreas-check-and-closure", "name_zh": "脾窝止血、胰尾复查、置引流与关腹", "definition": "冲洗吸引脾窝、复查脾蒂断端及胰尾无出血无胰漏、放置脾窝引流管并撤镜。"}
+    {
+      "code": "SP_P1_access_exploration",
+      "phase_id": 0,
+      "en_name": "access-and-exploration",
+      "name_zh": "建孔探查与寻找副脾",
+      "definition": "建立通道、探查脾脏大小及脾周粘连，排查是否存在副脾。"
+    },
+    {
+      "code": "SP_P2_splenocolic_lower_pole_mobilization",
+      "phase_id": 1,
+      "en_name": "lower-pole-mobilization",
+      "name_zh": "脾结肠韧带与脾下极游离",
+      "definition": "离断脾结肠韧带及脾肾韧带下部，游离脾下极并显露脾门下缘。"
+    },
+    {
+      "code": "SP_P3_short_gastric_vessels_division",
+      "phase_id": 2,
+      "en_name": "short-gastric-vessels-division",
+      "name_zh": "胃脾韧带与胃短血管离断",
+      "definition": "逐支凝断胃脾韧带及胃短动静脉，显露脾门前侧与胰尾。"
+    },
+    {
+      "code": "SP_P4_splenic_hilum_transection",
+      "phase_id": 3,
+      "en_name": "splenic-hilum-transection",
+      "name_zh": "脾蒂解剖与脾动静脉离断",
+      "definition": "保护胰尾，显露并采用血管型直线切割吻合器（或分束施夹结扎）离断脾门动静脉主干/分支。"
+    },
+    {
+      "code": "SP_P5_splenophrenic_posterior_release",
+      "phase_id": 4,
+      "en_name": "posterior-attachments-release",
+      "name_zh": "脾膈/脾肾韧带游离与脾脏离体",
+      "definition": "离断剩余脾膈韧带及后方附着组织，使脾脏完全游离。"
+    },
+    {
+      "code": "SP_P6_specimen_retrieval_morcellation",
+      "phase_id": 5,
+      "en_name": "specimen-bagging-and-extraction",
+      "name_zh": "脾脏装袋与取出（含袋内粉碎）",
+      "definition": "将离体脾脏装入加厚取物袋，经扩大戳孔袋内粉碎或完整取出。"
+    },
+    {
+      "code": "SP_P8_intraop_hemostasis_cleaning",
+      "phase_id": 6,
+      "en_name": "intraoperative-hemostasis-and-cleaning",
+      "name_zh": "术中独立止血、冲洗吸引与排烟",
+      "definition": "手术中途独立成段的活动性出血止血（电凝/钳夹/缝扎/纱布压迫）、吸引积血积液或大量排烟；与终末复查关腹解耦，可在任意阶段之间插入并可重复出现。"
+    },
+    {
+      "code": "SP_P7_hemostasis_pancreas_check_closure",
+      "phase_id": 7,
+      "en_name": "hemostasis-pancreas-check-and-closure",
+      "name_zh": "脾窝止血、胰尾复查、置引流与关腹",
+      "definition": "冲洗吸引脾窝、复查脾蒂断端及胰尾无出血无胰漏、放置脾窝引流管并撤镜。"
+    }
   ],
   "workflow_dag": {
     "switch_penalty": 24.0,
     "skip_step_penalty": 12.0,
     "start_skip_penalty": 15.0,
     "max_free_start_index": 1,
-    "free_forward_jumps": [["SP_P3_short_gastric_vessels_division", "SP_P5_splenophrenic_posterior_release"]],
-    "allowed_backward_edges": [["SP_P7_hemostasis_pancreas_check_closure", "SP_P4_splenic_hilum_transection", 25.0]]
+    "free_forward_jumps": [
+      [
+        "SP_P3_short_gastric_vessels_division",
+        "SP_P5_splenophrenic_posterior_release"
+      ],
+      [
+        "SP_P6_specimen_retrieval_morcellation",
+        "SP_P7_hemostasis_pancreas_check_closure"
+      ],
+      [
+        "SP_P2_splenocolic_lower_pole_mobilization",
+        "SP_P8_intraop_hemostasis_cleaning"
+      ],
+      [
+        "SP_P3_short_gastric_vessels_division",
+        "SP_P8_intraop_hemostasis_cleaning"
+      ],
+      [
+        "SP_P4_splenic_hilum_transection",
+        "SP_P8_intraop_hemostasis_cleaning"
+      ],
+      [
+        "SP_P5_splenophrenic_posterior_release",
+        "SP_P8_intraop_hemostasis_cleaning"
+      ],
+      [
+        "SP_P6_specimen_retrieval_morcellation",
+        "SP_P8_intraop_hemostasis_cleaning"
+      ]
+    ],
+    "allowed_backward_edges": [
+      [
+        "SP_P7_hemostasis_pancreas_check_closure",
+        "SP_P4_splenic_hilum_transection",
+        25.0
+      ],
+      [
+        "SP_P8_intraop_hemostasis_cleaning",
+        "SP_P2_splenocolic_lower_pole_mobilization",
+        24.0
+      ],
+      [
+        "SP_P8_intraop_hemostasis_cleaning",
+        "SP_P3_short_gastric_vessels_division",
+        24.0
+      ],
+      [
+        "SP_P8_intraop_hemostasis_cleaning",
+        "SP_P4_splenic_hilum_transection",
+        24.0
+      ],
+      [
+        "SP_P8_intraop_hemostasis_cleaning",
+        "SP_P5_splenophrenic_posterior_release",
+        24.0
+      ],
+      [
+        "SP_P8_intraop_hemostasis_cleaning",
+        "SP_P6_specimen_retrieval_morcellation",
+        24.0
+      ]
+    ]
   },
   "instruments": [
-    {"name": "grasper", "appearance": "无损伤抓钳"},
-    {"name": "ultrasonic_shears", "appearance": "超声刀"},
-    {"name": "ligasure", "appearance": "LigaSure 血管闭合器"},
-    {"name": "bipolar", "appearance": "双极电凝钳"},
-    {"name": "clipper", "appearance": "施夹器"},
-    {"name": "linear_stapler", "appearance": "血管型直线切割吻合器"},
-    {"name": "irrigator", "appearance": "冲洗吸引器"}
+    {
+      "name": "grasper",
+      "appearance": "无损伤抓钳"
+    },
+    {
+      "name": "ultrasonic_shears",
+      "appearance": "超声刀"
+    },
+    {
+      "name": "ligasure",
+      "appearance": "LigaSure 血管闭合器"
+    },
+    {
+      "name": "bipolar",
+      "appearance": "双极电凝钳"
+    },
+    {
+      "name": "clipper",
+      "appearance": "施夹器"
+    },
+    {
+      "name": "linear_stapler",
+      "appearance": "血管型直线切割吻合器"
+    },
+    {
+      "name": "irrigator",
+      "appearance": "冲洗吸引器"
+    }
   ],
-  "verbs": ["grasp", "retract", "dissect", "coagulate", "seal_divide", "clip", "cut", "staple", "aspirate", "irrigate", "pack"],
+  "verbs": [
+    "grasp",
+    "retract",
+    "dissect",
+    "coagulate",
+    "seal_divide",
+    "clip",
+    "cut",
+    "staple",
+    "aspirate",
+    "irrigate",
+    "pack"
+  ],
   "targets": [
-    "spleen", "splenic_hilum", "splenic_artery", "splenic_vein", "pancreas_tail",
-    "short_gastric_vessels", "stomach", "colon", "gauze", "clip", "drain_tube", "retrieval_bag", "blood_fluid", "specimen"
+    "spleen",
+    "splenic_hilum",
+    "splenic_artery",
+    "splenic_vein",
+    "pancreas_tail",
+    "short_gastric_vessels",
+    "stomach",
+    "colon",
+    "gauze",
+    "clip",
+    "drain_tube",
+    "retrieval_bag",
+    "blood_fluid",
+    "specimen"
   ],
-  "critical_verbs": ["clip", "cut", "staple", "pack"],
-  "brief_verbs": ["coagulate", "seal_divide", "aspirate", "irrigate"],
+  "critical_verbs": [
+    "clip",
+    "cut",
+    "staple",
+    "pack"
+  ],
+  "brief_verbs": [
+    "coagulate",
+    "seal_divide",
+    "aspirate",
+    "irrigate"
+  ],
   "operational_verb_rules": [
     "脾门血管型吻合器击发（SP_P4）须确认避开胰尾并完整闭合击发。"
   ],
@@ -58,24 +231,87 @@
     "[脾切除要点] 重点监控脾门大血管出血、胃壁热损伤及胰尾保护。"
   ],
   "phase_action_constraints": {
-    "pack_allowed_phases": ["SP_P6_specimen_retrieval_morcellation"]
+    "pack_allowed_phases": [
+      "SP_P6_specimen_retrieval_morcellation"
+    ]
   },
   "studio_meta": {
     "specialty_zh": "肝胆胰外科",
     "short_name_zh": "腹腔镜脾切除术 (Splenectomy)",
-    "default_target_groups": ["肝胆胰", "通用解剖", "通用耗材/介质"],
-    "anatomy_pool_zh": ["脾脏", "副脾", "脾门/脾蒂", "脾动脉", "脾静脉", "胃短血管", "胃脾韧带", "脾结肠韧带", "脾肾韧带", "脾膈韧带", "胰尾", "脾窝"],
-    "instrument_pool_zh": ["穿刺套管(Trocar)", "无损伤抓钳", "超声刀", "LigaSure", "双极电凝钳", "施夹器(Hem-o-lok)", "血管切割吻合器", "冲洗吸引管", "加厚取物袋", "引流管"],
-    "finding_pool_zh": ["脾大", "发现并切除副脾", "胰尾保护良好", "脾蒂吻合器击发确切", "脾门活动性出血", "脾窝冲洗干净", "放置脾窝引流管"],
+    "default_target_groups": [
+      "肝胆胰",
+      "通用解剖",
+      "通用耗材/介质"
+    ],
+    "anatomy_pool_zh": [
+      "脾脏",
+      "副脾",
+      "脾门/脾蒂",
+      "脾动脉",
+      "脾静脉",
+      "胃短血管",
+      "胃脾韧带",
+      "脾结肠韧带",
+      "脾肾韧带",
+      "脾膈韧带",
+      "胰尾",
+      "脾窝"
+    ],
+    "instrument_pool_zh": [
+      "穿刺套管(Trocar)",
+      "无损伤抓钳",
+      "超声刀",
+      "LigaSure",
+      "双极电凝钳",
+      "施夹器(Hem-o-lok)",
+      "血管切割吻合器",
+      "冲洗吸引管",
+      "加厚取物袋",
+      "引流管"
+    ],
+    "finding_pool_zh": [
+      "脾大",
+      "发现并切除副脾",
+      "胰尾保护良好",
+      "脾蒂吻合器击发确切",
+      "脾门活动性出血",
+      "脾窝冲洗干净",
+      "放置脾窝引流管"
+    ],
     "extra_l2_events": [],
     "phase_ui": {
-      "SP_P1_access_exploration": {"short_zh": "SP01 探查副脾", "color": "#38bdf8"},
-      "SP_P2_splenocolic_lower_pole_mobilization": {"short_zh": "SP02 游离下极", "color": "#818cf8"},
-      "SP_P3_short_gastric_vessels_division": {"short_zh": "SP03 断胃短血管", "color": "#f59e0b"},
-      "SP_P4_splenic_hilum_transection": {"short_zh": "SP04 断脾蒂", "color": "#f43f5e"},
-      "SP_P5_splenophrenic_posterior_release": {"short_zh": "SP05 游离后韧带", "color": "#ec4899"},
-      "SP_P6_specimen_retrieval_morcellation": {"short_zh": "SP06 装袋取出", "color": "#a855f7"},
-      "SP_P7_hemostasis_pancreas_check_closure": {"short_zh": "SP07 止血引流关腹", "color": "#14b8a6"}
+      "SP_P1_access_exploration": {
+        "short_zh": "SP01 探查副脾",
+        "color": "#38bdf8"
+      },
+      "SP_P2_splenocolic_lower_pole_mobilization": {
+        "short_zh": "SP02 游离下极",
+        "color": "#818cf8"
+      },
+      "SP_P3_short_gastric_vessels_division": {
+        "short_zh": "SP03 断胃短血管",
+        "color": "#f59e0b"
+      },
+      "SP_P4_splenic_hilum_transection": {
+        "short_zh": "SP04 断脾蒂",
+        "color": "#f43f5e"
+      },
+      "SP_P5_splenophrenic_posterior_release": {
+        "short_zh": "SP05 游离后韧带",
+        "color": "#ec4899"
+      },
+      "SP_P6_specimen_retrieval_morcellation": {
+        "short_zh": "SP06 装袋取出",
+        "color": "#a855f7"
+      },
+      "SP_P7_hemostasis_pancreas_check_closure": {
+        "short_zh": "SP8 复查引流关腹",
+        "color": "#14b8a6"
+      },
+      "SP_P8_intraop_hemostasis_cleaning": {
+        "short_zh": "SP7 术中止血冲洗",
+        "color": "#ef4444"
+      }
     }
   }
 }

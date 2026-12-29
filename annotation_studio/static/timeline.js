@@ -279,12 +279,15 @@ export class SurgicalTimeline {
       block.style.left = `${left}px`;
       block.style.width = `${width}px`;
       if (def) {
-        block.style.background = `linear-gradient(180deg, ${def.color}dd, ${def.color}99)`;
+        block.style.background = `${def.color}28`;
+        block.style.borderLeft = `3px solid ${def.color}`;
+        block.style.color = "var(--text)";
       }
 
       const title = document.createElement("div");
       title.className = "phase-block-title";
-      title.textContent = ph.phase_name_zh || (def ? def.short_zh || def.name_zh : "未分类阶段 (点右侧指定)");
+      const tierPrefix = ph.precision_tier === "high_precision_key_window" ? "★精标 · " : "";
+      title.textContent = tierPrefix + (ph.phase_name_zh || (def ? def.short_zh || def.name_zh : "未分类阶段（在右侧点选阶段类别）"));
       block.appendChild(title);
 
       if (width > 56) {

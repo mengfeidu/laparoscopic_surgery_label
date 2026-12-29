@@ -333,9 +333,17 @@ function splitPhaseAtPlayhead() {
     standard_phase_code: "",
     phase_name_zh: "",
     step_intent: "",
+    precision_tier: "routine_segment",
+    review_status: "expert_verified",
     anatomy: [],
     instruments: [],
     findings: [],
+    role_relations: [],
+    exposed_landmarks: [],
+    risk_structures: [],
+    safety_check_status: "not_applicable",
+    clip_retention_note: "",
+    clinical_pearl_zh: "",
     note_zh: "",
     hallucination_traps: [],
     is_non_surgical: false,
@@ -510,24 +518,75 @@ function renderL1Panel() {
       if (!ph.phase_name_zh || Object.values(state.phaseDefMap).some((d) => d.name_zh === ph.phase_name_zh)) {
         ph.phase_name_zh = pdef.name_zh;
       }
+      if ((pack.high_risk_phase_codes || []).includes(pdef.code) && ph.precision_tier !== "high_precision_key_window") {
+        ph.precision_tier = "high_precision_key_window";
+        showToast("已识别高危阶段，自动切换为「高危精细段」提示");
+      } else if (pdef.code === "P99_other_surgical") {
+        const adv = document.getElementById("l1AdvancedBox");
+        if (adv) adv.open = true;
+        showToast("已选「P99 其他/特殊操作」，请在下方「阶段细化名」写清具体操作（如胆囊穿刺减压、术中造影等）", 4500);
+      }
       renderAll();
       scheduleSave();
     });
     codeGrid.appendChild(btn);
   }
 
+  // Precision tier pills (routine vs high_precision_key_window)
+  const tier = ph.precision_tier || "routine_segment";
+  document.querySelectorAll(".tier-pill").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tier === tier);
+  });
+  const hrBanner = document.getElementById("highRiskGuidanceBanner");
+  if (hrBanner) hrBanner.classList.toggle("hidden", tier !== "high_precision_key_window");
+
   const curDef = state.phaseDefMap[ph.standard_phase_code];
-  document.getElementById("l1PhaseDefHint").textContent = curDef ? curDef.definition_zh : "点选后自动置顶高频解剖与器械";
+  document.getElementById("l1PhaseDefHint").textContent = curDef
+    ? `阶段说明：${curDef.definition_zh}`
+    : "这里填什么：点选本段核心阶段（支持跳步与重复出现）。遇穿刺减压、术中造影/超声、意外修补等选「P99 其他/特殊操作」；镜头拔出或全模糊选「P0 体外/隐私」。";
 
   // Inputs
   const nameIn = document.getElementById("l1PhaseName");
-  if (document.activeElement !== nameIn) nameIn.value = ph.phase_name_zh || "";
+  if (nameIn && document.activeElement !== nameIn) nameIn.value = ph.phase_name_zh || "";
   const intentIn = document.getElementById("l1StepIntent");
-  if (document.activeElement !== intentIn) intentIn.value = ph.step_intent || "";
+  if (intentIn && document.activeElement !== intentIn) intentIn.value = ph.step_intent || "";
   const noteIn = document.getElementById("l1NoteZh");
-  if (document.activeElement !== noteIn) noteIn.value = ph.note_zh || "";
+  if (noteIn && document.activeElement !== noteIn) noteIn.value = ph.note_zh || "";
+  const pearlIn = document.getElementById("l1ClinicalPearl");
+  if (pearlIn && document.activeElement !== pearlIn) pearlIn.value = ph.clinical_pearl_zh || "";
+  const clipIn = document.getElementById("l1ClipRetention");
+  if (clipIn && document.activeElement !== clipIn) clipIn.value = ph.clip_retention_note || "";
   const idleChk = document.getElementById("l1HasIdleWait");
   if (idleChk) idleChk.checked = !!ph.has_idle_wait;
+  const revSel = document.getElementById("l1ReviewStatus");
+  if (revSel) revSel.value = ph.review_status || "expert_verified";
+
+  // High-Value Clinical Experience: Safety Check Label & Select (procedure-adaptive!)
+  const safetyLabel = document.getElementById("l1SafetyCheckLabel");
+  if (safetyLabel) safetyLabel.textContent = `③ ${pack.safety_check_label_zh || "关键安全视野是否达成"}`;
+  const safetySel = document.getElementById("l1SafetyCheck");
+  if (safetySel) {
+    if (!safetySel.options.length && state.packsData?.safety_check_options) {
+      fillSelect("l1SafetyCheck", state.packsData.safety_check_options, "code", "label_zh");
+    }
+    safetySel.value = ph.safety_check_status || "not_applicable";
+  }
+
+  // Clinical Experience Chips: Exposed Landmarks & Risk Structures
+  ph.exposed_landmarks = ph.exposed_landmarks || [];
+  ph.risk_structures = ph.risk_structures || [];
+  renderSlotChips("landmarkChips", pack.landmark_pool || [], [], ph.exposed_landmarks, (val) => {
+    pushUndo();
+    toggleArrayItem(ph.exposed_landmarks, val);
+    renderL1Panel();
+    scheduleSave();
+  });
+  renderSlotChips("riskChips", pack.risk_structure_pool || [], [], ph.risk_structures, (val) => {
+    pushUndo();
+    toggleArrayItem(ph.risk_structures, val);
+    renderL1Panel();
+    scheduleSave();
+  }, "risk-chip");
 
   // Populate L1 Role-Bound Relation builder dropdowns (selected chips first, then pack pool)
   renderRelationBuilder(ph, pack);
@@ -645,7 +704,7 @@ function applyUiMode(mode) {
   }
 }
 
-function renderSlotChips(containerId, pool, recommended, selected, onClick) {
+function renderSlotChips(containerId, pool, recommended, selected, onClick, extraClass = "") {
   const el = document.getElementById(containerId);
   if (!el) return;
   el.innerHTML = "";
@@ -653,7 +712,7 @@ function renderSlotChips(containerId, pool, recommended, selected, onClick) {
   const selSet = new Set(selected);
   const ordered = [...new Set([...selected, ...recommended, ...pool])];
 
-  // In Simple Mode, keep Anatomy & Instrument chip grids compact (max 6 + selected) with "+ 展开更多"
+  // In Simple Mode, keep Anatomy & Instrument chip grids compact (max 6 + selected) with "+ 更多"
   const compactable = containerId === "anatomyChips" || containerId === "instrumentChips";
   const isExpanded = state.uiMode === "full" || !!state.expandedChipGroups[containerId];
   const baseLimit = Math.max(6, selected.length);
@@ -662,7 +721,7 @@ function renderSlotChips(containerId, pool, recommended, selected, onClick) {
   for (const item of visible) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "chip";
+    btn.className = "chip" + (extraClass ? " " + extraClass : "");
     if (recSet.has(item)) btn.classList.add("recommended");
     if (selSet.has(item)) btn.classList.add("active");
     btn.textContent = item;
@@ -812,6 +871,7 @@ function initL3Controls() {
   fillSelect("l3Verb", ont.verbs, "code", "label_zh");
   fillSelect("l3Mediator", ont.mediators, "code", "label_zh");
   fillSelect("l3Certainty", ont.certainties, "code", "label_zh");
+  if (ont.retraction_qualities) fillSelect("l3RetractionQuality", ont.retraction_qualities, "code", "label_zh");
   populateL3TargetSelects();
 
   const updateVerbRule = () => {
@@ -917,6 +977,8 @@ function loadL3IntoForm(actId) {
     document.getElementById("l3Mediator").value = act.mediator || "none";
     document.getElementById("l3MediatedTarget").value = act.mediated_target_code || "none";
     document.getElementById("l3Certainty").value = act.target_certainty || "visible_clear";
+    const rq = document.getElementById("l3RetractionQuality");
+    if (rq) rq.value = act.retraction_quality || "not_applicable";
     const det = document.getElementById("l3TargetDetail");
     if (det) det.value = act.target_detail_zh || "";
   }
@@ -1063,6 +1125,25 @@ function bindUiEvents() {
     showToast(`已切换术式：${getCurrentPack().short_zh}`);
   });
 
+  // Soft Low-Contrast Theme Toggle (Default: Mist-Gray Light, Optional: Soft Slate Dark - never pure black)
+  const applyTheme = (mode) => {
+    const isDark = mode === "soft-dark";
+    document.body.classList.toggle("theme-soft-dark", isDark);
+    const btn = document.getElementById("btnThemeToggle");
+    if (btn) btn.textContent = isDark ? "☀ 柔和护眼浅灰" : "☾ 柔和护眼深灰";
+    localStorage.setItem("laparo_theme", isDark ? "soft-dark" : "soft-light");
+  };
+  applyTheme(localStorage.getItem("laparo_theme") || "soft-light");
+  document.getElementById("btnThemeToggle")?.addEventListener("click", () => {
+    const next = document.body.classList.contains("theme-soft-dark") ? "soft-light" : "soft-dark";
+    applyTheme(next);
+  });
+
+  // Real-case Examples Modal (病例255 + CholecT50)
+  document.getElementById("btnExamplesModal")?.addEventListener("click", () => {
+    document.getElementById("modalExamples")?.classList.remove("hidden");
+  });
+
   // Simple / Full Mode Switcher
   document.getElementById("btnModeSimple")?.addEventListener("click", () => {
     applyUiMode("simple");
@@ -1135,6 +1216,70 @@ function bindUiEvents() {
     renderAll();
     scheduleSave();
     showToast("已复用上一段的解剖与器械标签");
+  });
+
+  // L1 Precision Tier pills (routine_segment vs high_precision_key_window)
+  document.querySelectorAll(".tier-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const ph = getSelectedPhase();
+      if (!ph) return;
+      pushUndo();
+      ph.precision_tier = btn.dataset.tier;
+      renderL1Panel();
+      timeline.render(state);
+      scheduleSave();
+      showToast(
+        ph.precision_tier === "high_precision_key_window"
+          ? "已设为高危精细段：建议填近远端留置夹、在 L2 打精确秒数"
+          : "已设为常规操作段：仅需填核心阶段意图与安全标志"
+      );
+    });
+  });
+
+  // L1 High-Value Clinical Experience & Review inputs
+  document.getElementById("l1SafetyCheck")?.addEventListener("change", (e) => {
+    const ph = getSelectedPhase();
+    if (!ph) return;
+    pushUndo();
+    ph.safety_check_status = e.target.value;
+    scheduleSave();
+  });
+  document.getElementById("l1ClinicalPearl")?.addEventListener("input", (e) => {
+    const ph = getSelectedPhase();
+    if (!ph) return;
+    ph.clinical_pearl_zh = e.target.value;
+    scheduleSave();
+  });
+  document.getElementById("l1ClipRetention")?.addEventListener("input", (e) => {
+    const ph = getSelectedPhase();
+    if (!ph) return;
+    ph.clip_retention_note = e.target.value;
+    scheduleSave();
+  });
+  document.getElementById("l1ReviewStatus")?.addEventListener("change", (e) => {
+    const ph = getSelectedPhase();
+    if (!ph) return;
+    pushUndo();
+    ph.review_status = e.target.value;
+    scheduleSave();
+  });
+  bindCustomChipAdd("customLandmarkInput", "btnAddLandmark", (val) => {
+    const ph = getSelectedPhase();
+    if (!ph) return;
+    pushUndo();
+    ph.exposed_landmarks = ph.exposed_landmarks || [];
+    if (!ph.exposed_landmarks.includes(val)) ph.exposed_landmarks.push(val);
+    renderL1Panel();
+    scheduleSave();
+  });
+  bindCustomChipAdd("customRiskInput", "btnAddRisk", (val) => {
+    const ph = getSelectedPhase();
+    if (!ph) return;
+    pushUndo();
+    ph.risk_structures = ph.risk_structures || [];
+    if (!ph.risk_structures.includes(val)) ph.risk_structures.push(val);
+    renderL1Panel();
+    scheduleSave();
   });
 
   // L1 text bindings
@@ -1348,6 +1493,7 @@ function bindUiEvents() {
       mediated_target_code: track === "uncertain" ? "none" : document.getElementById("l3MediatedTarget").value,
       target_detail_zh: track === "uncertain" ? "" : (document.getElementById("l3TargetDetail")?.value.trim() || ""),
       target_certainty: track === "uncertain" ? "uncertain" : document.getElementById("l3Certainty").value,
+      retraction_quality: document.getElementById("l3RetractionQuality")?.value || "not_applicable",
       result_zh: document.getElementById("l3ResultZh").value.trim(),
     };
     const arr = state.annotation.l3_actions;
@@ -1399,6 +1545,11 @@ function bindUiEvents() {
   document.getElementById("btnL0Modal").addEventListener("click", () => {
     const l0 = state.annotation.l0_metadata || {};
     document.getElementById("l0Annotator").value = l0.annotator_name || "";
+    document.getElementById("l0CenterId").value = l0.center_id || "";
+    document.getElementById("l0DeviceType").value = l0.device_type || "standard_handheld_laparoscope";
+    document.getElementById("l0TrajectorySource").value = l0.trajectory_source || "cv_2d_model_pending";
+    document.getElementById("l0PipelineProcedure").value = l0.pipeline_predicted_procedure || "";
+    document.getElementById("l0AnnotationSource").value = l0.annotation_source || "human_expert";
     document.getElementById("l0Trocar").value = l0.trocar_layout || "";
     document.getElementById("l0ProcedureName").value = l0.procedure_name_zh || getCurrentPack().name_zh;
     document.getElementById("l0Variants").value = l0.anatomical_variants || "";
@@ -1427,6 +1578,12 @@ function bindUiEvents() {
     state.annotation.l0_metadata = {
       ...(state.annotation.l0_metadata || {}),
       annotator_name: document.getElementById("l0Annotator").value.trim(),
+      center_id: document.getElementById("l0CenterId").value.trim(),
+      device_type: document.getElementById("l0DeviceType").value,
+      trajectory_source: document.getElementById("l0TrajectorySource").value,
+      pipeline_predicted_procedure: document.getElementById("l0PipelineProcedure").value.trim(),
+      procedure_verified_by_expert: true,
+      annotation_source: document.getElementById("l0AnnotationSource").value,
       trocar_layout: document.getElementById("l0Trocar").value.trim(),
       procedure_name_zh: document.getElementById("l0ProcedureName").value.trim(),
       procedure_modules: document.getElementById("l0ModulesGrid")._selected || [],
@@ -1435,7 +1592,7 @@ function bindUiEvents() {
     };
     document.getElementById("modalL0").classList.add("hidden");
     scheduleSave();
-    showToast("已保存 L0 病例元信息");
+    showToast("已保存 L0 病例与采集元信息");
   });
 
   // Non-Surgical Candidates Modal

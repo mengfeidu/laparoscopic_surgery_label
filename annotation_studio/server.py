@@ -530,6 +530,11 @@ def build_default_annotation(case_meta: dict[str, Any]) -> dict[str, Any]:
         "updated_at": datetime.now().isoformat(timespec="seconds"),
         "l0_metadata": {
             "annotator_name": "",
+            "center_id": "",
+            "device_type": "handheld_laparoscope",
+            "trajectory_source": "none",
+            "pipeline_predicted_procedure": "",
+            "procedure_verified_by_expert": False,
             "procedure_name_zh": "腹腔镜胆囊切除 + 胆总管探查取石 / T管引流术",
             "procedure_modules": ["腹腔镜胆囊切除 (LC)", "胆总管探查 (LCBDE)", "T管引流与胆总管缝合"],
             "trocar_layout": "四孔法",
@@ -544,10 +549,17 @@ def build_default_annotation(case_meta: dict[str, Any]) -> dict[str, Any]:
                 "end_sec": round(total_dur, 3),
                 "standard_phase_code": "",
                 "phase_name_zh": "",
+                "precision_tier": "routine_segment",
+                "review_status": "expert_verified",
                 "step_intent": "",
                 "anatomy": [],
                 "instruments": [],
                 "findings": [],
+                "exposed_landmarks": [],
+                "risk_structures": [],
+                "safety_check_status": "not_applicable",
+                "clinical_pearl_zh": "",
+                "clip_retention_note": "",
                 "role_relations": [],
                 "note_zh": "",
                 "hallucination_traps": [],
@@ -677,6 +689,16 @@ def export_benchmark_bundle(case_meta: dict[str, Any], ann: dict[str, Any]) -> d
                 note_parts.append("现象：" + "、".join(ph["findings"]))
             if ph.get("has_idle_wait"):
                 note_parts.append("含腹腔内术野静止/配合等待期")
+            if ph.get("exposed_landmarks"):
+                note_parts.append("显露解剖标志：" + "、".join(ph["exposed_landmarks"]))
+            if ph.get("risk_structures"):
+                note_parts.append("潜在风险结构：" + "、".join(ph["risk_structures"]))
+            if ph.get("safety_check_status") and ph.get("safety_check_status") != "not_applicable":
+                note_parts.append(f"安全视野确认：{ph['safety_check_status']}")
+            if (ph.get("clip_retention_note") or "").strip():
+                note_parts.append(f"近/远端留置器械：{ph['clip_retention_note'].strip()}")
+            if (ph.get("clinical_pearl_zh") or "").strip():
+                note_parts.append(f"临床经验：{ph['clinical_pearl_zh'].strip()}")
             if (ph.get("note_zh") or "").strip():
                 note_parts.append(f"备注：{ph['note_zh'].strip()}")
             composed_note = "；".join(note_parts)
@@ -688,8 +710,17 @@ def export_benchmark_bundle(case_meta: dict[str, Any], ann: dict[str, Any]) -> d
                 "video_id": v_id,
                 "standard_phase_code": code,
                 "phase_name_zh": name_zh,
+                "precision_tier": ph.get("precision_tier") or "routine_segment",
+                "review_status": ph.get("review_status") or "expert_verified",
                 "note_zh": composed_note,
                 "has_idle_wait": bool(ph.get("has_idle_wait")),
+                "clinical_experience": {
+                    "exposed_landmarks": ph.get("exposed_landmarks") or [],
+                    "risk_structures": ph.get("risk_structures") or [],
+                    "safety_check_status": ph.get("safety_check_status") or "not_applicable",
+                    "clip_retention_note": ph.get("clip_retention_note") or "",
+                    "clinical_pearl_zh": ph.get("clinical_pearl_zh") or "",
+                },
                 "structured_slots": {
                     "step_intent": ph.get("step_intent", ""),
                     "anatomy": ph.get("anatomy", []),
@@ -899,6 +930,13 @@ def export_benchmark_bundle(case_meta: dict[str, Any], ann: dict[str, Any]) -> d
         "procedure_name_zh": l0.get("procedure_name_zh") or pack["name_zh"],
         "exported_at": datetime.now().isoformat(timespec="seconds"),
         "pts_alignment": "exact_vfr_packet_pts",
+        "embodied_hooks": {
+            "device_type": l0.get("device_type") or "handheld_laparoscope",
+            "trajectory_source": l0.get("trajectory_source") or "none",
+            "subtask_layer": "phases",
+            "atomic_action_layer": "actions_l3.json",
+            "trajectory_tracks_file": None,
+        },
         "l0_metadata": l0,
         "videos": [
             {

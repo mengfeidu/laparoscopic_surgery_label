@@ -4,7 +4,11 @@
   "procedure_code": "laparoscopic_hepatectomy",
   "procedure_name_en": "Laparoscopic Hepatectomy (Liver Resection)",
   "procedure_name_zh": "腹腔镜肝切除术（肝段 / 肝叶切除）",
-  "kb_references": ["NM408", "NM409", "NM410"],
+  "kb_references": [
+    "NM408",
+    "NM409",
+    "NM410"
+  ],
   "triplet_spec_path": null,
   "supports_mediated_target": true,
   "video_profile": {
@@ -17,16 +21,71 @@
       "LV_P4_parenchymal_transection",
       "LV_P5_outflow_hepatic_vein_division"
     ],
-    "fine_detail_instruments": ["ultrasonic_shears", "bipolar", "clipper", "linear_stapler", "needle_holder"]
+    "fine_detail_instruments": [
+      "ultrasonic_shears",
+      "bipolar",
+      "clipper",
+      "linear_stapler",
+      "needle_holder"
+    ]
   },
   "phases": [
-    {"code": "LV_P1_access_exploration_ious", "phase_id": 0, "en_name": "access-exploration-and-ious", "name_zh": "建孔探查与术中超声/预切线标记", "definition": "建立通道、全腹腔及肝脏探查、术中超声定位病灶边界及血管关系、电灼标记预切线。"},
-    {"code": "LV_P2_liver_mobilization", "phase_id": 1, "en_name": "liver-mobilization", "name_zh": "肝周韧带游离与肝脏显露", "definition": "离断肝圆韧带、镰状韧带、冠状韧带及三角韧带，充分游离并显露目标肝叶/肝段。"},
-    {"code": "LV_P3_hilar_inflow_control", "phase_id": 2, "en_name": "hilar-inflow-control", "name_zh": "第一肝门阻断（Pringle）或 Glisson 蒂控制", "definition": "预置第一肝门阻断带（Pringle 法）或解剖分离并结扎/夹闭目标肝蒂（肝动脉、门静脉、肝管分支）。"},
-    {"code": "LV_P4_parenchymal_transection", "phase_id": 3, "en_name": "parenchymal-transection", "name_zh": "肝实质离断与肝内管道处理", "definition": "采用超声刀、CUSA、双极电凝等沿预切线逐层离断肝实质，精细处理肝内血管与胆管分支（施夹/缝扎/离断）。"},
-    {"code": "LV_P5_outflow_hepatic_vein_division", "phase_id": 4, "en_name": "hepatic-vein-outflow-division", "name_zh": "肝静脉主干 / 肝蒂终末离断", "definition": "裸化并采用血管切割吻合器或 Hem-o-lok/缝扎离断肝静脉主干或剩余肝蒂，完成标本完全游离。"},
-    {"code": "LV_P6_hemostasis_bile_leak_check", "phase_id": 5, "en_name": "cut-surface-hemostasis-and-bile-check", "name_zh": "肝断面止血、检漏与止血材料覆盖", "definition": "松开肝门阻断复查肝断面，电凝/缝扎出血点及细小胆漏，白纱布拭检，必要时覆盖止血纱布/纤维蛋白胶。"},
-    {"code": "LV_P7_specimen_drain_closure", "phase_id": 6, "en_name": "specimen-extraction-drain-and-closure", "name_zh": "标本装袋取出、置引流管与关腹", "definition": "将离体肝标本装入取物袋经切口取出，肝断面旁放置腹腔引流管，复查后撤镜关腹。"}
+    {
+      "code": "LV_P1_access_exploration_ious",
+      "phase_id": 0,
+      "en_name": "access-exploration-and-ious",
+      "name_zh": "建孔探查与术中超声/预切线标记",
+      "definition": "建立通道、全腹腔及肝脏探查、术中超声定位病灶边界及血管关系、电灼标记预切线。"
+    },
+    {
+      "code": "LV_P2_liver_mobilization",
+      "phase_id": 1,
+      "en_name": "liver-mobilization",
+      "name_zh": "肝周韧带游离与肝脏显露",
+      "definition": "离断肝圆韧带、镰状韧带、冠状韧带及三角韧带，充分游离并显露目标肝叶/肝段。"
+    },
+    {
+      "code": "LV_P3_hilar_inflow_control",
+      "phase_id": 2,
+      "en_name": "hilar-inflow-control",
+      "name_zh": "第一肝门阻断（Pringle）或 Glisson 蒂控制",
+      "definition": "预置第一肝门阻断带（Pringle 法）或解剖分离并结扎/夹闭目标肝蒂（肝动脉、门静脉、肝管分支）。"
+    },
+    {
+      "code": "LV_P4_parenchymal_transection",
+      "phase_id": 3,
+      "en_name": "parenchymal-transection",
+      "name_zh": "肝实质离断与肝内管道处理",
+      "definition": "采用超声刀、CUSA、双极电凝等沿预切线逐层离断肝实质，精细处理肝内血管与胆管分支（施夹/缝扎/离断）。"
+    },
+    {
+      "code": "LV_P5_outflow_hepatic_vein_division",
+      "phase_id": 4,
+      "en_name": "hepatic-vein-outflow-division",
+      "name_zh": "肝静脉主干 / 肝蒂终末离断",
+      "definition": "裸化并采用血管切割吻合器或 Hem-o-lok/缝扎离断肝静脉主干或剩余肝蒂，完成标本完全游离。"
+    },
+    {
+      "code": "LV_P6_hemostasis_bile_leak_check",
+      "phase_id": 5,
+      "en_name": "cut-surface-hemostasis-and-bile-check",
+      "name_zh": "肝断面止血、检漏与止血材料覆盖",
+      "definition": "松开肝门阻断复查肝断面，电凝/缝扎出血点及细小胆漏，白纱布拭检，必要时覆盖止血纱布/纤维蛋白胶。"
+    },
+    {
+      "code": "LV_P8_intraop_hemostasis_cleaning",
+      "phase_id": 6,
+      "en_name": "intraoperative-hemostasis-and-cleaning",
+      "name_zh": "术中独立止血、冲洗吸引与排烟",
+      "definition": "手术中途独立成段的活动性出血止血（电凝/钳夹/缝扎/纱布压迫）、吸引积血积液或大量排烟；与终末复查关腹解耦，可在任意阶段之间插入并可重复出现。"
+    },
+    {
+      "code": "LV_P7_specimen_drain_closure",
+      "phase_id": 7,
+      "en_name": "specimen-extraction-drain-and-closure",
+      "name_zh": "标本装袋取出、置引流管与关腹",
+      "definition": "将离体肝标本装入取物袋经切口取出，肝断面旁放置腹腔引流管，复查后撤镜关腹。"
+    }
   ],
   "workflow_dag": {
     "switch_penalty": 28.0,
@@ -34,33 +93,162 @@
     "start_skip_penalty": 15.0,
     "max_free_start_index": 1,
     "free_forward_jumps": [
-      ["LV_P2_liver_mobilization", "LV_P4_parenchymal_transection"],
-      ["LV_P4_parenchymal_transection", "LV_P6_hemostasis_bile_leak_check"]
+      [
+        "LV_P2_liver_mobilization",
+        "LV_P4_parenchymal_transection"
+      ],
+      [
+        "LV_P4_parenchymal_transection",
+        "LV_P6_hemostasis_bile_leak_check"
+      ],
+      [
+        "LV_P6_hemostasis_bile_leak_check",
+        "LV_P7_specimen_drain_closure"
+      ],
+      [
+        "LV_P2_liver_mobilization",
+        "LV_P8_intraop_hemostasis_cleaning"
+      ],
+      [
+        "LV_P3_hilar_inflow_control",
+        "LV_P8_intraop_hemostasis_cleaning"
+      ],
+      [
+        "LV_P4_parenchymal_transection",
+        "LV_P8_intraop_hemostasis_cleaning"
+      ],
+      [
+        "LV_P5_outflow_hepatic_vein_division",
+        "LV_P8_intraop_hemostasis_cleaning"
+      ],
+      [
+        "LV_P6_hemostasis_bile_leak_check",
+        "LV_P8_intraop_hemostasis_cleaning"
+      ]
     ],
     "allowed_backward_edges": [
-      ["LV_P6_hemostasis_bile_leak_check", "LV_P4_parenchymal_transection", 25.0],
-      ["LV_P4_parenchymal_transection", "LV_P3_hilar_inflow_control", 20.0]
+      [
+        "LV_P6_hemostasis_bile_leak_check",
+        "LV_P4_parenchymal_transection",
+        25.0
+      ],
+      [
+        "LV_P4_parenchymal_transection",
+        "LV_P3_hilar_inflow_control",
+        20.0
+      ],
+      [
+        "LV_P8_intraop_hemostasis_cleaning",
+        "LV_P2_liver_mobilization",
+        24.0
+      ],
+      [
+        "LV_P8_intraop_hemostasis_cleaning",
+        "LV_P3_hilar_inflow_control",
+        24.0
+      ],
+      [
+        "LV_P8_intraop_hemostasis_cleaning",
+        "LV_P4_parenchymal_transection",
+        24.0
+      ],
+      [
+        "LV_P8_intraop_hemostasis_cleaning",
+        "LV_P5_outflow_hepatic_vein_division",
+        24.0
+      ],
+      [
+        "LV_P8_intraop_hemostasis_cleaning",
+        "LV_P6_hemostasis_bile_leak_check",
+        24.0
+      ]
     ]
   },
   "instruments": [
-    {"name": "grasper", "appearance": "无损伤抓钳"},
-    {"name": "ultrasonic_shears", "appearance": "超声刀 / CUSA"},
-    {"name": "bipolar", "appearance": "双极电凝钳"},
-    {"name": "hook", "appearance": "单极电钩"},
-    {"name": "clipper", "appearance": "施夹器"},
-    {"name": "linear_stapler", "appearance": "血管型直线切割吻合器"},
-    {"name": "needle_holder", "appearance": "持针器"},
-    {"name": "scissors", "appearance": "腔镜剪刀"},
-    {"name": "irrigator", "appearance": "冲洗吸引器"}
+    {
+      "name": "grasper",
+      "appearance": "无损伤抓钳"
+    },
+    {
+      "name": "ultrasonic_shears",
+      "appearance": "超声刀 / CUSA"
+    },
+    {
+      "name": "bipolar",
+      "appearance": "双极电凝钳"
+    },
+    {
+      "name": "hook",
+      "appearance": "单极电钩"
+    },
+    {
+      "name": "clipper",
+      "appearance": "施夹器"
+    },
+    {
+      "name": "linear_stapler",
+      "appearance": "血管型直线切割吻合器"
+    },
+    {
+      "name": "needle_holder",
+      "appearance": "持针器"
+    },
+    {
+      "name": "scissors",
+      "appearance": "腔镜剪刀"
+    },
+    {
+      "name": "irrigator",
+      "appearance": "冲洗吸引器"
+    }
   ],
-  "verbs": ["grasp", "retract", "dissect", "coagulate", "seal_divide", "clip", "cut", "staple", "needle_drive", "pull_suture", "tie_knot", "aspirate", "irrigate", "pack"],
+  "verbs": [
+    "grasp",
+    "retract",
+    "dissect",
+    "coagulate",
+    "seal_divide",
+    "clip",
+    "cut",
+    "staple",
+    "needle_drive",
+    "pull_suture",
+    "tie_knot",
+    "aspirate",
+    "irrigate",
+    "pack"
+  ],
   "targets": [
-    "liver_parenchyma", "glisson_pedicle", "hepatic_vein", "portal_vein", "hepatic_artery",
-    "tumor_lesion", "liver_bed", "bile_duct", "suture_needle", "suture_thread",
-    "gauze", "clip", "drain_tube", "retrieval_bag", "blood_fluid", "specimen"
+    "liver_parenchyma",
+    "glisson_pedicle",
+    "hepatic_vein",
+    "portal_vein",
+    "hepatic_artery",
+    "tumor_lesion",
+    "liver_bed",
+    "bile_duct",
+    "suture_needle",
+    "suture_thread",
+    "gauze",
+    "clip",
+    "drain_tube",
+    "retrieval_bag",
+    "blood_fluid",
+    "specimen"
   ],
-  "critical_verbs": ["clip", "cut", "staple", "needle_drive", "pack"],
-  "brief_verbs": ["coagulate", "seal_divide", "aspirate", "irrigate"],
+  "critical_verbs": [
+    "clip",
+    "cut",
+    "staple",
+    "needle_drive",
+    "pack"
+  ],
+  "brief_verbs": [
+    "coagulate",
+    "seal_divide",
+    "aspirate",
+    "irrigate"
+  ],
   "operational_verb_rules": [
     "精确区分第一肝门阻断（Pringle）启停时刻、肝实质离断（LV_P4）与肝静脉主干离断（LV_P5）。"
   ],
@@ -68,27 +256,106 @@
     "[肝切除要点] 重点记录 Pringle 阻断时长与次数、肝静脉出血止血、以及肝断面胆漏检查结果。"
   ],
   "phase_action_constraints": {
-    "pack_allowed_phases": ["LV_P7_specimen_drain_closure"]
+    "pack_allowed_phases": [
+      "LV_P7_specimen_drain_closure"
+    ]
   },
   "studio_meta": {
     "specialty_zh": "肝胆胰外科",
     "short_name_zh": "腹腔镜肝切除术 (Hepatectomy)",
-    "default_target_groups": ["肝胆胰", "通用解剖", "通用耗材/介质"],
-    "anatomy_pool_zh": ["肝实质", "肝肿瘤/病灶", "第一肝门", "Glisson蒂", "门静脉分支", "肝动脉分支", "肝静脉", "下腔静脉", "肝圆/镰状/冠状/三角韧带", "肝断面", "胆管断端"],
-    "instrument_pool_zh": ["穿刺套管(Trocar)", "术中腹腔镜超声探头", "无损伤抓钳", "超声刀", "CUSA超声吸引刀", "双极电凝钳", "施夹器(Hem-o-lok/钛夹)", "血管切割吻合器", "持针器", "肝门阻断带", "冲洗吸引管", "止血纱布", "一次性取物袋"],
-    "finding_pool_zh": ["术中超声定位明确", "电灼标记预切线", "第一肝门阻断", "肝门阻断解除", "肝静脉/断面活动性出血", "缝扎止血完成", "白纱布拭检无胆漏", "覆盖止血材料", "标本装袋取出"],
+    "default_target_groups": [
+      "肝胆胰",
+      "通用解剖",
+      "通用耗材/介质"
+    ],
+    "anatomy_pool_zh": [
+      "肝实质",
+      "肝肿瘤/病灶",
+      "第一肝门",
+      "Glisson蒂",
+      "门静脉分支",
+      "肝动脉分支",
+      "肝静脉",
+      "下腔静脉",
+      "肝圆/镰状/冠状/三角韧带",
+      "肝断面",
+      "胆管断端"
+    ],
+    "instrument_pool_zh": [
+      "穿刺套管(Trocar)",
+      "术中腹腔镜超声探头",
+      "无损伤抓钳",
+      "超声刀",
+      "CUSA超声吸引刀",
+      "双极电凝钳",
+      "施夹器(Hem-o-lok/钛夹)",
+      "血管切割吻合器",
+      "持针器",
+      "肝门阻断带",
+      "冲洗吸引管",
+      "止血纱布",
+      "一次性取物袋"
+    ],
+    "finding_pool_zh": [
+      "术中超声定位明确",
+      "电灼标记预切线",
+      "第一肝门阻断",
+      "肝门阻断解除",
+      "肝静脉/断面活动性出血",
+      "缝扎止血完成",
+      "白纱布拭检无胆漏",
+      "覆盖止血材料",
+      "标本装袋取出"
+    ],
     "extra_l2_events": [
-      {"id": "pringle_clamp_on", "category": "biliary", "label_zh": "肝门阻断开始(Pringle)", "color": "#06b6d4", "hint": "收紧第一肝门阻断带开始入肝血流阻断瞬间"},
-      {"id": "pringle_clamp_off", "category": "biliary", "label_zh": "肝门阻断解除", "color": "#3b82f6", "hint": "松开阻断带恢复入肝血流瞬间"}
+      {
+        "id": "pringle_clamp_on",
+        "category": "biliary",
+        "label_zh": "肝门阻断开始(Pringle)",
+        "color": "#06b6d4",
+        "hint": "收紧第一肝门阻断带开始入肝血流阻断瞬间"
+      },
+      {
+        "id": "pringle_clamp_off",
+        "category": "biliary",
+        "label_zh": "肝门阻断解除",
+        "color": "#3b82f6",
+        "hint": "松开阻断带恢复入肝血流瞬间"
+      }
     ],
     "phase_ui": {
-      "LV_P1_access_exploration_ious": {"short_zh": "LV01 探查超声", "color": "#38bdf8"},
-      "LV_P2_liver_mobilization": {"short_zh": "LV02 韧带游离", "color": "#818cf8"},
-      "LV_P3_hilar_inflow_control": {"short_zh": "LV03 肝门控制", "color": "#ec4899"},
-      "LV_P4_parenchymal_transection": {"short_zh": "LV04 断肝实质", "color": "#f59e0b"},
-      "LV_P5_outflow_hepatic_vein_division": {"short_zh": "LV05 离断肝静脉", "color": "#f43f5e"},
-      "LV_P6_hemostasis_bile_leak_check": {"short_zh": "LV06 断面止血检漏", "color": "#22c55e"},
-      "LV_P7_specimen_drain_closure": {"short_zh": "LV07 取物引流关腹", "color": "#a855f7"}
+      "LV_P1_access_exploration_ious": {
+        "short_zh": "LV01 探查超声",
+        "color": "#38bdf8"
+      },
+      "LV_P2_liver_mobilization": {
+        "short_zh": "LV02 韧带游离",
+        "color": "#818cf8"
+      },
+      "LV_P3_hilar_inflow_control": {
+        "short_zh": "LV03 肝门控制",
+        "color": "#ec4899"
+      },
+      "LV_P4_parenchymal_transection": {
+        "short_zh": "LV04 断肝实质",
+        "color": "#f59e0b"
+      },
+      "LV_P5_outflow_hepatic_vein_division": {
+        "short_zh": "LV05 离断肝静脉",
+        "color": "#f43f5e"
+      },
+      "LV_P6_hemostasis_bile_leak_check": {
+        "short_zh": "LV06 断面止血检漏",
+        "color": "#22c55e"
+      },
+      "LV_P7_specimen_drain_closure": {
+        "short_zh": "LV8 取标引流关腹",
+        "color": "#a855f7"
+      },
+      "LV_P8_intraop_hemostasis_cleaning": {
+        "short_zh": "LV7 术中止血冲洗",
+        "color": "#ef4444"
+      }
     }
   }
 }

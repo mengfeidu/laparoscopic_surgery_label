@@ -4,7 +4,29 @@
   "procedure_code": "laparoscopic_gastrectomy",
   "procedure_name_en": "Laparoscopic Radical Gastrectomy (V0.4 Clinical KB Template)",
   "procedure_name_zh": "腹腔镜胃癌根治术（对接 V0.4 知识库 GM401-GM418 / NM408-NM410）",
-  "kb_references": ["GM401", "GM402", "GM403", "GM404", "GM405", "GM406", "GM407", "GM408", "GM409", "GM410", "GM411", "GM412", "GM413", "GM414", "GM415", "GM416", "GM417", "GM418", "NM408", "NM409", "NM410"],
+  "kb_references": [
+    "GM401",
+    "GM402",
+    "GM403",
+    "GM404",
+    "GM405",
+    "GM406",
+    "GM407",
+    "GM408",
+    "GM409",
+    "GM410",
+    "GM411",
+    "GM412",
+    "GM413",
+    "GM414",
+    "GM415",
+    "GM416",
+    "GM417",
+    "GM418",
+    "NM408",
+    "NM409",
+    "NM410"
+  ],
   "triplet_spec_path": null,
   "supports_mediated_target": true,
   "video_profile": {
@@ -26,13 +48,62 @@
     ]
   },
   "phases": [
-    {"code": "G_P1_exploration_access", "phase_id": 0, "en_name": "exploration-and-access", "name_zh": "探查与术野建立", "definition": "建立戳孔、腹腔分期探查、肝叶悬吊与初始显露。"},
-    {"code": "G_P2_greater_curvature_mobilization", "phase_id": 1, "en_name": "greater-curvature-mobilization", "name_zh": "大弯侧游离与网膜囊显露", "definition": "离断胃结肠韧带、处理胃网膜左血管及第4组淋巴结区域游离。"},
-    {"code": "G_P3_infrapyloric_dissection", "phase_id": 2, "en_name": "infrapyloric-dissection", "name_zh": "幽门下区解剖与血管离断", "definition": "显露并处理胃网膜右动静脉及第6组淋巴结清扫、游离十二指肠下缘。"},
-    {"code": "G_P4_suprapancreatic_ln_dissection", "phase_id": 3, "en_name": "suprapancreatic-ln-dissection", "name_zh": "胰上缘与小弯侧淋巴结清扫", "definition": "沿肝总动脉、胃左动脉、脾动脉及腹腔干解剖清扫第7/8a/9/11p/12a/5/1/3组淋巴结并离断主要血管。"},
-    {"code": "G_P5_transection_resection", "phase_id": 4, "en_name": "transection-and-resection", "name_zh": "消化道离断与标本切除", "definition": "使用直线切割吻合器离断十二指肠及胃体/食管完成切除。"},
-    {"code": "G_P6_reconstruction_anastomosis", "phase_id": 5, "en_name": "reconstruction-anastomosis", "name_zh": "消化道重建与吻合", "definition": "建立吻合口（Billroth I/II、Roux-en-Y 或 Delta-shaped 吻合）及共同开口缝合/闭合。"},
-    {"code": "G_P7_hemostasis_inspection_retrieval", "phase_id": 6, "en_name": "hemostasis-inspection-retrieval", "name_zh": "止血冲洗、标本取出与关腹", "definition": "术野止血、冲洗吸引、吻合口检查、装袋取出标本、置管与撤镜。"}
+    {
+      "code": "G_P1_exploration_access",
+      "phase_id": 0,
+      "en_name": "exploration-and-access",
+      "name_zh": "探查与术野建立",
+      "definition": "建立戳孔、腹腔分期探查、肝叶悬吊与初始显露。"
+    },
+    {
+      "code": "G_P2_greater_curvature_mobilization",
+      "phase_id": 1,
+      "en_name": "greater-curvature-mobilization",
+      "name_zh": "大弯侧游离与网膜囊显露",
+      "definition": "离断胃结肠韧带、处理胃网膜左血管及第4组淋巴结区域游离。"
+    },
+    {
+      "code": "G_P3_infrapyloric_dissection",
+      "phase_id": 2,
+      "en_name": "infrapyloric-dissection",
+      "name_zh": "幽门下区解剖与血管离断",
+      "definition": "显露并处理胃网膜右动静脉及第6组淋巴结清扫、游离十二指肠下缘。"
+    },
+    {
+      "code": "G_P4_suprapancreatic_ln_dissection",
+      "phase_id": 3,
+      "en_name": "suprapancreatic-ln-dissection",
+      "name_zh": "胰上缘与小弯侧淋巴结清扫",
+      "definition": "沿肝总动脉、胃左动脉、脾动脉及腹腔干解剖清扫第7/8a/9/11p/12a/5/1/3组淋巴结并离断主要血管。"
+    },
+    {
+      "code": "G_P5_transection_resection",
+      "phase_id": 4,
+      "en_name": "transection-and-resection",
+      "name_zh": "消化道离断与标本切除",
+      "definition": "使用直线切割吻合器离断十二指肠及胃体/食管完成切除。"
+    },
+    {
+      "code": "G_P6_reconstruction_anastomosis",
+      "phase_id": 5,
+      "en_name": "reconstruction-anastomosis",
+      "name_zh": "消化道重建与吻合",
+      "definition": "建立吻合口（Billroth I/II、Roux-en-Y 或 Delta-shaped 吻合）及共同开口缝合/闭合。"
+    },
+    {
+      "code": "G_P8_intraop_hemostasis_cleaning",
+      "phase_id": 6,
+      "en_name": "intraoperative-hemostasis-and-cleaning",
+      "name_zh": "术中独立止血、冲洗吸引与排烟",
+      "definition": "手术中途独立成段的活动性出血止血（电凝/钳夹/缝扎/纱布压迫）、吸引积血积液或大量排烟；与终末复查关腹解耦，可在任意阶段之间插入并可重复出现。"
+    },
+    {
+      "code": "G_P7_hemostasis_inspection_retrieval",
+      "phase_id": 7,
+      "en_name": "hemostasis-inspection-retrieval",
+      "name_zh": "止血冲洗、标本取出与关腹",
+      "definition": "术野止血、冲洗吸引、吻合口检查、装袋取出标本、置管与撤镜。"
+    }
   ],
   "workflow_dag": {
     "switch_penalty": 30.0,
@@ -40,34 +111,161 @@
     "start_skip_penalty": 20.0,
     "max_free_start_index": 1,
     "free_forward_jumps": [
-      ["G_P2_greater_curvature_mobilization", "G_P4_suprapancreatic_ln_dissection"],
-      ["G_P3_infrapyloric_dissection", "G_P5_transection_resection"]
+      [
+        "G_P2_greater_curvature_mobilization",
+        "G_P4_suprapancreatic_ln_dissection"
+      ],
+      [
+        "G_P3_infrapyloric_dissection",
+        "G_P5_transection_resection"
+      ],
+      [
+        "G_P6_reconstruction_anastomosis",
+        "G_P7_hemostasis_inspection_retrieval"
+      ],
+      [
+        "G_P2_greater_curvature_mobilization",
+        "G_P8_intraop_hemostasis_cleaning"
+      ],
+      [
+        "G_P3_infrapyloric_dissection",
+        "G_P8_intraop_hemostasis_cleaning"
+      ],
+      [
+        "G_P4_suprapancreatic_ln_dissection",
+        "G_P8_intraop_hemostasis_cleaning"
+      ],
+      [
+        "G_P5_transection_resection",
+        "G_P8_intraop_hemostasis_cleaning"
+      ],
+      [
+        "G_P6_reconstruction_anastomosis",
+        "G_P8_intraop_hemostasis_cleaning"
+      ]
     ],
     "allowed_backward_edges": [
-      ["G_P4_suprapancreatic_ln_dissection", "G_P3_infrapyloric_dissection", 35.0],
-      ["G_P7_hemostasis_inspection_retrieval", "G_P6_reconstruction_anastomosis", 35.0]
+      [
+        "G_P4_suprapancreatic_ln_dissection",
+        "G_P3_infrapyloric_dissection",
+        35.0
+      ],
+      [
+        "G_P7_hemostasis_inspection_retrieval",
+        "G_P6_reconstruction_anastomosis",
+        35.0
+      ],
+      [
+        "G_P8_intraop_hemostasis_cleaning",
+        "G_P2_greater_curvature_mobilization",
+        24.0
+      ],
+      [
+        "G_P8_intraop_hemostasis_cleaning",
+        "G_P3_infrapyloric_dissection",
+        24.0
+      ],
+      [
+        "G_P8_intraop_hemostasis_cleaning",
+        "G_P4_suprapancreatic_ln_dissection",
+        24.0
+      ],
+      [
+        "G_P8_intraop_hemostasis_cleaning",
+        "G_P5_transection_resection",
+        24.0
+      ],
+      [
+        "G_P8_intraop_hemostasis_cleaning",
+        "G_P6_reconstruction_anastomosis",
+        24.0
+      ]
     ]
   },
   "instruments": [
-    {"name": "grasper", "appearance": "无损伤抓钳/肠钳"},
-    {"name": "ultrasonic_shears", "appearance": "超声刀（Harmonic/能量剪）"},
-    {"name": "bipolar", "appearance": "双极电凝钳"},
-    {"name": "clipper", "appearance": "施夹器"},
-    {"name": "linear_stapler", "appearance": "腔镜直线切割吻合器"},
-    {"name": "needle_holder", "appearance": "持针器"},
-    {"name": "scissors", "appearance": "腔镜剪刀"},
-    {"name": "irrigator", "appearance": "冲洗吸引器"}
+    {
+      "name": "grasper",
+      "appearance": "无损伤抓钳/肠钳"
+    },
+    {
+      "name": "ultrasonic_shears",
+      "appearance": "超声刀（Harmonic/能量剪）"
+    },
+    {
+      "name": "bipolar",
+      "appearance": "双极电凝钳"
+    },
+    {
+      "name": "clipper",
+      "appearance": "施夹器"
+    },
+    {
+      "name": "linear_stapler",
+      "appearance": "腔镜直线切割吻合器"
+    },
+    {
+      "name": "needle_holder",
+      "appearance": "持针器"
+    },
+    {
+      "name": "scissors",
+      "appearance": "腔镜剪刀"
+    },
+    {
+      "name": "irrigator",
+      "appearance": "冲洗吸引器"
+    }
   ],
-  "verbs": ["grasp", "retract", "dissect", "coagulate", "seal_divide", "clip", "cut", "staple", "suture", "knot", "aspirate", "irrigate", "pack"],
+  "verbs": [
+    "grasp",
+    "retract",
+    "dissect",
+    "coagulate",
+    "seal_divide",
+    "clip",
+    "cut",
+    "staple",
+    "suture",
+    "knot",
+    "aspirate",
+    "irrigate",
+    "pack"
+  ],
   "targets": [
-    "stomach", "duodenum", "jejunum", "esophagus", "omentum", "pancreas_capsule",
-    "blood_vessel", "left_gastric_artery", "left_gastric_vein",
-    "right_gastroepiploic_artery", "right_gastroepiploic_vein",
-    "hepatic_artery", "splenic_artery", "lymph_node_tissue",
-    "common_opening", "suture_needle", "suture_thread", "gauze_or_sponge", "fluid", "specimen_bag"
+    "stomach",
+    "duodenum",
+    "jejunum",
+    "esophagus",
+    "omentum",
+    "pancreas_capsule",
+    "blood_vessel",
+    "left_gastric_artery",
+    "left_gastric_vein",
+    "right_gastroepiploic_artery",
+    "right_gastroepiploic_vein",
+    "hepatic_artery",
+    "splenic_artery",
+    "lymph_node_tissue",
+    "common_opening",
+    "suture_needle",
+    "suture_thread",
+    "gauze_or_sponge",
+    "fluid",
+    "specimen_bag"
   ],
-  "critical_verbs": ["clip", "cut", "staple", "suture", "pack"],
-  "brief_verbs": ["coagulate", "seal_divide", "aspirate", "irrigate"],
+  "critical_verbs": [
+    "clip",
+    "cut",
+    "staple",
+    "suture",
+    "pack"
+  ],
+  "brief_verbs": [
+    "coagulate",
+    "seal_divide",
+    "aspirate",
+    "irrigate"
+  ],
   "operational_verb_rules": [
     "`grasp` vs `retract`: 严格依据夹持形态、组织张力与位移区分（不得用时长作捷径）；两把独立抓钳并发操作（如助手牵拉胃壁/胰腺被膜暴露 + 主刀提拉淋巴脂肪组织）须独立并发输出。",
     "`seal_divide` vs `dissect` vs `coagulate`: 超声刀夹闭激发凝断血管/韧带输出 `seal_divide`；钝性/电凝沿筋膜层游离输出 `dissect`；仅对出血点止血输出 `coagulate`。",
@@ -83,34 +281,124 @@
     "[NM410 多模态证据边界] 白光组织分离不能替代热损伤测量，ICG 绿色荧光须结合给药途径与模式，不能直接换算血运/安全结论。"
   ],
   "phase_action_constraints": {
-    "pack_allowed_phases": ["G_P7_hemostasis_inspection_retrieval"],
-    "pack_cooccurrence_targets": ["specimen_bag"],
+    "pack_allowed_phases": [
+      "G_P7_hemostasis_inspection_retrieval"
+    ],
+    "pack_cooccurrence_targets": [
+      "specimen_bag"
+    ],
     "pack_cooccurrence_pad_sec": 20.0,
-    "clip_forbidden_phases": ["G_P1_exploration_access"],
-    "cut_forbidden_phases": ["G_P1_exploration_access"],
+    "clip_forbidden_phases": [
+      "G_P1_exploration_access"
+    ],
+    "cut_forbidden_phases": [
+      "G_P1_exploration_access"
+    ],
     "verifier_disambiguate_target_groups": [
-      ["left_gastric_artery", "left_gastric_vein", "right_gastroepiploic_artery", "right_gastroepiploic_vein", "hepatic_artery", "splenic_artery", "blood_vessel"],
-      ["stomach", "duodenum", "jejunum", "esophagus", "common_opening"]
+      [
+        "left_gastric_artery",
+        "left_gastric_vein",
+        "right_gastroepiploic_artery",
+        "right_gastroepiploic_vein",
+        "hepatic_artery",
+        "splenic_artery",
+        "blood_vessel"
+      ],
+      [
+        "stomach",
+        "duodenum",
+        "jejunum",
+        "esophagus",
+        "common_opening"
+      ]
     ]
   },
   "studio_meta": {
     "specialty_zh": "胃肠外科",
     "short_name_zh": "胃癌根治术 (V0.4)",
-    "default_target_groups": ["胃肠", "通用解剖", "通用耗材/介质"],
-    "anatomy_pool_zh": ["胃壁", "十二指肠", "空肠", "食管下段", "大网膜", "胰腺被膜", "胃左动脉", "胃左静脉", "胃网膜右动脉", "胃网膜右静脉", "肝总动脉", "脾动脉", "淋巴结组织", "吻合口共同开口"],
-    "instrument_pool_zh": ["无损伤抓钳/肠钳", "超声刀", "双极电凝钳", "施夹器", "直线切割吻合器", "持针器", "腔镜剪刀", "冲洗吸引管", "一次性取物袋"],
-    "finding_pool_zh": ["淋巴结清扫显露清晰", "血管解剖变异", "吻合器击发满意", "共同开口闭合确切", "活动性出血", "止血完成", "标本装袋取出"],
+    "default_target_groups": [
+      "胃肠",
+      "通用解剖",
+      "通用耗材/介质"
+    ],
+    "anatomy_pool_zh": [
+      "胃壁",
+      "十二指肠",
+      "空肠",
+      "食管下段",
+      "大网膜",
+      "胰腺被膜",
+      "胃左动脉",
+      "胃左静脉",
+      "胃网膜右动脉",
+      "胃网膜右静脉",
+      "肝总动脉",
+      "脾动脉",
+      "淋巴结组织",
+      "吻合口共同开口"
+    ],
+    "instrument_pool_zh": [
+      "无损伤抓钳/肠钳",
+      "超声刀",
+      "双极电凝钳",
+      "施夹器",
+      "直线切割吻合器",
+      "持针器",
+      "腔镜剪刀",
+      "冲洗吸引管",
+      "一次性取物袋"
+    ],
+    "finding_pool_zh": [
+      "淋巴结清扫显露清晰",
+      "血管解剖变异",
+      "吻合器击发满意",
+      "共同开口闭合确切",
+      "活动性出血",
+      "止血完成",
+      "标本装袋取出"
+    ],
     "extra_l2_events": [
-      {"id": "anastomosis_leak_test", "category": "risk", "label_zh": "吻合口试漏/ICG检查", "color": "#06b6d4", "hint": "充气/注水试漏或 ICG 荧光灌注观察时刻"}
+      {
+        "id": "anastomosis_leak_test",
+        "category": "risk",
+        "label_zh": "吻合口试漏/ICG检查",
+        "color": "#06b6d4",
+        "hint": "充气/注水试漏或 ICG 荧光灌注观察时刻"
+      }
     ],
     "phase_ui": {
-      "G_P1_exploration_access": {"short_zh": "G1 探查建野", "color": "#38bdf8"},
-      "G_P2_greater_curvature_mobilization": {"short_zh": "G2 大弯游离", "color": "#818cf8"},
-      "G_P3_infrapyloric_dissection": {"short_zh": "G3 幽门下区", "color": "#c084fc"},
-      "G_P4_suprapancreatic_ln_dissection": {"short_zh": "G4 胰上缘清扫", "color": "#f43f5e"},
-      "G_P5_transection_resection": {"short_zh": "G5 离断切除", "color": "#f59e0b"},
-      "G_P6_reconstruction_anastomosis": {"short_zh": "G6 重建吻合", "color": "#22c55e"},
-      "G_P7_hemostasis_inspection_retrieval": {"short_zh": "G7 止血取物关腹", "color": "#14b8a6"}
+      "G_P1_exploration_access": {
+        "short_zh": "G1 探查建野",
+        "color": "#38bdf8"
+      },
+      "G_P2_greater_curvature_mobilization": {
+        "short_zh": "G2 大弯游离",
+        "color": "#818cf8"
+      },
+      "G_P3_infrapyloric_dissection": {
+        "short_zh": "G3 幽门下区",
+        "color": "#c084fc"
+      },
+      "G_P4_suprapancreatic_ln_dissection": {
+        "short_zh": "G4 胰上缘清扫",
+        "color": "#f43f5e"
+      },
+      "G_P5_transection_resection": {
+        "short_zh": "G5 离断切除",
+        "color": "#f59e0b"
+      },
+      "G_P6_reconstruction_anastomosis": {
+        "short_zh": "G6 重建吻合",
+        "color": "#22c55e"
+      },
+      "G_P7_hemostasis_inspection_retrieval": {
+        "short_zh": "G8 取标复查关腹",
+        "color": "#14b8a6"
+      },
+      "G_P8_intraop_hemostasis_cleaning": {
+        "short_zh": "G7 术中止血冲洗",
+        "color": "#ef4444"
+      }
     }
   }
 }

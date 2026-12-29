@@ -4,7 +4,12 @@
   "procedure_code": "laparoscopic_generic",
   "procedure_name_en": "Generic Laparoscopic Surgery (Universal Fallback Pack)",
   "procedure_name_zh": "通用腹腔镜手术（任意腹腔镜术式兜底包 · 支持自定义阶段细化名）",
-  "kb_references": ["NM407", "NM408", "NM409", "NM410"],
+  "kb_references": [
+    "NM407",
+    "NM408",
+    "NM409",
+    "NM410"
+  ],
   "triplet_spec_path": null,
   "supports_mediated_target": true,
   "video_profile": {
@@ -69,8 +74,15 @@
       "definition": "将离体标本装入取物袋并经戳孔或辅助切口完整取出体外。"
     },
     {
-      "code": "U_P07_hemostasis_drain_closure",
+      "code": "U_P08_intraop_hemostasis_cleaning",
       "phase_id": 6,
+      "en_name": "intraoperative-hemostasis-and-cleaning",
+      "name_zh": "术中独立止血、冲洗吸引与排烟",
+      "definition": "手术中途独立成段的活动性出血止血（电凝/钳夹/缝扎/纱布压迫）、吸引积血积液或大量排烟；与终末复查关腹解耦，可在任意阶段之间插入并可重复出现。"
+    },
+    {
+      "code": "U_P07_hemostasis_drain_closure",
+      "phase_id": 7,
       "en_name": "hemostasis-drain-and-closure",
       "name_zh": "止血冲洗、放置引流管与关腹撤镜",
       "definition": "独立止血、冲洗吸引、复查创面与吻合/缝合口、按需放置引流管并拔管撤镜关腹。"
@@ -82,38 +94,182 @@
     "start_skip_penalty": 15.0,
     "max_free_start_index": 2,
     "free_forward_jumps": [
-      ["U_P01_access_exploration", "U_P03_vascular_pedicle_control"],
-      ["U_P02_adhesiolysis_exposure", "U_P04_organ_resection_dissection"],
-      ["U_P04_organ_resection_dissection", "U_P06_specimen_extraction"],
-      ["U_P04_organ_resection_dissection", "U_P07_hemostasis_drain_closure"]
+      [
+        "U_P01_access_exploration",
+        "U_P03_vascular_pedicle_control"
+      ],
+      [
+        "U_P02_adhesiolysis_exposure",
+        "U_P04_organ_resection_dissection"
+      ],
+      [
+        "U_P04_organ_resection_dissection",
+        "U_P06_specimen_extraction"
+      ],
+      [
+        "U_P04_organ_resection_dissection",
+        "U_P07_hemostasis_drain_closure"
+      ],
+      [
+        "U_P06_specimen_extraction",
+        "U_P07_hemostasis_drain_closure"
+      ],
+      [
+        "U_P02_adhesiolysis_exposure",
+        "U_P08_intraop_hemostasis_cleaning"
+      ],
+      [
+        "U_P03_vascular_pedicle_control",
+        "U_P08_intraop_hemostasis_cleaning"
+      ],
+      [
+        "U_P04_organ_resection_dissection",
+        "U_P08_intraop_hemostasis_cleaning"
+      ],
+      [
+        "U_P05_reconstruction_repair",
+        "U_P08_intraop_hemostasis_cleaning"
+      ],
+      [
+        "U_P06_specimen_extraction",
+        "U_P08_intraop_hemostasis_cleaning"
+      ]
     ],
     "allowed_backward_edges": [
-      ["U_P07_hemostasis_drain_closure", "U_P03_vascular_pedicle_control", 30.0],
-      ["U_P07_hemostasis_drain_closure", "U_P04_organ_resection_dissection", 30.0],
-      ["U_P07_hemostasis_drain_closure", "U_P05_reconstruction_repair", 30.0]
+      [
+        "U_P07_hemostasis_drain_closure",
+        "U_P03_vascular_pedicle_control",
+        30.0
+      ],
+      [
+        "U_P07_hemostasis_drain_closure",
+        "U_P04_organ_resection_dissection",
+        30.0
+      ],
+      [
+        "U_P07_hemostasis_drain_closure",
+        "U_P05_reconstruction_repair",
+        30.0
+      ],
+      [
+        "U_P08_intraop_hemostasis_cleaning",
+        "U_P02_adhesiolysis_exposure",
+        24.0
+      ],
+      [
+        "U_P08_intraop_hemostasis_cleaning",
+        "U_P03_vascular_pedicle_control",
+        24.0
+      ],
+      [
+        "U_P08_intraop_hemostasis_cleaning",
+        "U_P04_organ_resection_dissection",
+        24.0
+      ],
+      [
+        "U_P08_intraop_hemostasis_cleaning",
+        "U_P05_reconstruction_repair",
+        24.0
+      ],
+      [
+        "U_P08_intraop_hemostasis_cleaning",
+        "U_P06_specimen_extraction",
+        24.0
+      ]
     ]
   },
   "instruments": [
-    {"name": "grasper", "appearance": "无损伤抓钳 / 肠钳"},
-    {"name": "dissector", "appearance": "分离钳"},
-    {"name": "hook", "appearance": "单极电钩 / 电铲"},
-    {"name": "bipolar", "appearance": "双极电凝钳 / LigaSure"},
-    {"name": "ultrasonic_shears", "appearance": "超声刀"},
-    {"name": "scissors", "appearance": "腔镜剪刀"},
-    {"name": "clipper", "appearance": "施夹器"},
-    {"name": "linear_stapler", "appearance": "腔镜切割吻合器"},
-    {"name": "needle_holder", "appearance": "持针器"},
-    {"name": "irrigator", "appearance": "冲洗吸引器"}
+    {
+      "name": "grasper",
+      "appearance": "无损伤抓钳 / 肠钳"
+    },
+    {
+      "name": "dissector",
+      "appearance": "分离钳"
+    },
+    {
+      "name": "hook",
+      "appearance": "单极电钩 / 电铲"
+    },
+    {
+      "name": "bipolar",
+      "appearance": "双极电凝钳 / LigaSure"
+    },
+    {
+      "name": "ultrasonic_shears",
+      "appearance": "超声刀"
+    },
+    {
+      "name": "scissors",
+      "appearance": "腔镜剪刀"
+    },
+    {
+      "name": "clipper",
+      "appearance": "施夹器"
+    },
+    {
+      "name": "linear_stapler",
+      "appearance": "腔镜切割吻合器"
+    },
+    {
+      "name": "needle_holder",
+      "appearance": "持针器"
+    },
+    {
+      "name": "irrigator",
+      "appearance": "冲洗吸引器"
+    }
   ],
-  "verbs": ["grasp", "retract", "dissect", "coagulate", "seal_divide", "clip", "cut", "staple", "suture", "knot", "aspirate", "irrigate", "pack"],
+  "verbs": [
+    "grasp",
+    "retract",
+    "dissect",
+    "coagulate",
+    "seal_divide",
+    "clip",
+    "cut",
+    "staple",
+    "suture",
+    "knot",
+    "aspirate",
+    "irrigate",
+    "pack"
+  ],
   "targets": [
-    "target_organ", "tumor_lesion", "artery", "vein", "vascular_pedicle",
-    "adhesion", "peritoneum", "omentum", "mesentery", "lymph_node",
-    "anastomosis", "suture_needle", "suture_thread", "mesh",
-    "gauze", "clip", "drain_tube", "retrieval_bag", "blood_fluid", "specimen"
+    "target_organ",
+    "tumor_lesion",
+    "artery",
+    "vein",
+    "vascular_pedicle",
+    "adhesion",
+    "peritoneum",
+    "omentum",
+    "mesentery",
+    "lymph_node",
+    "anastomosis",
+    "suture_needle",
+    "suture_thread",
+    "mesh",
+    "gauze",
+    "clip",
+    "drain_tube",
+    "retrieval_bag",
+    "blood_fluid",
+    "specimen"
   ],
-  "critical_verbs": ["clip", "cut", "staple", "suture", "pack"],
-  "brief_verbs": ["coagulate", "seal_divide", "aspirate", "irrigate"],
+  "critical_verbs": [
+    "clip",
+    "cut",
+    "staple",
+    "suture",
+    "pack"
+  ],
+  "brief_verbs": [
+    "coagulate",
+    "seal_divide",
+    "aspirate",
+    "irrigate"
+  ],
   "operational_verb_rules": [
     "通用规则：仅标注视频可见实证动作，禁止根据术式套路臆造未发生步骤。",
     "`clip` / `cut` / `staple` / `pack` 为不可逆关键操作，必须见明确机械闭合、离断或入袋瞬间。",
@@ -123,38 +279,107 @@
     "[通用腹腔镜规则] 适用于尚未建立专属术式包的任何腹腔镜手术，建议在阶段自定义细化名与 S4 关系链中写明具体解剖部位。"
   ],
   "phase_action_constraints": {
-    "pack_allowed_phases": ["U_P06_specimen_extraction", "U_P07_hemostasis_drain_closure"],
-    "clip_forbidden_phases": ["U_P01_access_exploration"],
-    "cut_forbidden_phases": ["U_P01_access_exploration"]
+    "pack_allowed_phases": [
+      "U_P06_specimen_extraction",
+      "U_P07_hemostasis_drain_closure"
+    ],
+    "clip_forbidden_phases": [
+      "U_P01_access_exploration"
+    ],
+    "cut_forbidden_phases": [
+      "U_P01_access_exploration"
+    ]
   },
   "studio_meta": {
     "specialty_zh": "通用 / 跨专科兜底",
     "short_name_zh": "通用腹腔镜 (任意术式)",
-    "default_target_groups": ["通用解剖", "通用耗材/介质"],
+    "default_target_groups": [
+      "通用解剖",
+      "通用耗材/介质"
+    ],
     "anatomy_pool_zh": [
-      "靶器官", "病灶/肿瘤", "腹壁戳孔", "大网膜", "腹膜", "粘连带",
-      "供应动脉", "伴行静脉", "血管蒂", "系膜", "淋巴结",
-      "邻近肠管", "吻合口/修补口", "创面", "标本", "引流管", "纱布"
+      "靶器官",
+      "病灶/肿瘤",
+      "腹壁戳孔",
+      "大网膜",
+      "腹膜",
+      "粘连带",
+      "供应动脉",
+      "伴行静脉",
+      "血管蒂",
+      "系膜",
+      "淋巴结",
+      "邻近肠管",
+      "吻合口/修补口",
+      "创面",
+      "标本",
+      "引流管",
+      "纱布"
     ],
     "instrument_pool_zh": [
-      "穿刺套管(Trocar)", "无损伤抓钳", "分离钳", "单极电钩", "双极电凝钳",
-      "超声刀", "血管闭合系统(LigaSure)", "腔镜剪刀", "施夹器(钛夹/Hem-o-lok)",
-      "直线切割吻合器", "持针器", "冲洗吸引管", "一次性取物袋", "引流管", "补片固定器"
+      "穿刺套管(Trocar)",
+      "无损伤抓钳",
+      "分离钳",
+      "单极电钩",
+      "双极电凝钳",
+      "超声刀",
+      "血管闭合系统(LigaSure)",
+      "腔镜剪刀",
+      "施夹器(钛夹/Hem-o-lok)",
+      "直线切割吻合器",
+      "持针器",
+      "冲洗吸引管",
+      "一次性取物袋",
+      "引流管",
+      "补片固定器"
     ],
     "finding_pool_zh": [
-      "粘连明显", "解剖变异", "活动性出血", "电凝/压迫止血完成",
-      "烟雾较多", "置入纱布", "取出纱布", "冲洗吸引术野",
-      "标本完整装袋取出", "放置引流管", "复查无出血无渗漏"
+      "粘连明显",
+      "解剖变异",
+      "活动性出血",
+      "电凝/压迫止血完成",
+      "烟雾较多",
+      "置入纱布",
+      "取出纱布",
+      "冲洗吸引术野",
+      "标本完整装袋取出",
+      "放置引流管",
+      "复查无出血无渗漏"
     ],
     "extra_l2_events": [],
     "phase_ui": {
-      "U_P01_access_exploration": {"short_zh": "U01 建孔探查", "color": "#38bdf8"},
-      "U_P02_adhesiolysis_exposure": {"short_zh": "U02 粘连显露", "color": "#818cf8"},
-      "U_P03_vascular_pedicle_control": {"short_zh": "U03 血管蒂处理", "color": "#f43f5e"},
-      "U_P04_organ_resection_dissection": {"short_zh": "U04 游离切除", "color": "#f59e0b"},
-      "U_P05_reconstruction_repair": {"short_zh": "U05 重建修补", "color": "#22c55e"},
-      "U_P06_specimen_extraction": {"short_zh": "U06 标本取出", "color": "#a855f7"},
-      "U_P07_hemostasis_drain_closure": {"short_zh": "U07 止血引流关腹", "color": "#14b8a6"}
+      "U_P01_access_exploration": {
+        "short_zh": "U01 建孔探查",
+        "color": "#38bdf8"
+      },
+      "U_P02_adhesiolysis_exposure": {
+        "short_zh": "U02 粘连显露",
+        "color": "#818cf8"
+      },
+      "U_P03_vascular_pedicle_control": {
+        "short_zh": "U03 血管蒂处理",
+        "color": "#f43f5e"
+      },
+      "U_P04_organ_resection_dissection": {
+        "short_zh": "U04 游离切除",
+        "color": "#f59e0b"
+      },
+      "U_P05_reconstruction_repair": {
+        "short_zh": "U05 重建修补",
+        "color": "#22c55e"
+      },
+      "U_P06_specimen_extraction": {
+        "short_zh": "U06 标本取出",
+        "color": "#a855f7"
+      },
+      "U_P07_hemostasis_drain_closure": {
+        "short_zh": "U08 复查引流关腹",
+        "color": "#14b8a6"
+      },
+      "U_P08_intraop_hemostasis_cleaning": {
+        "short_zh": "U07 术中止血冲洗",
+        "color": "#ef4444"
+      }
     }
   }
 }

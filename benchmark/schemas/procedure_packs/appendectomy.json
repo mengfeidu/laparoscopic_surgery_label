@@ -4,7 +4,11 @@
   "procedure_code": "laparoscopic_appendectomy",
   "procedure_name_en": "Laparoscopic Appendectomy (LA)",
   "procedure_name_zh": "腹腔镜阑尾切除术（LA）",
-  "kb_references": ["NM408", "NM409", "NM410"],
+  "kb_references": [
+    "NM408",
+    "NM409",
+    "NM410"
+  ],
   "triplet_spec_path": null,
   "supports_mediated_target": true,
   "video_profile": {
@@ -16,39 +20,200 @@
       "A_P3_mesoappendix_division",
       "A_P4_appendix_base_ligation_transection"
     ],
-    "fine_detail_instruments": ["clipper", "scissors", "linear_stapler", "bipolar"]
+    "fine_detail_instruments": [
+      "clipper",
+      "scissors",
+      "linear_stapler",
+      "bipolar"
+    ]
   },
   "phases": [
-    {"code": "A_P1_access_exploration", "phase_id": 0, "en_name": "access-and-exploration", "name_zh": "建孔探查与寻找阑尾", "definition": "置入 Trocar，探查腹盆腔积脓/积液并沿盲肠结肠带寻找显露阑尾。"},
-    {"code": "A_P2_adhesiolysis_mobilization", "phase_id": 1, "en_name": "adhesiolysis-and-mobilization", "name_zh": "粘连分离与阑尾游离", "definition": "分离盲肠、网膜及盆壁周围粘连，充分游离阑尾体部及根部。"},
-    {"code": "A_P3_mesoappendix_division", "phase_id": 2, "en_name": "mesoappendix-division", "name_zh": "阑尾系膜与阑尾动脉处理", "definition": "采用超声刀、双极、电钩或施夹凝闭/离断阑尾系膜及阑尾动脉至根部。"},
-    {"code": "A_P4_appendix_base_ligation_transection", "phase_id": 3, "en_name": "appendix-base-ligation-and-transection", "name_zh": "阑尾根部结扎/夹闭与离断", "definition": "使用 Hem-o-lok、套扎圈（Endoloop）或切割吻合器处理阑尾根部并剪断/离断，必要时残端电灼或荷包包埋。"},
-    {"code": "A_P5_specimen_retrieval", "phase_id": 4, "en_name": "specimen-retrieval", "name_zh": "阑尾标本装袋取出", "definition": "将离体阑尾装入取物袋或经保护套管完整取出体外。"},
-    {"code": "A_P6_irrigation_inspection_closure", "phase_id": 5, "en_name": "irrigation-inspection-and-closure", "name_zh": "冲洗吸引、复查止血与关腹", "definition": "吸引脓液、冲洗右髂窝及盆腔、复查阑尾残端及系膜无出血、按需放置引流管并撤镜。"}
+    {
+      "code": "A_P1_access_exploration",
+      "phase_id": 0,
+      "en_name": "access-and-exploration",
+      "name_zh": "建孔探查与寻找阑尾",
+      "definition": "置入 Trocar，探查腹盆腔积脓/积液并沿盲肠结肠带寻找显露阑尾。"
+    },
+    {
+      "code": "A_P2_adhesiolysis_mobilization",
+      "phase_id": 1,
+      "en_name": "adhesiolysis-and-mobilization",
+      "name_zh": "粘连分离与阑尾游离",
+      "definition": "分离盲肠、网膜及盆壁周围粘连，充分游离阑尾体部及根部。"
+    },
+    {
+      "code": "A_P3_mesoappendix_division",
+      "phase_id": 2,
+      "en_name": "mesoappendix-division",
+      "name_zh": "阑尾系膜与阑尾动脉处理",
+      "definition": "采用超声刀、双极、电钩或施夹凝闭/离断阑尾系膜及阑尾动脉至根部。"
+    },
+    {
+      "code": "A_P4_appendix_base_ligation_transection",
+      "phase_id": 3,
+      "en_name": "appendix-base-ligation-and-transection",
+      "name_zh": "阑尾根部结扎/夹闭与离断",
+      "definition": "使用 Hem-o-lok、套扎圈（Endoloop）或切割吻合器处理阑尾根部并剪断/离断，必要时残端电灼或荷包包埋。"
+    },
+    {
+      "code": "A_P5_specimen_retrieval",
+      "phase_id": 4,
+      "en_name": "specimen-retrieval",
+      "name_zh": "阑尾标本装袋取出",
+      "definition": "将离体阑尾装入取物袋或经保护套管完整取出体外。"
+    },
+    {
+      "code": "A_P7_intraop_hemostasis_cleaning",
+      "phase_id": 5,
+      "en_name": "intraoperative-hemostasis-and-cleaning",
+      "name_zh": "术中独立止血、冲洗吸引与排烟",
+      "definition": "手术中途独立成段的活动性出血止血（电凝/钳夹/缝扎/纱布压迫）、吸引积血积液或大量排烟；与终末复查关腹解耦，可在任意阶段之间插入并可重复出现。"
+    },
+    {
+      "code": "A_P6_irrigation_inspection_closure",
+      "phase_id": 6,
+      "en_name": "irrigation-inspection-and-closure",
+      "name_zh": "冲洗吸引、复查止血与关腹",
+      "definition": "吸引脓液、冲洗右髂窝及盆腔、复查阑尾残端及系膜无出血、按需放置引流管并撤镜。"
+    }
   ],
   "workflow_dag": {
     "switch_penalty": 20.0,
     "skip_step_penalty": 10.0,
     "start_skip_penalty": 15.0,
     "max_free_start_index": 1,
-    "free_forward_jumps": [["A_P1_access_exploration", "A_P3_mesoappendix_division"]],
-    "allowed_backward_edges": [["A_P6_irrigation_inspection_closure", "A_P3_mesoappendix_division", 30.0]]
+    "free_forward_jumps": [
+      [
+        "A_P1_access_exploration",
+        "A_P3_mesoappendix_division"
+      ],
+      [
+        "A_P5_specimen_retrieval",
+        "A_P6_irrigation_inspection_closure"
+      ],
+      [
+        "A_P2_adhesiolysis_mobilization",
+        "A_P7_intraop_hemostasis_cleaning"
+      ],
+      [
+        "A_P3_mesoappendix_division",
+        "A_P7_intraop_hemostasis_cleaning"
+      ],
+      [
+        "A_P4_appendix_base_ligation_transection",
+        "A_P7_intraop_hemostasis_cleaning"
+      ],
+      [
+        "A_P5_specimen_retrieval",
+        "A_P7_intraop_hemostasis_cleaning"
+      ]
+    ],
+    "allowed_backward_edges": [
+      [
+        "A_P6_irrigation_inspection_closure",
+        "A_P3_mesoappendix_division",
+        30.0
+      ],
+      [
+        "A_P7_intraop_hemostasis_cleaning",
+        "A_P2_adhesiolysis_mobilization",
+        24.0
+      ],
+      [
+        "A_P7_intraop_hemostasis_cleaning",
+        "A_P3_mesoappendix_division",
+        24.0
+      ],
+      [
+        "A_P7_intraop_hemostasis_cleaning",
+        "A_P4_appendix_base_ligation_transection",
+        24.0
+      ],
+      [
+        "A_P7_intraop_hemostasis_cleaning",
+        "A_P5_specimen_retrieval",
+        24.0
+      ]
+    ]
   },
   "instruments": [
-    {"name": "grasper", "appearance": "无损伤抓钳 / 肠钳"},
-    {"name": "dissector", "appearance": "分离钳"},
-    {"name": "ultrasonic_shears", "appearance": "超声刀"},
-    {"name": "bipolar", "appearance": "双极电凝钳"},
-    {"name": "hook", "appearance": "单极电钩"},
-    {"name": "clipper", "appearance": "施夹器"},
-    {"name": "scissors", "appearance": "腔镜剪刀"},
-    {"name": "linear_stapler", "appearance": "腔镜切割吻合器"},
-    {"name": "irrigator", "appearance": "冲洗吸引器"}
+    {
+      "name": "grasper",
+      "appearance": "无损伤抓钳 / 肠钳"
+    },
+    {
+      "name": "dissector",
+      "appearance": "分离钳"
+    },
+    {
+      "name": "ultrasonic_shears",
+      "appearance": "超声刀"
+    },
+    {
+      "name": "bipolar",
+      "appearance": "双极电凝钳"
+    },
+    {
+      "name": "hook",
+      "appearance": "单极电钩"
+    },
+    {
+      "name": "clipper",
+      "appearance": "施夹器"
+    },
+    {
+      "name": "scissors",
+      "appearance": "腔镜剪刀"
+    },
+    {
+      "name": "linear_stapler",
+      "appearance": "腔镜切割吻合器"
+    },
+    {
+      "name": "irrigator",
+      "appearance": "冲洗吸引器"
+    }
   ],
-  "verbs": ["grasp", "retract", "dissect", "coagulate", "seal_divide", "clip", "cut", "staple", "suture", "aspirate", "irrigate", "pack"],
-  "targets": ["appendix", "mesoappendix", "appendiceal_artery", "cecum", "adhesion", "omentum", "blood_fluid", "clip", "retrieval_bag", "drain_tube", "specimen"],
-  "critical_verbs": ["clip", "cut", "staple", "pack"],
-  "brief_verbs": ["coagulate", "seal_divide", "aspirate", "irrigate"],
+  "verbs": [
+    "grasp",
+    "retract",
+    "dissect",
+    "coagulate",
+    "seal_divide",
+    "clip",
+    "cut",
+    "staple",
+    "suture",
+    "aspirate",
+    "irrigate",
+    "pack"
+  ],
+  "targets": [
+    "appendix",
+    "mesoappendix",
+    "appendiceal_artery",
+    "cecum",
+    "adhesion",
+    "omentum",
+    "blood_fluid",
+    "clip",
+    "retrieval_bag",
+    "drain_tube",
+    "specimen"
+  ],
+  "critical_verbs": [
+    "clip",
+    "cut",
+    "staple",
+    "pack"
+  ],
+  "brief_verbs": [
+    "coagulate",
+    "seal_divide",
+    "aspirate",
+    "irrigate"
+  ],
   "operational_verb_rules": [
     "区分阑尾系膜血管离断（A_P3）与阑尾根部夹闭/套扎离断（A_P4）。"
   ],
@@ -56,25 +221,91 @@
     "[LA 临床要点] 注意观察阑尾是否穿孔、粪石外溢及盆腔脓液吸引情况。"
   ],
   "phase_action_constraints": {
-    "pack_allowed_phases": ["A_P5_specimen_retrieval", "A_P6_irrigation_inspection_closure"]
+    "pack_allowed_phases": [
+      "A_P5_specimen_retrieval",
+      "A_P6_irrigation_inspection_closure"
+    ]
   },
   "studio_meta": {
     "specialty_zh": "普外科",
     "short_name_zh": "腹腔镜阑尾切除术 (LA)",
-    "default_target_groups": ["胃肠", "通用解剖", "通用耗材/介质"],
-    "anatomy_pool_zh": ["阑尾", "阑尾根部", "阑尾系膜", "阑尾动脉", "盲肠", "回肠末端", "大网膜", "腹盆腔积液/脓液", "粪石"],
-    "instrument_pool_zh": ["穿刺套管(Trocar)", "无损伤抓钳", "分离钳", "超声刀", "双极电凝钳", "单极电钩", "施夹器(Hem-o-lok)", "套扎圈(Endoloop)", "腔镜剪刀", "直线切割吻合器", "冲洗吸引管", "一次性取物袋"],
-    "finding_pool_zh": ["阑尾充血肿胀", "阑尾化脓坏疽", "阑尾穿孔", "见粪石", "盆腔积脓", "根部双夹/套扎确切", "冲洗吸引干净"],
+    "default_target_groups": [
+      "胃肠",
+      "通用解剖",
+      "通用耗材/介质"
+    ],
+    "anatomy_pool_zh": [
+      "阑尾",
+      "阑尾根部",
+      "阑尾系膜",
+      "阑尾动脉",
+      "盲肠",
+      "回肠末端",
+      "大网膜",
+      "腹盆腔积液/脓液",
+      "粪石"
+    ],
+    "instrument_pool_zh": [
+      "穿刺套管(Trocar)",
+      "无损伤抓钳",
+      "分离钳",
+      "超声刀",
+      "双极电凝钳",
+      "单极电钩",
+      "施夹器(Hem-o-lok)",
+      "套扎圈(Endoloop)",
+      "腔镜剪刀",
+      "直线切割吻合器",
+      "冲洗吸引管",
+      "一次性取物袋"
+    ],
+    "finding_pool_zh": [
+      "阑尾充血肿胀",
+      "阑尾化脓坏疽",
+      "阑尾穿孔",
+      "见粪石",
+      "盆腔积脓",
+      "根部双夹/套扎确切",
+      "冲洗吸引干净"
+    ],
     "extra_l2_events": [
-      {"id": "appendix_transected", "category": "irreversible", "label_zh": "阑尾根部离断", "color": "#f43f5e", "hint": "阑尾根部剪断或吻合器击发离断瞬间"}
+      {
+        "id": "appendix_transected",
+        "category": "irreversible",
+        "label_zh": "阑尾根部离断",
+        "color": "#f43f5e",
+        "hint": "阑尾根部剪断或吻合器击发离断瞬间"
+      }
     ],
     "phase_ui": {
-      "A_P1_access_exploration": {"short_zh": "A01 探查寻阑尾", "color": "#38bdf8"},
-      "A_P2_adhesiolysis_mobilization": {"short_zh": "A02 粘连游离", "color": "#818cf8"},
-      "A_P3_mesoappendix_division": {"short_zh": "A03 系膜血管", "color": "#f59e0b"},
-      "A_P4_appendix_base_ligation_transection": {"short_zh": "A04 根部离断", "color": "#f43f5e"},
-      "A_P5_specimen_retrieval": {"short_zh": "A05 装袋取出", "color": "#a855f7"},
-      "A_P6_irrigation_inspection_closure": {"short_zh": "A06 冲洗关腹", "color": "#14b8a6"}
+      "A_P1_access_exploration": {
+        "short_zh": "A01 探查寻阑尾",
+        "color": "#38bdf8"
+      },
+      "A_P2_adhesiolysis_mobilization": {
+        "short_zh": "A02 粘连游离",
+        "color": "#818cf8"
+      },
+      "A_P3_mesoappendix_division": {
+        "short_zh": "A03 系膜血管",
+        "color": "#f59e0b"
+      },
+      "A_P4_appendix_base_ligation_transection": {
+        "short_zh": "A04 根部离断",
+        "color": "#f43f5e"
+      },
+      "A_P5_specimen_retrieval": {
+        "short_zh": "A05 装袋取出",
+        "color": "#a855f7"
+      },
+      "A_P6_irrigation_inspection_closure": {
+        "short_zh": "A7 复查关腹",
+        "color": "#14b8a6"
+      },
+      "A_P7_intraop_hemostasis_cleaning": {
+        "short_zh": "A6 术中止血冲洗",
+        "color": "#ef4444"
+      }
     }
   }
 }

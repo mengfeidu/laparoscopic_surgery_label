@@ -4,7 +4,12 @@
   "procedure_code": "laparoscopic_cholecystectomy_lcbde",
   "procedure_name_en": "Laparoscopic Cholecystectomy + Common Bile Duct Exploration + T-Tube (LC + LCBDE)",
   "procedure_name_zh": "腹腔镜胆囊切除 + 胆总管探查取石 + T管引流（LC + LCBDE，13 阶段）",
-  "kb_references": ["NM407", "NM408", "NM409", "NM410"],
+  "kb_references": [
+    "NM407",
+    "NM408",
+    "NM409",
+    "NM410"
+  ],
   "triplet_spec_path": null,
   "supports_mediated_target": true,
   "video_profile": {
@@ -29,19 +34,97 @@
     ]
   },
   "phases": [
-    {"code": "L_P01_port_placement", "phase_id": 0, "en_name": "port-placement", "name_zh": "建立戳孔与手术入路", "definition": "建立气腹、腹壁穿刺置入各操作套管（Trocar）及初始腹腔探查。"},
-    {"code": "L_P02_adhesiolysis", "phase_id": 1, "en_name": "adhesiolysis", "name_zh": "胆囊及肝门周围粘连分离", "definition": "分离大网膜、十二指肠、横结肠或腹壁与胆囊及肝十二指肠韧带周围粘连。"},
-    {"code": "L_P03_calot_dissection", "phase_id": 2, "en_name": "calot-dissection", "name_zh": "胆囊三角解剖与管道裸化", "definition": "解剖胆囊前后三角，游离裸化胆囊管、胆囊动脉及三管关系（含离断前预施夹，不含离断）。"},
-    {"code": "L_P04_vessel_duct_transection", "phase_id": 3, "en_name": "vessel-duct-transection", "name_zh": "胆囊血管与胆囊管夹闭及离断", "definition": "对胆囊动脉、小静脉分支或胆囊管施夹/凝闭并剪断离断（注意：部分术者暂留胆囊管牵引胆总管，不强求一定早于 L_P06）。"},
-    {"code": "L_P05_gallbladder_bed_dissection", "phase_id": 4, "en_name": "gallbladder-bed-dissection", "name_zh": "胆囊床游离与胆囊切除", "definition": "将胆囊从肝脏胆囊床上逐步剥离切除（可在探查前或探查后完成）。"},
-    {"code": "L_P06_cbd_exposure_incision", "phase_id": 5, "en_name": "cbd-exposure-and-incision", "name_zh": "胆总管显露、穿刺确认与切开", "definition": "显露肝十二指肠韧带前壁胆总管，必要时细针穿刺抽吸胆汁确认，纵行切开胆总管前壁。"},
-    {"code": "L_P07_choledochoscopy_lithotripsy", "phase_id": 6, "en_name": "choledochoscopy-and-lithotripsy", "name_zh": "胆道镜探查与取石", "definition": "置入纤维/电子胆道镜探查肝内外胆管，网篮套取、冲洗、钳取或碎石清除结石并确认通畅。"},
-    {"code": "L_P08_ttube_placement", "phase_id": 7, "en_name": "ttube-placement", "name_zh": "T型引流管修剪与置入胆总管", "definition": "将修剪好的 T 型引流管送入腹腔并将短臂上下端准确置入胆总管切口内就位。"},
-    {"code": "L_P09_cbd_suturing", "phase_id": 8, "en_name": "cbd-suturing-and-leak-test", "name_zh": "胆总管缝合闭合与注水检漏", "definition": "持针器间断或连续缝合闭合胆总管前壁切口、打结固定，并经 T 管注水检查确认无胆汁渗漏。"},
-    {"code": "L_P10_specimen_retrieval", "phase_id": 9, "en_name": "specimen-retrieval", "name_zh": "标本（胆囊/结石）装袋与取出", "definition": "将离体胆囊及结石装入取物袋并经戳孔完整取出体外。"},
-    {"code": "L_P11_hemostasis_cleaning", "phase_id": 10, "en_name": "hemostasis-and-cleaning", "name_zh": "独立止血、冲洗吸引与排烟", "definition": "术中独立成段的活动性出血止血（电凝/钳夹/纱布压迫）、冲洗吸引清理术野积液血块胆汁或排烟。"},
-    {"code": "L_P12_drain_placement", "phase_id": 11, "en_name": "abdominal-drain-placement", "name_zh": "腹腔引流管放置与体外引出", "definition": "经戳孔置入文氏孔/肝下腹腔引流管调整就位，并配合将 T 管长臂及腹腔引流管引出腹壁。"},
-    {"code": "L_P13_final_inspection_closure", "phase_id": 12, "en_name": "final-inspection-closure", "name_zh": "终末术野复查、清点纱布与撤镜关腹", "definition": "复查胆囊床、胆总管缝合口及全术野无渗血胆漏，确认纱布清点无误，直视下拔除各套管排气撤镜。"}
+    {
+      "code": "L_P01_port_placement",
+      "phase_id": 0,
+      "en_name": "port-placement",
+      "name_zh": "建立戳孔与手术入路",
+      "definition": "建立气腹、腹壁穿刺置入各操作套管（Trocar）及初始腹腔探查。"
+    },
+    {
+      "code": "L_P02_adhesiolysis",
+      "phase_id": 1,
+      "en_name": "adhesiolysis",
+      "name_zh": "胆囊及肝门周围粘连分离",
+      "definition": "分离大网膜、十二指肠、横结肠或腹壁与胆囊及肝十二指肠韧带周围粘连。"
+    },
+    {
+      "code": "L_P03_calot_dissection",
+      "phase_id": 2,
+      "en_name": "calot-dissection",
+      "name_zh": "胆囊三角解剖与管道裸化",
+      "definition": "解剖胆囊前后三角，游离裸化胆囊管、胆囊动脉及三管关系（含离断前预施夹，不含离断）。"
+    },
+    {
+      "code": "L_P04_vessel_duct_transection",
+      "phase_id": 3,
+      "en_name": "vessel-duct-transection",
+      "name_zh": "胆囊血管与胆囊管夹闭及离断",
+      "definition": "对胆囊动脉、小静脉分支或胆囊管施夹/凝闭并剪断离断（注意：部分术者暂留胆囊管牵引胆总管，不强求一定早于 L_P06）。"
+    },
+    {
+      "code": "L_P05_gallbladder_bed_dissection",
+      "phase_id": 4,
+      "en_name": "gallbladder-bed-dissection",
+      "name_zh": "胆囊床游离与胆囊切除",
+      "definition": "将胆囊从肝脏胆囊床上逐步剥离切除（可在探查前或探查后完成）。"
+    },
+    {
+      "code": "L_P06_cbd_exposure_incision",
+      "phase_id": 5,
+      "en_name": "cbd-exposure-and-incision",
+      "name_zh": "胆总管显露、穿刺确认与切开",
+      "definition": "显露肝十二指肠韧带前壁胆总管，必要时细针穿刺抽吸胆汁确认，纵行切开胆总管前壁（若行经胆囊管取石 LTCBDE 未切开胆总管，直接跳过本阶段进入 L07）。"
+    },
+    {
+      "code": "L_P07_choledochoscopy_lithotripsy",
+      "phase_id": 6,
+      "en_name": "choledochoscopy-and-lithotripsy",
+      "name_zh": "胆道镜探查与取石",
+      "definition": "置入纤维/电子胆道镜探查肝内外胆管，网篮套取、冲洗、钳取或碎石清除结石并确认通畅。"
+    },
+    {
+      "code": "L_P08_ttube_placement",
+      "phase_id": 7,
+      "en_name": "ttube-placement",
+      "name_zh": "T型引流管修剪与置入胆总管",
+      "definition": "将修剪好的 T 型引流管送入腹腔并将短臂上下端准确置入胆总管切口内就位（若行胆总管一期缝合未放 T 管，直接跳过本阶段进入 L09）。"
+    },
+    {
+      "code": "L_P09_cbd_suturing",
+      "phase_id": 8,
+      "en_name": "cbd-suturing-and-leak-test",
+      "name_zh": "胆总管缝合闭合与注水检漏",
+      "definition": "持针器间断或连续缝合闭合胆总管前壁切口、打结固定，并经 T 管注水检查确认无胆汁渗漏。"
+    },
+    {
+      "code": "L_P10_specimen_retrieval",
+      "phase_id": 9,
+      "en_name": "specimen-retrieval",
+      "name_zh": "标本（胆囊/结石）装袋与取出",
+      "definition": "将离体胆囊及结石装入取物袋并经戳孔完整取出体外。"
+    },
+    {
+      "code": "L_P11_hemostasis_cleaning",
+      "phase_id": 10,
+      "en_name": "hemostasis-and-cleaning",
+      "name_zh": "独立止血、冲洗吸引与排烟",
+      "definition": "术中独立成段的活动性出血止血（电凝/钳夹/纱布压迫）、冲洗吸引清理术野积液血块胆汁或排烟。"
+    },
+    {
+      "code": "L_P12_drain_placement",
+      "phase_id": 11,
+      "en_name": "abdominal-drain-placement",
+      "name_zh": "腹腔引流管放置与体外引出",
+      "definition": "经戳孔置入文氏孔/肝下腹腔引流管调整就位，并配合将 T 管长臂及腹腔引流管引出腹壁。"
+    },
+    {
+      "code": "L_P13_final_inspection_closure",
+      "phase_id": 12,
+      "en_name": "final-inspection-closure",
+      "name_zh": "终末术野复查、清点纱布与撤镜关腹",
+      "definition": "复查胆囊床、胆总管缝合口及全术野无渗血胆漏，确认纱布清点无误，直视下拔除各套管排气撤镜。"
+    }
   ],
   "workflow_dag": {
     "switch_penalty": 22.0,
@@ -49,37 +132,132 @@
     "start_skip_penalty": 15.0,
     "max_free_start_index": 2,
     "free_forward_jumps": [
-      ["L_P03_calot_dissection", "L_P06_cbd_exposure_incision"],
-      ["L_P04_vessel_duct_transection", "L_P06_cbd_exposure_incision"],
-      ["L_P07_choledochoscopy_lithotripsy", "L_P09_cbd_suturing"]
+      [
+        "L_P03_calot_dissection",
+        "L_P06_cbd_exposure_incision"
+      ],
+      [
+        "L_P04_vessel_duct_transection",
+        "L_P06_cbd_exposure_incision"
+      ],
+      [
+        "L_P07_choledochoscopy_lithotripsy",
+        "L_P09_cbd_suturing"
+      ]
     ],
     "allowed_backward_edges": [
-      ["L_P09_cbd_suturing", "L_P05_gallbladder_bed_dissection", 18.0],
-      ["L_P11_hemostasis_cleaning", "L_P03_calot_dissection", 25.0],
-      ["L_P11_hemostasis_cleaning", "L_P06_cbd_exposure_incision", 25.0],
-      ["L_P11_hemostasis_cleaning", "L_P09_cbd_suturing", 25.0]
+      [
+        "L_P09_cbd_suturing",
+        "L_P05_gallbladder_bed_dissection",
+        18.0
+      ],
+      [
+        "L_P11_hemostasis_cleaning",
+        "L_P03_calot_dissection",
+        25.0
+      ],
+      [
+        "L_P11_hemostasis_cleaning",
+        "L_P06_cbd_exposure_incision",
+        25.0
+      ],
+      [
+        "L_P11_hemostasis_cleaning",
+        "L_P09_cbd_suturing",
+        25.0
+      ]
     ]
   },
   "instruments": [
-    {"name": "grasper", "appearance": "无损伤抓钳"},
-    {"name": "dissector", "appearance": "分离钳"},
-    {"name": "hook", "appearance": "单极电钩"},
-    {"name": "bipolar", "appearance": "双极电凝钳"},
-    {"name": "scissors", "appearance": "腔镜剪刀"},
-    {"name": "clipper", "appearance": "施夹器"},
-    {"name": "choledochoscope", "appearance": "胆道镜"},
-    {"name": "stone_basket", "appearance": "取石网篮 / 导丝"},
-    {"name": "needle_holder", "appearance": "持针器"},
-    {"name": "irrigator", "appearance": "冲洗吸引器"}
+    {
+      "name": "grasper",
+      "appearance": "无损伤抓钳"
+    },
+    {
+      "name": "dissector",
+      "appearance": "分离钳"
+    },
+    {
+      "name": "hook",
+      "appearance": "单极电钩"
+    },
+    {
+      "name": "bipolar",
+      "appearance": "双极电凝钳"
+    },
+    {
+      "name": "scissors",
+      "appearance": "腔镜剪刀"
+    },
+    {
+      "name": "clipper",
+      "appearance": "施夹器"
+    },
+    {
+      "name": "choledochoscope",
+      "appearance": "胆道镜"
+    },
+    {
+      "name": "stone_basket",
+      "appearance": "取石网篮 / 导丝"
+    },
+    {
+      "name": "needle_holder",
+      "appearance": "持针器"
+    },
+    {
+      "name": "irrigator",
+      "appearance": "冲洗吸引器"
+    }
   ],
-  "verbs": ["grasp", "retract", "dissect", "coagulate", "clip", "cut", "needle_drive", "pull_suture", "tie_knot", "explore_extract_stone", "place_material", "aspirate", "irrigate", "pack"],
+  "verbs": [
+    "grasp",
+    "retract",
+    "dissect",
+    "coagulate",
+    "clip",
+    "cut",
+    "needle_drive",
+    "pull_suture",
+    "tie_knot",
+    "explore_extract_stone",
+    "place_material",
+    "aspirate",
+    "irrigate",
+    "pack"
+  ],
   "targets": [
-    "gallbladder", "cystic_duct", "cystic_artery", "common_bile_duct", "cbd_incision",
-    "gallstone", "liver_bed", "hepatoduodenal_ligament", "t_tube", "drain_tube",
-    "suture_needle", "suture_thread", "gauze", "clip", "retrieval_bag", "blood_fluid", "specimen"
+    "gallbladder",
+    "cystic_duct",
+    "cystic_artery",
+    "common_bile_duct",
+    "cbd_incision",
+    "gallstone",
+    "liver_bed",
+    "hepatoduodenal_ligament",
+    "t_tube",
+    "drain_tube",
+    "suture_needle",
+    "suture_thread",
+    "gauze",
+    "clip",
+    "retrieval_bag",
+    "blood_fluid",
+    "specimen"
   ],
-  "critical_verbs": ["clip", "cut", "needle_drive", "explore_extract_stone", "place_material", "pack"],
-  "brief_verbs": ["coagulate", "aspirate", "irrigate"],
+  "critical_verbs": [
+    "clip",
+    "cut",
+    "needle_drive",
+    "explore_extract_stone",
+    "place_material",
+    "pack"
+  ],
+  "brief_verbs": [
+    "coagulate",
+    "aspirate",
+    "irrigate"
+  ],
   "operational_verb_rules": [
     "LC+LCBDE 具有非单调执行特征：胆囊床切除（L_P05）可在胆道探查前或缝合后完成。",
     "T管置入（L_P08）、胆总管缝合（L_P09）与腹腔引流管放置（L_P12）为三个独立阶段，不可混淆。",
@@ -89,49 +267,161 @@
     "[LC+LCBDE 专项] 严格区分胆囊管（cystic_duct）与胆总管（common_bile_duct），以及胆道内 T 型管（t_tube）与腹腔引流管（drain_tube）。"
   ],
   "phase_action_constraints": {
-    "pack_allowed_phases": ["L_P10_specimen_retrieval", "L_P13_final_inspection_closure"],
-    "clip_forbidden_phases": ["L_P01_port_placement"],
-    "cut_forbidden_phases": ["L_P01_port_placement"]
+    "pack_allowed_phases": [
+      "L_P10_specimen_retrieval",
+      "L_P13_final_inspection_closure"
+    ],
+    "clip_forbidden_phases": [
+      "L_P01_port_placement"
+    ],
+    "cut_forbidden_phases": [
+      "L_P01_port_placement"
+    ]
   },
   "studio_meta": {
     "specialty_zh": "肝胆外科",
     "short_name_zh": "LC + LCBDE (胆囊+胆总管探查+T管)",
-    "default_target_groups": ["胆道", "通用解剖", "通用耗材/介质"],
+    "default_target_groups": [
+      "胆道",
+      "通用解剖",
+      "通用耗材/介质"
+    ],
     "anatomy_pool_zh": [
-      "胆囊", "胆囊颈/哈特曼袋", "胆囊管", "胆囊动脉", "胆囊三角",
-      "胆总管", "胆总管前壁切口", "肝总管", "肝十二指肠韧带", "肝床/胆囊床",
-      "大网膜", "十二指肠", "结石", "T型引流管", "腹腔引流管", "文氏孔", "腹壁戳孔"
+      "胆囊",
+      "胆囊颈/哈特曼袋",
+      "胆囊管",
+      "胆囊动脉",
+      "胆囊三角",
+      "胆总管",
+      "胆总管前壁切口",
+      "肝总管",
+      "肝十二指肠韧带",
+      "肝床/胆囊床",
+      "大网膜",
+      "十二指肠",
+      "结石",
+      "T型引流管",
+      "腹腔引流管",
+      "文氏孔",
+      "腹壁戳孔"
     ],
     "instrument_pool_zh": [
-      "穿刺套管(Trocar)", "无损伤抓钳", "分离钳", "单极电钩", "双极电凝钳",
-      "腔镜剪刀", "施夹器(钛夹/Hem-o-lok)", "冲洗吸引管", "胆道镜",
-      "取石网篮/导丝", "持针器", "缝针缝线", "T型引流管", "腹腔引流管", "纱布", "一次性取物袋"
+      "穿刺套管(Trocar)",
+      "无损伤抓钳",
+      "分离钳",
+      "单极电钩",
+      "双极电凝钳",
+      "腔镜剪刀",
+      "施夹器(钛夹/Hem-o-lok)",
+      "冲洗吸引管",
+      "胆道镜",
+      "取石网篮/导丝",
+      "持针器",
+      "缝针缝线",
+      "T型引流管",
+      "腹腔引流管",
+      "纱布",
+      "一次性取物袋"
     ],
     "finding_pool_zh": [
-      "粘连明显", "胆总管扩张", "见胆管结石", "结石完整取出", "胆道镜确认无残石",
-      "胆汁流出/溢出", "活动性出血", "电凝止血完成", "纱布压迫止血",
-      "T管置入位置满意", "胆总管缝合确切无渗漏", "注水检漏阴性", "腹腔引流管就位", "清点纱布无误"
+      "粘连明显",
+      "胆总管扩张",
+      "见胆管结石",
+      "结石完整取出",
+      "胆道镜确认无残石",
+      "胆汁流出/溢出",
+      "活动性出血",
+      "电凝止血完成",
+      "纱布压迫止血",
+      "T管置入位置满意",
+      "胆总管缝合确切无渗漏",
+      "注水检漏阴性",
+      "腹腔引流管就位",
+      "清点纱布无误"
     ],
     "extra_l2_events": [
-      {"id": "cbd_incision", "category": "irreversible", "label_zh": "胆总管切开", "color": "#d946ef", "hint": "开始纵行切开胆总管前壁瞬间"},
-      {"id": "choledochoscope_entry", "category": "biliary", "label_zh": "胆道镜入管", "color": "#06b6d4", "hint": "胆道镜进入胆总管切口开始管腔探查瞬间"},
-      {"id": "stone_extracted", "category": "biliary", "label_zh": "结石取出", "color": "#0ea5e9", "hint": "网篮/钳夹/冲洗将胆管结石取出切口瞬间"},
-      {"id": "ttube_inserted", "category": "biliary", "label_zh": "T管置入胆总管", "color": "#3b82f6", "hint": "T型引流管短臂置入胆总管就位瞬间"}
+      {
+        "id": "cbd_incision",
+        "category": "irreversible",
+        "label_zh": "胆总管切开",
+        "color": "#d946ef",
+        "hint": "开始纵行切开胆总管前壁瞬间"
+      },
+      {
+        "id": "choledochoscope_entry",
+        "category": "biliary",
+        "label_zh": "胆道镜入管",
+        "color": "#06b6d4",
+        "hint": "胆道镜进入胆总管切口开始管腔探查瞬间"
+      },
+      {
+        "id": "stone_extracted",
+        "category": "biliary",
+        "label_zh": "结石取出",
+        "color": "#0ea5e9",
+        "hint": "网篮/钳夹/冲洗将胆管结石取出切口瞬间"
+      },
+      {
+        "id": "ttube_inserted",
+        "category": "biliary",
+        "label_zh": "T管置入胆总管",
+        "color": "#3b82f6",
+        "hint": "T型引流管短臂置入胆总管就位瞬间"
+      }
     ],
     "phase_ui": {
-      "L_P01_port_placement": {"short_zh": "L01 建孔入路", "color": "#38bdf8"},
-      "L_P02_adhesiolysis": {"short_zh": "L02 粘连分离", "color": "#818cf8"},
-      "L_P03_calot_dissection": {"short_zh": "L03 胆囊三角", "color": "#c084fc"},
-      "L_P04_vessel_duct_transection": {"short_zh": "L04 血管管离断", "color": "#f43f5e"},
-      "L_P05_gallbladder_bed_dissection": {"short_zh": "L05 胆囊床剥离", "color": "#f59e0b"},
-      "L_P06_cbd_exposure_incision": {"short_zh": "L06 胆总管切开", "color": "#ec4899"},
-      "L_P07_choledochoscopy_lithotripsy": {"short_zh": "L07 胆道镜取石", "color": "#06b6d4"},
-      "L_P08_ttube_placement": {"short_zh": "L08 T管置入", "color": "#3b82f6"},
-      "L_P09_cbd_suturing": {"short_zh": "L09 胆总管缝合", "color": "#22c55e"},
-      "L_P10_specimen_retrieval": {"short_zh": "L10 标本取出", "color": "#a855f7"},
-      "L_P11_hemostasis_cleaning": {"short_zh": "L11 止血冲洗", "color": "#ef4444"},
-      "L_P12_drain_placement": {"short_zh": "L12 放腹腔引流", "color": "#14b8a6"},
-      "L_P13_final_inspection_closure": {"short_zh": "L13 复查撤镜", "color": "#64748b"}
+      "L_P01_port_placement": {
+        "short_zh": "L01 建孔入路",
+        "color": "#38bdf8"
+      },
+      "L_P02_adhesiolysis": {
+        "short_zh": "L02 粘连分离",
+        "color": "#818cf8"
+      },
+      "L_P03_calot_dissection": {
+        "short_zh": "L03 胆囊三角",
+        "color": "#c084fc"
+      },
+      "L_P04_vessel_duct_transection": {
+        "short_zh": "L04 动脉/胆囊管离断",
+        "color": "#f43f5e"
+      },
+      "L_P05_gallbladder_bed_dissection": {
+        "short_zh": "L05 胆囊床剥离",
+        "color": "#f59e0b"
+      },
+      "L_P06_cbd_exposure_incision": {
+        "short_zh": "L06 胆总管切开",
+        "color": "#ec4899"
+      },
+      "L_P07_choledochoscopy_lithotripsy": {
+        "short_zh": "L07 胆道镜取石",
+        "color": "#06b6d4"
+      },
+      "L_P08_ttube_placement": {
+        "short_zh": "L08 T管置入",
+        "color": "#3b82f6"
+      },
+      "L_P09_cbd_suturing": {
+        "short_zh": "L09 胆总管缝合",
+        "color": "#22c55e"
+      },
+      "L_P10_specimen_retrieval": {
+        "short_zh": "L10 标本取出",
+        "color": "#a855f7"
+      },
+      "L_P11_hemostasis_cleaning": {
+        "short_zh": "L11 止血冲洗",
+        "color": "#ef4444"
+      },
+      "L_P12_drain_placement": {
+        "short_zh": "L12 放腹腔引流",
+        "color": "#14b8a6"
+      },
+      "L_P13_final_inspection_closure": {
+        "short_zh": "L13 复查撤镜",
+        "color": "#64748b"
+      }
     }
   }
 }

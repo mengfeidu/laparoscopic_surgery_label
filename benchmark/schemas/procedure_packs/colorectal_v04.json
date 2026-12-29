@@ -4,7 +4,28 @@
   "procedure_code": "laparoscopic_colorectal_resection",
   "procedure_name_en": "Laparoscopic Colorectal Resection (V0.4 Clinical KB Template)",
   "procedure_name_zh": "腹腔镜结直肠癌手术（对接 V0.4 知识库 CM401-CM417 / NM408-NM410）",
-  "kb_references": ["CM401", "CM402", "CM403", "CM404", "CM405", "CM406", "CM407", "CM408", "CM409", "CM410", "CM411", "CM412", "CM413", "CM414", "CM415", "CM416", "CM417", "NM408", "NM409", "NM410"],
+  "kb_references": [
+    "CM401",
+    "CM402",
+    "CM403",
+    "CM404",
+    "CM405",
+    "CM406",
+    "CM407",
+    "CM408",
+    "CM409",
+    "CM410",
+    "CM411",
+    "CM412",
+    "CM413",
+    "CM414",
+    "CM415",
+    "CM416",
+    "CM417",
+    "NM408",
+    "NM409",
+    "NM410"
+  ],
   "triplet_spec_path": null,
   "supports_mediated_target": true,
   "video_profile": {
@@ -26,12 +47,55 @@
     ]
   },
   "phases": [
-    {"code": "C_P1_exploration_exposure", "phase_id": 0, "en_name": "exploration-and-exposure", "name_zh": "探查与小肠拨离显露", "definition": "腹腔探查、体位与小肠牵拉显露系膜根部及解剖标志。"},
-    {"code": "C_P2_central_vascular_ligation", "phase_id": 1, "en_name": "central-vascular-ligation", "name_zh": "中央血管解剖结扎与淋巴结清扫", "definition": "解剖裸化主要系膜血管（如 IMA/IMV、ICA/ICV、MCA 等）并施夹/结扎离断。"},
-    {"code": "C_P3_mesocolic_or_tme_dissection", "phase_id": 2, "en_name": "mesocolic-or-tme-dissection", "name_zh": "系膜平面游离（CME / TME）", "definition": "沿胚胎融合筋膜间隙（Toldt 筋膜 / 盆筋膜脏壁层 / Denonvilliers 筋膜）游离肠管与系膜并保护神经输尿管。"},
-    {"code": "C_P4_bowel_transection", "phase_id": 3, "en_name": "bowel-transection", "name_zh": "肠管裸化与离断", "definition": "裸化拟切线肠壁并使用切割吻合器离断肠管。"},
-    {"code": "C_P5_anastomosis_or_ostomy", "phase_id": 4, "en_name": "anastomosis-or-ostomy", "name_zh": "消化道吻合或造口构建", "definition": "完成端端/侧侧吻合、吻合口加固/漏气试验，或构建末端/袢式造口。"},
-    {"code": "C_P6_hemostasis_inspection_closure", "phase_id": 5, "en_name": "hemostasis-inspection-closure", "name_zh": "止血冲洗、标本取出与收尾", "definition": "冲洗吸引、止血复查、标本取出、引流管放置与撤镜。"}
+    {
+      "code": "C_P1_exploration_exposure",
+      "phase_id": 0,
+      "en_name": "exploration-and-exposure",
+      "name_zh": "探查与小肠拨离显露",
+      "definition": "腹腔探查、体位与小肠牵拉显露系膜根部及解剖标志。"
+    },
+    {
+      "code": "C_P2_central_vascular_ligation",
+      "phase_id": 1,
+      "en_name": "central-vascular-ligation",
+      "name_zh": "中央血管解剖结扎与淋巴结清扫",
+      "definition": "解剖裸化主要系膜血管（如 IMA/IMV、ICA/ICV、MCA 等）并施夹/结扎离断。"
+    },
+    {
+      "code": "C_P3_mesocolic_or_tme_dissection",
+      "phase_id": 2,
+      "en_name": "mesocolic-or-tme-dissection",
+      "name_zh": "系膜平面游离（CME / TME）",
+      "definition": "沿胚胎融合筋膜间隙（Toldt 筋膜 / 盆筋膜脏壁层 / Denonvilliers 筋膜）游离肠管与系膜并保护神经输尿管。"
+    },
+    {
+      "code": "C_P4_bowel_transection",
+      "phase_id": 3,
+      "en_name": "bowel-transection",
+      "name_zh": "肠管裸化与离断",
+      "definition": "裸化拟切线肠壁并使用切割吻合器离断肠管。"
+    },
+    {
+      "code": "C_P5_anastomosis_or_ostomy",
+      "phase_id": 4,
+      "en_name": "anastomosis-or-ostomy",
+      "name_zh": "消化道吻合或造口构建",
+      "definition": "完成端端/侧侧吻合、吻合口加固/漏气试验，或构建末端/袢式造口。"
+    },
+    {
+      "code": "C_P7_intraop_hemostasis_cleaning",
+      "phase_id": 5,
+      "en_name": "intraoperative-hemostasis-and-cleaning",
+      "name_zh": "术中独立止血、冲洗吸引与排烟",
+      "definition": "手术中途独立成段的活动性出血止血（电凝/钳夹/缝扎/纱布压迫）、吸引积血积液或大量排烟；与终末复查关腹解耦，可在任意阶段之间插入并可重复出现。"
+    },
+    {
+      "code": "C_P6_hemostasis_inspection_closure",
+      "phase_id": 6,
+      "en_name": "hemostasis-inspection-closure",
+      "name_zh": "止血冲洗、标本取出与收尾",
+      "definition": "冲洗吸引、止血复查、标本取出、引流管放置与撤镜。"
+    }
   ],
   "workflow_dag": {
     "switch_penalty": 30.0,
@@ -39,34 +103,155 @@
     "start_skip_penalty": 20.0,
     "max_free_start_index": 1,
     "free_forward_jumps": [
-      ["C_P2_central_vascular_ligation", "C_P4_bowel_transection"]
+      [
+        "C_P2_central_vascular_ligation",
+        "C_P4_bowel_transection"
+      ],
+      [
+        "C_P5_anastomosis_or_ostomy",
+        "C_P6_hemostasis_inspection_closure"
+      ],
+      [
+        "C_P2_central_vascular_ligation",
+        "C_P7_intraop_hemostasis_cleaning"
+      ],
+      [
+        "C_P3_mesocolic_or_tme_dissection",
+        "C_P7_intraop_hemostasis_cleaning"
+      ],
+      [
+        "C_P4_bowel_transection",
+        "C_P7_intraop_hemostasis_cleaning"
+      ],
+      [
+        "C_P5_anastomosis_or_ostomy",
+        "C_P7_intraop_hemostasis_cleaning"
+      ]
     ],
     "allowed_backward_edges": [
-      ["C_P3_mesocolic_or_tme_dissection", "C_P2_central_vascular_ligation", 35.0],
-      ["C_P6_hemostasis_inspection_closure", "C_P5_anastomosis_or_ostomy", 35.0]
+      [
+        "C_P3_mesocolic_or_tme_dissection",
+        "C_P2_central_vascular_ligation",
+        35.0
+      ],
+      [
+        "C_P6_hemostasis_inspection_closure",
+        "C_P5_anastomosis_or_ostomy",
+        35.0
+      ],
+      [
+        "C_P7_intraop_hemostasis_cleaning",
+        "C_P2_central_vascular_ligation",
+        24.0
+      ],
+      [
+        "C_P7_intraop_hemostasis_cleaning",
+        "C_P3_mesocolic_or_tme_dissection",
+        24.0
+      ],
+      [
+        "C_P7_intraop_hemostasis_cleaning",
+        "C_P4_bowel_transection",
+        24.0
+      ],
+      [
+        "C_P7_intraop_hemostasis_cleaning",
+        "C_P5_anastomosis_or_ostomy",
+        24.0
+      ]
     ]
   },
   "instruments": [
-    {"name": "grasper", "appearance": "无损伤肠钳/抓钳"},
-    {"name": "ultrasonic_shears", "appearance": "超声刀"},
-    {"name": "hook", "appearance": "单极电钩"},
-    {"name": "bipolar", "appearance": "双极电凝钳"},
-    {"name": "clipper", "appearance": "施夹器"},
-    {"name": "linear_stapler", "appearance": "直线切割吻合器"},
-    {"name": "circular_stapler", "appearance": "管型吻合器"},
-    {"name": "needle_holder", "appearance": "持针器"},
-    {"name": "scissors", "appearance": "腔镜剪刀"},
-    {"name": "irrigator", "appearance": "冲洗吸引器"}
+    {
+      "name": "grasper",
+      "appearance": "无损伤肠钳/抓钳"
+    },
+    {
+      "name": "ultrasonic_shears",
+      "appearance": "超声刀"
+    },
+    {
+      "name": "hook",
+      "appearance": "单极电钩"
+    },
+    {
+      "name": "bipolar",
+      "appearance": "双极电凝钳"
+    },
+    {
+      "name": "clipper",
+      "appearance": "施夹器"
+    },
+    {
+      "name": "linear_stapler",
+      "appearance": "直线切割吻合器"
+    },
+    {
+      "name": "circular_stapler",
+      "appearance": "管型吻合器"
+    },
+    {
+      "name": "needle_holder",
+      "appearance": "持针器"
+    },
+    {
+      "name": "scissors",
+      "appearance": "腔镜剪刀"
+    },
+    {
+      "name": "irrigator",
+      "appearance": "冲洗吸引器"
+    }
   ],
-  "verbs": ["grasp", "retract", "dissect", "coagulate", "seal_divide", "clip", "cut", "staple", "suture", "aspirate", "irrigate", "pack"],
+  "verbs": [
+    "grasp",
+    "retract",
+    "dissect",
+    "coagulate",
+    "seal_divide",
+    "clip",
+    "cut",
+    "staple",
+    "suture",
+    "aspirate",
+    "irrigate",
+    "pack"
+  ],
   "targets": [
-    "colon", "rectum", "mesocolon", "mesorectum",
-    "blood_vessel", "ima", "imv", "ica", "icv", "mca",
-    "ureter", "nerve_plexus", "fascia_plane", "anastomosis",
-    "omentum", "peritoneum", "gauze_or_sponge", "fluid", "suture_needle", "specimen_bag"
+    "colon",
+    "rectum",
+    "mesocolon",
+    "mesorectum",
+    "blood_vessel",
+    "ima",
+    "imv",
+    "ica",
+    "icv",
+    "mca",
+    "ureter",
+    "nerve_plexus",
+    "fascia_plane",
+    "anastomosis",
+    "omentum",
+    "peritoneum",
+    "gauze_or_sponge",
+    "fluid",
+    "suture_needle",
+    "specimen_bag"
   ],
-  "critical_verbs": ["clip", "cut", "staple", "suture", "pack"],
-  "brief_verbs": ["coagulate", "seal_divide", "aspirate", "irrigate"],
+  "critical_verbs": [
+    "clip",
+    "cut",
+    "staple",
+    "suture",
+    "pack"
+  ],
+  "brief_verbs": [
+    "coagulate",
+    "seal_divide",
+    "aspirate",
+    "irrigate"
+  ],
   "operational_verb_rules": [
     "`grasp` vs `retract`: 严格看夹持关系、张力与位移；抓钳抓持系膜牵引肠袢移动时，直接对象 `target` 是 `mesocolon`/`mesorectum` 而非肠壁本身（NM409）；并发多器械须独立扫描输出。",
     "`seal_divide` vs `dissect` vs `coagulate`: 超声刀凝断系膜血管/韧带输出 `seal_divide`；沿 Toldt/Gerota/盆筋膜平面游离输出 `dissect`（目标为 `fascia_plane` 或 `mesocolon`/`mesorectum`）；仅对出血点电凝止血输出 `coagulate`。",
@@ -82,36 +267,128 @@
     "[NM409 / NM410] 区分白光观察、ICG 灌注显像与病理切缘证据层；切勿以白光外观或荧光颜色替代病理/灌注临床结论。"
   ],
   "phase_action_constraints": {
-    "pack_allowed_phases": ["C_P6_hemostasis_inspection_closure"],
-    "pack_cooccurrence_targets": ["specimen_bag"],
+    "pack_allowed_phases": [
+      "C_P6_hemostasis_inspection_closure"
+    ],
+    "pack_cooccurrence_targets": [
+      "specimen_bag"
+    ],
     "pack_cooccurrence_pad_sec": 20.0,
-    "clip_forbidden_phases": ["C_P1_exploration_exposure"],
-    "cut_forbidden_phases": ["C_P1_exploration_exposure"],
+    "clip_forbidden_phases": [
+      "C_P1_exploration_exposure"
+    ],
+    "cut_forbidden_phases": [
+      "C_P1_exploration_exposure"
+    ],
     "duct_artery_clip_cut_anchor_phase": "C_P2_central_vascular_ligation",
-    "duct_artery_targets": ["ima", "imv", "ica", "icv", "mca"],
+    "duct_artery_targets": [
+      "ima",
+      "imv",
+      "ica",
+      "icv",
+      "mca"
+    ],
     "verifier_disambiguate_target_groups": [
-      ["ima", "imv", "ica", "icv", "mca", "blood_vessel"],
-      ["colon", "rectum", "mesocolon", "mesorectum", "fascia_plane", "anastomosis"]
+      [
+        "ima",
+        "imv",
+        "ica",
+        "icv",
+        "mca",
+        "blood_vessel"
+      ],
+      [
+        "colon",
+        "rectum",
+        "mesocolon",
+        "mesorectum",
+        "fascia_plane",
+        "anastomosis"
+      ]
     ],
     "anchor_pad_sec": 20.0
   },
   "studio_meta": {
     "specialty_zh": "胃肠外科",
     "short_name_zh": "结直肠癌手术 (V0.4)",
-    "default_target_groups": ["胃肠", "通用解剖", "通用耗材/介质"],
-    "anatomy_pool_zh": ["结肠", "直肠", "结肠系膜", "直肠系膜", "肠系膜下动脉(IMA)", "肠系膜下静脉(IMV)", "回结肠血管(ICA/ICV)", "中结肠血管(MCA)", "Toldt筋膜/盆筋膜平面", "输尿管", "盆自主神经丛", "吻合口"],
-    "instrument_pool_zh": ["无损伤肠钳", "超声刀", "单极电钩", "双极电凝钳", "施夹器", "直线切割吻合器", "管型吻合器", "持针器", "腔镜剪刀", "冲洗吸引管"],
-    "finding_pool_zh": ["输尿管显露保护良好", "自主神经保留完整", "血管高位结扎离断", "吻合器击发满意", "充气试漏阴性", "ICG荧光血运良好", "放置盆腔引流管"],
+    "default_target_groups": [
+      "胃肠",
+      "通用解剖",
+      "通用耗材/介质"
+    ],
+    "anatomy_pool_zh": [
+      "结肠",
+      "直肠",
+      "结肠系膜",
+      "直肠系膜",
+      "肠系膜下动脉(IMA)",
+      "肠系膜下静脉(IMV)",
+      "回结肠血管(ICA/ICV)",
+      "中结肠血管(MCA)",
+      "Toldt筋膜/盆筋膜平面",
+      "输尿管",
+      "盆自主神经丛",
+      "吻合口"
+    ],
+    "instrument_pool_zh": [
+      "无损伤肠钳",
+      "超声刀",
+      "单极电钩",
+      "双极电凝钳",
+      "施夹器",
+      "直线切割吻合器",
+      "管型吻合器",
+      "持针器",
+      "腔镜剪刀",
+      "冲洗吸引管"
+    ],
+    "finding_pool_zh": [
+      "输尿管显露保护良好",
+      "自主神经保留完整",
+      "血管高位结扎离断",
+      "吻合器击发满意",
+      "充气试漏阴性",
+      "ICG荧光血运良好",
+      "放置盆腔引流管"
+    ],
     "extra_l2_events": [
-      {"id": "anastomosis_leak_test", "category": "risk", "label_zh": "吻合口试漏/ICG检查", "color": "#06b6d4", "hint": "充气/注水试漏或 ICG 荧光灌注观察时刻"}
+      {
+        "id": "anastomosis_leak_test",
+        "category": "risk",
+        "label_zh": "吻合口试漏/ICG检查",
+        "color": "#06b6d4",
+        "hint": "充气/注水试漏或 ICG 荧光灌注观察时刻"
+      }
     ],
     "phase_ui": {
-      "C_P1_exploration_exposure": {"short_zh": "C1 探查显露", "color": "#38bdf8"},
-      "C_P2_central_vascular_ligation": {"short_zh": "C2 中央血管", "color": "#f43f5e"},
-      "C_P3_mesocolic_or_tme_dissection": {"short_zh": "C3 系膜游离", "color": "#c084fc"},
-      "C_P4_bowel_transection": {"short_zh": "C4 肠管离断", "color": "#f59e0b"},
-      "C_P5_anastomosis_or_ostomy": {"short_zh": "C5 吻合造口", "color": "#22c55e"},
-      "C_P6_hemostasis_inspection_closure": {"short_zh": "C6 止血取物收尾", "color": "#14b8a6"}
+      "C_P1_exploration_exposure": {
+        "short_zh": "C1 探查显露",
+        "color": "#38bdf8"
+      },
+      "C_P2_central_vascular_ligation": {
+        "short_zh": "C2 中央血管",
+        "color": "#f43f5e"
+      },
+      "C_P3_mesocolic_or_tme_dissection": {
+        "short_zh": "C3 系膜游离",
+        "color": "#c084fc"
+      },
+      "C_P4_bowel_transection": {
+        "short_zh": "C4 肠管离断",
+        "color": "#f59e0b"
+      },
+      "C_P5_anastomosis_or_ostomy": {
+        "short_zh": "C5 吻合造口",
+        "color": "#22c55e"
+      },
+      "C_P6_hemostasis_inspection_closure": {
+        "short_zh": "C7 取标复查关腹",
+        "color": "#14b8a6"
+      },
+      "C_P7_intraop_hemostasis_cleaning": {
+        "short_zh": "C6 术中止血冲洗",
+        "color": "#ef4444"
+      }
     }
   }
 }

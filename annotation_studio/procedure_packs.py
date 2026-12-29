@@ -37,6 +37,22 @@ DEFAULT_PHASE_PALETTE: list[str] = [
 ]
 
 
+# Universal intracorporeal fallback for unlisted / unexpected / ancillary surgical segments.
+COMMON_OTHER_SURGICAL_PHASE: dict[str, Any] = {
+    "code": "P99_other_surgical",
+    "name_zh": "其他腹腔内操作 / 特殊与意外处理",
+    "short_zh": "P99 其他/特殊操作",
+    "color": "#64748b",
+    "is_non_surgical": False,
+    "is_fallback": True,
+    "definition_zh": "腹腔内可见但不在本术式主干阶段中的操作：如胆囊穿刺抽液减压、术中胆道造影(IOC)/腹腔镜超声/ICG荧光、附带病灶处理/活检、意外脏器损伤应急修补、长时间等待/换孔或中转开腹准备（选中后请在下方「阶段细化名」写清具体内容）。",
+    "recommended_anatomy": ["靶器官", "腹膜", "邻近肠管", "粘连带"],
+    "recommended_instruments": ["无损伤抓钳", "冲洗吸引管", "单极电钩", "持针器"],
+    "recommended_findings": ["胆囊穿刺减压", "术中造影/超声", "附带操作/活检", "术中意外修补", "中转开腹准备"],
+    "hallucination_traps": ["仅写明画面真实可见的特殊操作，勿硬套主干阶段动作"],
+}
+
+
 # Strictly narrowed to extracorporeal / privacy / unreadable frames only.
 # Intracorporeal idle waiting stays inside its surgical phase (with optional `has_idle_wait`).
 COMMON_NON_SURGICAL_PHASE: dict[str, Any] = {
@@ -45,7 +61,7 @@ COMMON_NON_SURGICAL_PHASE: dict[str, Any] = {
     "short_zh": "P0 体外/隐私",
     "color": "#475569",
     "is_non_surgical": True,
-    "definition_zh": "仅限镜头拔出体外（无菌单/手术室画面）、擦拭镜头致画面完全不可辨或纯黑隐私帧；腹腔内清晰可见但暂时静止等待的画面归入对应手术阶段，不标 P0。",
+    "definition_zh": "仅限镜头拔出体外（无菌单/手术室画面）、擦拭镜头致画面完全不可辨或纯黑隐私帧；腹腔内清晰可见但暂时静止等待的画面归入对应手术阶段（或超长独立等待归入 P99），不标 P0。",
     "recommended_anatomy": ["非腹腔术野"],
     "recommended_instruments": ["腹腔镜镜头"],
     "recommended_findings": ["镜头拔出体外", "镜头起雾/擦镜完全不可辨", "纯黑隐私画面"],
@@ -236,6 +252,63 @@ COMMON_L3_ONTOLOGY: dict[str, Any] = {
         {"code": "partially_occluded", "label_zh": "部分遮挡/需结合上下文 (partially_occluded)"},
         {"code": "uncertain", "label_zh": "模糊/烟雾/不确定 (uncertain)"},
     ],
+    "retraction_qualities": [
+        {"code": "not_applicable", "label_zh": "非牵拉动作（主操作有效动作）"},
+        {"code": "effective_exposure", "label_zh": "辅助手：有效牵拉显露术野"},
+        {"code": "static_hold", "label_zh": "辅助手：静态维持张力（常规夹持）"},
+        {"code": "insufficient_exposure", "label_zh": "辅助手：暴露欠佳 / 需重新调整"},
+        {"code": "traction_injury_bleeding", "label_zh": "辅助手：牵拉不当致撕裂或出血（高危）"},
+    ],
+}
+
+SAFETY_CHECK_OPTIONS: list[dict[str, str]] = [
+    {"code": "not_applicable", "label_zh": "本段不涉及安全视野判定"},
+    {"code": "in_progress", "label_zh": "正在解剖显露中（尚未完全确认）"},
+    {"code": "achieved", "label_zh": "已达成（安全标志明确，可进入不可逆离断）"},
+    {"code": "not_achieved_risk", "label_zh": "未达成 / 存在解剖粘连或变异高风险"},
+]
+
+SPECIALTY_CLINICAL_EXPERIENCE_DEFAULTS: dict[str, dict[str, Any]] = {
+    "肝胆外科": {
+        "safety_check_label_zh": "CVS 关键安全视野是否达成",
+        "landmarks": ["胆囊后三角疏松间隙", "胆囊前三角", "胆囊颈/哈特曼袋", "胆囊板", "Rouvière沟", "十二指肠上缘", "肝总管汇合处"],
+        "risk_structures": ["肝总管", "右肝管", "胆总管", "右肝动脉", "门静脉", "十二指肠", "肝床迷走胆管/血管"],
+    },
+    "肝胆胰外科": {
+        "safety_check_label_zh": "主要出入肝/脾血管及胆胰管安全边界确认",
+        "landmarks": ["第一肝门", "Glisson肝蒂分叉", "肝静脉主干走行", "胰尾边界", "术中超声肿瘤切缘"],
+        "risk_structures": ["下腔静脉", "门静脉主干", "肝静脉撕裂大出血", "主胆管/左右肝管", "胰尾实质", "胃壁热损伤"],
+    },
+    "胃肠外科": {
+        "safety_check_label_zh": "筋膜平面 / 关键血管与吻合口安全确认",
+        "landmarks": ["胰腺上缘被膜", "胃左血管根部", "Toldt融合筋膜间隙", "盆筋膜脏壁层", "肠系膜下动脉根部(IMA)"],
+        "risk_structures": ["胰腺实质损伤", "肝总/脾动脉", "副/替代肝左动脉", "输尿管", "盆自主神经丛", "十二指肠残端/吻合口血运"],
+    },
+    "普外科": {
+        "safety_check_label_zh": "根部血管与邻近肠管安全确认",
+        "landmarks": ["盲肠结肠带汇合点", "阑尾根部与盲肠壁交界", "阑尾动脉主干"],
+        "risk_structures": ["盲肠壁热损伤/穿孔", "回肠末端", "右侧输尿管/髂血管"],
+    },
+    "普外科 / 疝与腹壁": {
+        "safety_check_label_zh": "肌耻骨孔显露与危险/疼痛三角避让确认",
+        "landmarks": ["腹壁下血管", "Cooper韧带(耻骨梳韧带)", "精索/输精管腹壁化平面", "Retzius/Bogros间隙"],
+        "risk_structures": ["髂外动静脉(危险三角)", "股外侧皮神经/生殖股神经(疼痛三角)", "输精管", "膀胱壁", "死亡冠血管"],
+    },
+    "泌尿外科": {
+        "safety_check_label_zh": "肾蒂动静脉与集合系统安全边界确认",
+        "landmarks": ["腰大肌前缘平面", "Gerota筋膜", "肾动脉/肾静脉分叉", "肿瘤假包膜边界"],
+        "risk_structures": ["肾静脉/下腔静脉", "副肾动脉", "肾上腺", "输尿管", "集合系统漏尿", "腹膜/肠管"],
+    },
+    "妇科": {
+        "safety_check_label_zh": "下推膀胱与双侧输尿管安全距离确认",
+        "landmarks": ["膀胱子宫反折腹膜", "举宫杯阴道穹窿缘", "子宫动脉上行支", "盆壁输尿管走行"],
+        "risk_structures": ["双侧输尿管热损伤", "膀胱后壁", "直肠前壁", "髂内血管分支"],
+    },
+    "通用 / 跨专科兜底": {
+        "safety_check_label_zh": "关键解剖安全视野 / 安全边界是否达成",
+        "landmarks": ["目标器官解剖边界", "主要供应血管蒂", "疏松筋膜分离间隙", "邻近标志脏器"],
+        "risk_structures": ["主干动脉/静脉", "邻近空腔脏器(肠管/胃/膀胱)", "重要管道(胆管/输尿管)", "重要神经丛"],
+    },
 }
 
 
@@ -329,15 +402,20 @@ def _convert_json_pack_to_studio(raw: dict[str, Any]) -> dict[str, Any]:
                 "hallucination_traps": list(ui.get("hallucination_traps") or raw.get("clinical_kb_notes") or [])[:3],
             }
         )
+    studio_phases.append(dict(COMMON_OTHER_SURGICAL_PHASE))
     studio_phases.append(dict(COMMON_NON_SURGICAL_PHASE))
 
     extra_l2 = list(studio.get("extra_l2_events") or [])
     key_events = _compose_pack_l2_events(extra_l2)
+    specialty_zh = str(studio.get("specialty_zh") or "通用 / 跨专科兜底")
+    exp_defaults = SPECIALTY_CLINICAL_EXPERIENCE_DEFAULTS.get(
+        specialty_zh, SPECIALTY_CLINICAL_EXPERIENCE_DEFAULTS["通用 / 跨专科兜底"]
+    )
 
     return {
         "pack_id": pack_id,
         "procedure_code": str(raw.get("procedure_code") or f"laparoscopic_{pack_id}"),
-        "specialty_zh": str(studio.get("specialty_zh") or "其他腹腔镜术式"),
+        "specialty_zh": specialty_zh,
         "name_zh": str(raw.get("procedure_name_zh") or pack_id),
         "short_zh": str(studio.get("short_name_zh") or raw.get("procedure_name_zh") or pack_id),
         "short_name_zh": str(studio.get("short_name_zh") or raw.get("procedure_name_zh") or pack_id),
@@ -349,6 +427,9 @@ def _convert_json_pack_to_studio(raw: dict[str, Any]) -> dict[str, Any]:
         "instrument_pool": instrument_pool,
         "finding_pool": finding_pool,
         "finding_presets": finding_pool,
+        "safety_check_label_zh": str(studio.get("safety_check_label_zh") or exp_defaults["safety_check_label_zh"]),
+        "landmark_pool": list(studio.get("landmark_pool") or exp_defaults["landmarks"]),
+        "risk_structure_pool": list(studio.get("risk_structure_pool") or exp_defaults["risk_structures"]),
         "key_events": key_events,
         "phases": studio_phases,
         "source_file": f"benchmark/schemas/procedure_packs/{pack_id}.json",
@@ -387,6 +468,7 @@ def get_all_packs() -> dict[str, Any]:
         "default_pack_id": default_id,
         "universal_key_events": UNIVERSAL_L2_KEY_EVENTS,
         "l1_relation_verbs": L1_RELATION_VERBS_ZH,
+        "safety_check_options": SAFETY_CHECK_OPTIONS,
         "l3_ontology": COMMON_L3_ONTOLOGY,
         "packs_source_dir": str(PROCEDURE_PACKS_DIR),
     }
