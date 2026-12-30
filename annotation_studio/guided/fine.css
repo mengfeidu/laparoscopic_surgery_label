@@ -1,0 +1,120 @@
+@import url("./common.css");
+
+/* Served on /fine: layers guided CaseSession controls & responsive polish on top of v3 single-stage L2/L3 studio.
+   Supports both Mist-Gray Light (default / body:not(.theme-soft-dark)) and Soft Slate Dark (body.theme-soft-dark). */
+
+body.guided-fine-mode.theme-soft-dark {
+  color-scheme: dark;
+  --bg: #15181d;
+  --panel: #1d2128;
+  --panel-2: #262b34;
+  --panel-3: #313742;
+  --border: #363d48;
+  --border-hi: #525b68;
+  --text-strong: #edf1f6;
+  --text: #dce2ea;
+  --text-dim: #a8b2bf;
+  --text-muted: #98a2b0;
+  --accent: #48dfcf;
+  --accent-soft: #1d3d3d;
+  --accent-border: #35847d;
+  --action: #48dfcf;
+  --action-hover: #73eddf;
+  --on-action: #072825;
+  --amber: #efc17a;
+  --amber-soft: #433323;
+}
+
+body.guided-fine-mode:not(.theme-soft-dark) {
+  color-scheme: light;
+  --bg: #e7ebef;
+  --panel: #f2f4f7;
+  --panel-2: #e4e9ee;
+  --panel-3: #dae0e7;
+  --border: #cdd5de;
+  --border-hi: #aeb9c6;
+  --text-strong: #232c38;
+  --text: #2f3845;
+  --text-dim: #536070;
+  --text-muted: #616f80;
+  --accent: #3d6386;
+  --accent-soft: #dce6ef;
+  --accent-border: #7f9db9;
+  --action: #3d6386;
+  --action-hover: #315270;
+  --on-action: #f5f7fa;
+  --amber: #8a5a18;
+  --amber-soft: #f5ead6;
+}
+
+body.guided-fine-mode {
+  font-variant-numeric: tabular-nums;
+}
+
+body.guided-fine-mode .topbar .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14.5px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+body.guided-fine-mode #overview {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  font-size: 12.5px;
+}
+
+body.guided-fine-mode #overview svg,
+body.guided-fine-mode #btnExport svg {
+  width: 15px;
+  height: 15px;
+}
+
+body.guided-fine-mode #btnExport {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+body.guided-fine-mode .step-pill.done-step .step-num {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+body.guided-fine-mode #saveState {
+  padding-inline: 6px;
+}
+
+body.guided-fine-mode .topbar .icon-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+@media (max-width: 1120px) {
+  body.guided-fine-mode .topbar .brand strong {
+    display: none;
+  }
+  body.guided-fine-mode .step-pill small {
+    display: none;
+  }
+}
+
+@media (max-width: 820px) {
+  body.guided-fine-mode .topbar {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 6px 8px;
+  }
+  body.guided-fine-mode .stage-stepper {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+  body.guided-fine-mode .workspace-main {
+    grid-template-columns: 1fr;
+  }
+}

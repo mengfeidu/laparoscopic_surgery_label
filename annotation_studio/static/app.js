@@ -40,6 +40,8 @@ const state = {
 let timeline = null;
 let videoEl = null;
 let pendingSeek = null;
+// The guided entry point (/fine) shares this editor. Only navigation and persistence differ.
+let guidedHost = null;
 
 function uid(prefix = "id") {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
@@ -91,6 +93,7 @@ function doUndo() {
   if (!state.undoStack.length) return;
   state.redoStack.push(deepClone(state.annotation));
   state.annotation = state.undoStack.pop();
+  guidedHost?.syncTemplate();
   rebuildPackMaps();
   ensureValidSelection();
   renderAll();
@@ -103,6 +106,7 @@ function doRedo() {
   if (!state.redoStack.length) return;
   state.undoStack.push(deepClone(state.annotation));
   state.annotation = state.redoStack.pop();
+  guidedHost?.syncTemplate();
   rebuildPackMaps();
   ensureValidSelection();
   renderAll();
@@ -117,13 +121,14 @@ function updateUndoButtons() {
 }
 
 function setSaveStatus(text, isBusy = false) {
-  const el = document.getElementById("saveStatus");
+  const el = document.getElementById("saveStatus") || document.getElementById("saveState");
   if (!el) return;
   el.textContent = text;
   el.style.color = isBusy ? "var(--warn)" : "var(--text-muted)";
 }
 
 function scheduleSave() {
+  if (guidedHost) return guidedHost.scheduleSave();
   setSaveStatus("待保存...", true);
   clearTimeout(state.saveTimer);
   state.saveTimer = setTimeout(saveNow, 550);
@@ -231,6 +236,11 @@ function updateHudAndPlayhead(followTimeline = false) {
 
 function setActiveStage(stage, opts = {}) {
   const { skipProcedureGate = false } = opts;
+  // In guided /fine mode, Step 1 (L1) and Procedure Confirmation live on the guided page (/).
+  if (guidedHost && stage === "l1") {
+    guidedHost.openOverview();
+    return;
+  }
   // Gate between L1 and L2: after rough viewing in L1, confirm surgery procedure before L2!
   if ((stage === "l2" || stage === "l3") && !skipProcedureGate && state.annotation && !state.annotation.procedure_confirmed) {
     openProcedureGateModal(stage);
@@ -317,8 +327,12 @@ function confirmProcedureGateSelection() {
 
 function getPhaseAtTime(sec) {
   const phases = state.annotation?.phases || [];
-  for (const p of phases) {
-    if (sec >= p.start_sec - 0.001 && sec <= p.end_sec + 0.001) return p;
+  for (let i = 0; i < phases.length; i++) {
+    const p = phases[i];
+    const isLast = i === phases.length - 1;
+    if (sec >= p.start_sec - 0.001 && (isLast ? sec <= p.end_sec + 0.001 : sec < p.end_sec - 0.0005)) {
+      return p;
+    }
   }
   return phases[0] || null;
 }
@@ -818,6 +832,13 @@ function renderL1Panel() {
   });
 }
 
+function isPhaseHighRisk(p) {
+  if (!p || p.is_non_surgical) return false;
+  if (p.precision_tier === "high_precision_key_window") return true;
+  const hrCodes = getCurrentPack()?.high_risk_phase_codes || [];
+  return !!(p.standard_phase_code && hrCodes.includes(p.standard_phase_code) && p.precision_tier !== "routine_segment_explicit");
+}
+
 function renderL2Panel() {
   normalizeLegacyL2Events();
   const evs = state.annotation.key_events || [];
@@ -826,39 +847,59 @@ function renderL2Panel() {
   const packEvents = pack.key_events || [];
   const presets = pack.l2_quick_presets || [];
 
-  document.getElementById("l2ProcedureName").textContent = pack.short_zh;
+  const confirmedTitle = (guidedHost && state.annotation?.l0_metadata?.procedure_name_zh) || pack.short_zh;
+  document.getElementById("l2ProcedureName").textContent = confirmedTitle;
 
   // 1. Render L1 -> L2 Phase Locator List!
   const onlyHr = !!document.getElementById("chkL2OnlyHighRisk")?.checked;
   const navList = document.getElementById("l2PhaseNavList");
   navList.innerHTML = "";
-  const shownPhases = phases.filter((p) => !p.is_non_surgical && (!onlyHr || p.precision_tier === "high_precision_key_window"));
+  const shownPhases = phases.filter((p) => !p.is_non_surgical && (!onlyHr || isPhaseHighRisk(p)));
   if (!shownPhases.length) {
-    navList.innerHTML = `<div class="muted-text sm-text">${onlyHr ? "尚未在 L1 标记高危精标段，请取消勾选查看全部阶段。" : "请先在第一步划分 L1 阶段。"}</div>`;
+    navList.innerHTML = `<div class="muted-text sm-text">${onlyHr ? "当前无高危精标段，可取消勾选查看全部阶段并用右侧 ★ 标记重点段。" : "请先在第一步划分 L1 阶段。"}</div>`;
   } else {
     for (const p of shownPhases) {
       const def = state.phaseDefMap[p.standard_phase_code];
-      const isHr = p.precision_tier === "high_precision_key_window";
+      const isHr = isPhaseHighRisk(p);
       const cnt = evs.filter((e) => e.linked_phase_id === p.id || (e.sec >= p.start_sec - 0.1 && e.sec <= p.end_sec + 0.1)).length;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "context-nav-item" + (state.l2FocusPhaseId === p.id ? " active" : "") + (isHr ? " high-risk" : "");
-      btn.innerHTML = `
+      const row = document.createElement("div");
+      row.className = "context-nav-item" + (state.l2FocusPhaseId === p.id ? " active" : "") + (isHr ? " high-risk" : "");
+      row.setAttribute("role", "button");
+      row.tabIndex = 0;
+      row.innerHTML = `
         <span class="context-nav-left">
           <span class="phase-dot" style="background:${def ? def.color : "#94a3b8"}"></span>
-          <span class="context-nav-name">${isHr ? "★ " : ""}${getPhaseDisplayName(p)}</span>
+          <span class="context-nav-name">${getPhaseDisplayName(p)}</span>
         </span>
-        <span class="context-nav-meta mono">${formatHms(p.start_sec)} · ${cnt} 点</span>
+        <span class="context-nav-right">
+          <span class="context-nav-meta mono">${formatHms(p.start_sec)} · ${cnt} 点</span>
+          <button type="button" class="star-toggle-btn${isHr ? " active" : ""}" title="${isHr ? "取消高危精标标记" : "标为高危精标段（便于 L2/L3 聚焦）"}" aria-label="切换高危精标段">${isHr ? "★" : "☆"}</button>
+        </span>
       `;
-      btn.addEventListener("click", () => {
+      row.querySelector(".star-toggle-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        pushUndo();
+        p.precision_tier = isHr ? "routine_segment_explicit" : "high_precision_key_window";
+        renderL2Panel();
+        timeline?.render(state);
+        scheduleSave();
+      });
+      const focusThisPhase = () => {
         state.l2FocusPhaseId = p.id;
         state.selectedPhaseId = p.id;
         seekGlobal(p.start_sec, false);
         timeline?.focusWindow(p.start_sec, p.end_sec, 0.12);
         renderL2Panel();
         timeline?.render(state);
+      };
+      row.addEventListener("click", focusThisPhase);
+      row.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          focusThisPhase();
+        }
       });
-      navList.appendChild(btn);
+      navList.appendChild(row);
     }
   }
 
@@ -1115,7 +1156,7 @@ function renderL3Panel() {
   // 1. Render L1 High-Risk + L2 Key Events Anchor Navigator!
   const anchorEl = document.getElementById("l3AnchorNavList");
   anchorEl.innerHTML = "";
-  const highRiskPhases = phases.filter((p) => p.precision_tier === "high_precision_key_window");
+  const highRiskPhases = phases.filter((p) => isPhaseHighRisk(p));
 
   if (!evs.length && !highRiskPhases.length) {
     anchorEl.innerHTML = `<div class="muted-text sm-text">前两步尚未标记高危段或 L2 关键点；你也可以直接拖动播放头并用 [ / ] 录制三元组。</div>`;
@@ -1282,25 +1323,38 @@ async function pollThumbnails(caseId) {
 }
 
 async function triggerExport() {
-  await saveNow();
+  if (!guidedHost) await saveNow();
   showToast("正在生成 L1/L2/L3 关联评测标注包...", 3000);
   try {
-    const res = await fetch(`/api/cases/${encodeURIComponent(state.caseId)}/export`, { method: "POST" });
+    const res = guidedHost
+      ? await guidedHost.exportBundle()
+      : await fetch(`/api/cases/${encodeURIComponent(state.caseId)}/export`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state.annotation),
+        });
     const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || "导出失败");
     const body = document.getElementById("exportResultBody");
-    const links = Object.entries(data.download_urls || {})
-      .map(([name, url]) => `<div class="export-file-row"><span>${name}</span><a href="${url}" download>下载</a></div>`)
+    const fileItems = Array.isArray(data.files)
+      ? data.files
+      : Object.entries(data.download_urls || {}).map(([name, url]) => ({ name, url }));
+    const links = fileItems
+      .map((f) => `<div class="export-file-row"><span>${f.name}</span><a href="${f.url}" download="${f.name}">下载</a></div>`)
       .join("");
+    const phaseCount = data.phase_count ?? data.summary?.phase_count ?? 0;
+    const eventCount = data.key_event_count ?? data.summary?.key_event_count ?? 0;
+    const l3Count = data.l3_action_count ?? data.summary?.l3_action_count ?? 0;
     body.innerHTML = `
       <div class="sm-text">已保存至 <code>${data.export_dir}</code></div>
       <div class="sm-text muted-text mt-4">
-        L1 阶段 ${data.summary.phase_count} 段 · L2 关键点 ${data.summary.key_event_count} 条 · L3 三元组 ${data.summary.l3_action_count} 条
+        L1 阶段 ${phaseCount} 段 · L2 关键点 ${eventCount} 条 · L3 三元组 ${l3Count} 条
       </div>
       <div class="mt-8">${links}</div>
     `;
     document.getElementById("modalExport").classList.remove("hidden");
-  } catch (_) {
-    showToast("导出失败，请检查服务端日志");
+  } catch (err) {
+    showToast(`导出失败：${err?.message || "请检查服务端日志"}`);
   }
 }
 
@@ -1321,26 +1375,29 @@ async function loadCase(caseId) {
   ]);
   state.meta = await metaRes.json();
   state.annotation = await annRes.json();
+  if (guidedHost) await guidedHost.prepare();
   state.thumbs = [];
 
   rebuildPackMaps();
   ensureValidSelection();
 
-  // Always start cleanly at Step 1 (L1) when opening a case
   state.currentClipIdx = 0;
   state.globalTime = 0;
   const firstClip = state.meta.videos[0];
   videoEl.src = `/api/cases/${encodeURIComponent(caseId)}/video/${encodeURIComponent(firstClip.video_id)}`;
   videoEl.load();
 
-  setActiveStage("l1", { skipProcedureGate: true });
+  setActiveStage(guidedHost ? "l2" : "l1", { skipProcedureGate: true });
   pollThumbnails(caseId);
 }
 
 /* ==================== Event Bindings ==================== */
 
 function bindUiEvents() {
-  document.getElementById("caseSelect").addEventListener("change", (e) => loadCase(e.target.value));
+  document.getElementById("caseSelect").addEventListener("change", (e) => {
+    if (guidedHost) guidedHost.switchCase(e.target.value);
+    else loadCase(e.target.value);
+  });
 
   // Top 3-stage Stepper buttons
   document.querySelectorAll("[data-stage-btn]").forEach((btn) => {
@@ -1349,7 +1406,10 @@ function bindUiEvents() {
 
   // Step Footer Navigation Buttons
   document.getElementById("btnGoToL2").addEventListener("click", () => setActiveStage("l2"));
-  document.getElementById("btnBackToL1").addEventListener("click", () => setActiveStage("l1", { skipProcedureGate: true }));
+  document.getElementById("btnBackToL1").addEventListener("click", () => {
+    if (guidedHost) guidedHost.openOverview();
+    else setActiveStage("l1", { skipProcedureGate: true });
+  });
   document.getElementById("btnGoToL3").addEventListener("click", () => setActiveStage("l3"));
   document.getElementById("btnBackToL2").addEventListener("click", () => setActiveStage("l2", { skipProcedureGate: true }));
   document.getElementById("btnExportFromL3").addEventListener("click", triggerExport);
@@ -1357,10 +1417,13 @@ function bindUiEvents() {
 
   // Procedure Confirmation Gate (L1 -> L2, also accessible via "切换词表" / "修改术式")
   document.getElementById("btnSwitchPackInL1").addEventListener("click", () => openProcedureGateModal("l1"));
-  document.getElementById("btnChangeProcedure").addEventListener("click", () => openProcedureGateModal("l2"));
+  document.getElementById("btnChangeProcedure").addEventListener("click", () => {
+    if (guidedHost) guidedHost.openOverview();
+    else openProcedureGateModal("l2");
+  });
   document.getElementById("btnConfirmProcedureGate").addEventListener("click", confirmProcedureGateSelection);
 
-  // Soft Low-Contrast Theme Toggle
+  // Soft Low-Contrast Theme Toggle (synced with Guided L1 via localStorage "laparo_theme")
   const applyTheme = (mode) => {
     const isDark = mode === "soft-dark";
     document.body.classList.toggle("theme-soft-dark", isDark);
@@ -1368,9 +1431,10 @@ function bindUiEvents() {
     if (btn) btn.textContent = isDark ? "☀ 浅灰" : "☾ 深灰";
     localStorage.setItem("laparo_theme", isDark ? "soft-dark" : "soft-light");
   };
-  applyTheme(localStorage.getItem("laparo_theme") || "soft-light");
-  document.getElementById("btnThemeToggle").addEventListener("click", () => {
-    applyTheme(document.body.classList.contains("theme-soft-dark") ? "soft-light" : "soft-dark");
+  applyTheme(localStorage.getItem("laparo_theme") || (guidedHost ? "soft-dark" : "soft-light"));
+  document.getElementById("btnThemeToggle")?.addEventListener("click", () => {
+    const next = document.body.classList.contains("theme-soft-dark") ? "soft-light" : "soft-dark";
+    applyTheme(next);
   });
 
   // Examples Modal & generic modal close
@@ -1740,6 +1804,7 @@ async function bootstrap() {
   bindVideoEvents();
 
   timeline = new SurgicalTimeline({
+    minWidth: guidedHost ? 1 : 600,
     onSeek: (sec) => seekGlobal(sec),
     onZoomChange: (z) => {
       document.getElementById("zoomSlider").value = String(z);
@@ -1802,7 +1867,10 @@ async function bootstrap() {
     },
   });
 
-  const [packsRes, casesRes] = await Promise.all([fetch("/api/packs"), fetch("/api/cases")]);
+  const [packsRes, casesRes] = await Promise.all([
+    fetch(guidedHost ? "/api/studio/packs" : "/api/packs"),
+    fetch("/api/cases"),
+  ]);
   state.packsData = await packsRes.json();
   const casesJson = await casesRes.json();
   state.cases = casesJson.cases || [];
@@ -1819,9 +1887,34 @@ async function bootstrap() {
   initL3Controls();
   bindUiEvents();
 
-  if (state.cases.length) {
-    await loadCase(state.cases[0].case_id);
+  if (state.cases.length > 0) {
+    const first = guidedHost ? guidedHost.initialCase() : state.cases[0].case_id;
+    caseSel.value = first;
+    await loadCase(first);
+    guidedHost?.ready();
+  } else {
+    showToast("未在 data/ 目录发现任何 .mp4 视频病例", 5000);
   }
 }
 
-window.addEventListener("DOMContentLoaded", bootstrap);
+async function startApp() {
+  if (location.pathname === "/fine") {
+    const { createFineHost } = await import("/static/fine.mjs");
+    guidedHost = createFineHost({
+      state,
+      getVideoEl: () => videoEl,
+      setActiveStage,
+      seekGlobal,
+      rebuildPackMaps,
+    });
+    bootstrap().catch(guidedHost.failBoot);
+  } else {
+    bootstrap();
+  }
+}
+
+if (document.readyState === "loading") {
+  window.addEventListener("DOMContentLoaded", startApp);
+} else {
+  startApp();
+}

@@ -1536,3 +1536,39 @@ body[data-stage="l3"] .timeline-dock { height: 320px; }
 ::-webkit-scrollbar { width: 7px; height: 7px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 4px; }
+
+/* Stage-aware high-risk star toggle inside L2 phase locator */
+.context-nav-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.star-toggle-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.star-toggle-btn:hover {
+  background: var(--panel-3);
+  color: var(--amber);
+}
+.star-toggle-btn.active {
+  color: var(--amber);
+}
+
+/* Responsive desktop polish */
+.viewport-pane { min-width: 0; }
+@media (max-width: 1200px) {
+  .topbar { padding-inline: 8px; flex-wrap: wrap; row-gap: 5px; height: auto; }
+  .workspace-main { grid-template-columns: minmax(0, 1fr) 400px; }
+}
+@media (max-width: 870px), (max-height: 630px) {
+  html, body { overflow: auto; }
+  .app-shell { min-width: 870px; min-height: 630px; }
+}

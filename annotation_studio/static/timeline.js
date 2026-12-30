@@ -101,7 +101,7 @@ export class SurgicalTimeline {
   }
 
   getContentWidth() {
-    const base = Math.max(600, this.scrollEl.clientWidth - 2);
+    const base = Math.max(this.cb.minWidth ?? 600, this.scrollEl.clientWidth - 2);
     return Math.round(base * this.zoom);
   }
 
