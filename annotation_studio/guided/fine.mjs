@@ -143,7 +143,7 @@ export function createFineHost({state, getVideoEl, setActiveStage, seekGlobal, r
   }
 
   function ready() {
-    setActiveStage('l2', {skipProcedureGate: true});
+    setActiveStage(state.annotation.l2_confirmed ? 'l3' : 'l2', {skipProcedureGate: true});
     let position = session.doc.guide.fine_position || 0;
     try {
       const last = sessionStorage.getItem('fine-time:' + state.caseId);

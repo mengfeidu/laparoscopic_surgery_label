@@ -503,6 +503,7 @@ COMMON_L3_ONTOLOGY: dict[str, Any] = {
         # 4. HPB Liver / Spleen / Pancreas (肝胆胰)
         {"code": "liver_parenchyma", "label_zh": "肝实质/肝断面 (liver_parenchyma)", "group": "肝胆胰"},
         {"code": "glisson_pedicle", "label_zh": "Glisson 肝蒂 (glisson_pedicle)", "group": "肝胆胰"},
+        {"code": "bile_duct", "label_zh": "肝内/肝门部胆管 (bile_duct)", "group": "肝胆胰"},
         {"code": "hepatic_vein", "label_zh": "肝静脉 (hepatic_vein)", "group": "肝胆胰"},
         {"code": "portal_vein", "label_zh": "门静脉 (portal_vein)", "group": "肝胆胰"},
         {"code": "spleen", "label_zh": "脾脏 (spleen)", "group": "肝胆胰"},
@@ -510,6 +511,7 @@ COMMON_L3_ONTOLOGY: dict[str, Any] = {
         {"code": "pancreas", "label_zh": "胰腺/胰尾 (pancreas)", "group": "肝胆胰"},
         # 5. GI / Appendectomy (胃肠)
         {"code": "stomach", "label_zh": "胃壁 (stomach)", "group": "胃肠"},
+        {"code": "esophagus", "label_zh": "食管 (esophagus)", "group": "胃肠"},
         {"code": "duodenum", "label_zh": "十二指肠 (duodenum)", "group": "胃肠"},
         {"code": "jejunum_ileum", "label_zh": "小肠/空肠/回肠 (jejunum_ileum)", "group": "胃肠"},
         {"code": "appendix", "label_zh": "阑尾 (appendix)", "group": "胃肠"},
@@ -517,6 +519,7 @@ COMMON_L3_ONTOLOGY: dict[str, Any] = {
         {"code": "colon", "label_zh": "结肠/盲肠 (colon)", "group": "胃肠"},
         {"code": "rectum", "label_zh": "直肠 (rectum)", "group": "胃肠"},
         {"code": "mesocolon_mesorectum", "label_zh": "结直肠系膜 (mesocolon_mesorectum)", "group": "胃肠"},
+        {"code": "nerve_plexus", "label_zh": "自主神经丛 (nerve_plexus)", "group": "胃肠"},
         {"code": "major_gi_vessel", "label_zh": "胃肠主干血管(IMA/胃左等) (major_gi_vessel)", "group": "胃肠"},
         # 6. Hernia & Abdominal Wall (疝与腹壁)
         {"code": "hernia_sac", "label_zh": "疝囊 (hernia_sac)", "group": "疝与腹壁"},
@@ -526,14 +529,16 @@ COMMON_L3_ONTOLOGY: dict[str, Any] = {
         # 7. Urology & Gynecology (泌尿妇科)
         {"code": "kidney", "label_zh": "肾脏 (kidney)", "group": "泌尿妇科"},
         {"code": "renal_vessels", "label_zh": "肾动静脉 (renal_vessels)", "group": "泌尿妇科"},
+        {"code": "adrenal_gland", "label_zh": "肾上腺 (adrenal_gland)", "group": "泌尿妇科"},
         {"code": "ureter", "label_zh": "输尿管 (ureter)", "group": "泌尿妇科"},
         {"code": "bladder", "label_zh": "膀胱 (bladder)", "group": "泌尿妇科"},
         {"code": "uterus", "label_zh": "子宫/宫颈 (uterus)", "group": "泌尿妇科"},
         {"code": "uterine_artery", "label_zh": "子宫动静脉 (uterine_artery)", "group": "泌尿妇科"},
+        {"code": "round_ligament", "label_zh": "圆韧带 (round_ligament)", "group": "泌尿妇科"},
         {"code": "ovary_tube", "label_zh": "卵巢/输卵管 (ovary_tube)", "group": "泌尿妇科"},
         {"code": "vaginal_cuff", "label_zh": "阴道穹窿/残端 (vaginal_cuff)", "group": "泌尿妇科"},
         # 8. Controlled Fallback
-        {"code": "other_anatomy", "label_zh": "其他解剖结构（须在细节栏写明） (other_anatomy)", "group": "扩展兜底"},
+        {"code": "other_anatomy", "label_zh": "其他结构（须写明） (other_anatomy)", "group": "扩展兜底"},
         {"code": "null_target", "label_zh": "无作用目标 (null_target)", "group": "扩展兜底"},
     ],
     "mediators": [
@@ -561,6 +566,111 @@ COMMON_L3_ONTOLOGY: dict[str, Any] = {
         {"code": "traction_injury_bleeding", "label_zh": "辅助手：牵拉不当致撕裂或出血（高危）"},
     ],
 }
+
+# Procedure JSON packs and the L3 ontology name some items differently. Each pack code maps to the
+# L3 code(s) offered as "common" buttons; codes that are identical in both need no entry.
+# An empty tuple means the L3 ontology deliberately has no counterpart.
+PACK_TO_L3_CODES: dict[str, dict[str, tuple[str, ...]]] = {
+    "instruments": {
+        "hook": ("electrocautery_hook",),
+        "bipolar": ("bipolar_forceps",),
+        "clipper": ("clip_applier",),
+        "linear_stapler": ("stapler",),
+        "circular_stapler": ("stapler",),
+        "irrigator": ("suction_irrigation",),
+        "specimen_bag_introducer": ("retrieval_device",),
+        "gauze_or_sponge": (),  # A material, offered as a target instead.
+    },
+    "verbs": {
+        "dissect": ("blunt_dissect", "energy_dissect"),
+        "seal_divide": ("energy_dissect",),
+        "suture": ("needle_drive", "pull_suture", "tie_knot"),
+        "knot": ("tie_knot",),
+        "extract": ("retrieve",),
+        "compress_hemostasis": ("compress",),
+        "apply_anti_adhesion": ("place_material",),
+        "insert_trocar": (),
+        "remove_trocar": (),
+    },
+    "targets": {
+        "blood_vessel": ("artery", "vein"),
+        "hepatic_artery": ("artery",),
+        "splenic_artery": ("artery",),
+        "splenic_vein": ("vein",),
+        "short_gastric_vessels": ("artery", "vein"),
+        "left_gastric_artery": ("major_gi_vessel",),
+        "left_gastric_vein": ("major_gi_vessel",),
+        "right_gastroepiploic_artery": ("major_gi_vessel",),
+        "right_gastroepiploic_vein": ("major_gi_vessel",),
+        "ima": ("major_gi_vessel",),
+        "imv": ("major_gi_vessel",),
+        "ica": ("major_gi_vessel",),
+        "icv": ("major_gi_vessel",),
+        "mca": ("major_gi_vessel",),
+        "renal_artery": ("renal_vessels",),
+        "renal_vein": ("renal_vessels",),
+        "appendiceal_artery": ("mesoappendix",),
+        "fluid": ("blood_fluid",),
+        "abdominal_wall_cavity": ("abdominal_wall",),
+        "liver": ("liver_bed", "liver_parenchyma"),
+        "gut": ("jejunum_ileum", "duodenum"),
+        "jejunum": ("jejunum_ileum",),
+        "cecum": ("colon",),
+        "mesocolon": ("mesocolon_mesorectum",),
+        "mesorectum": ("mesocolon_mesorectum",),
+        "pancreas_capsule": ("pancreas",),
+        "pancreas_tail": ("pancreas",),
+        "lymph_node_tissue": ("lymph_node",),
+        "common_opening": ("anastomosis",),
+        "renal_tumor": ("tumor_lesion",),
+        "gerota_fascia": ("fascia_plane",),
+        "specimen_bag": ("retrieval_bag",),
+        "gauze_or_sponge": ("gauze",),
+        "trocar": (),
+    },
+}
+
+# Some packs describe two instruments in one entry, e.g. "无损伤抓钳/肠钳/分离钳".
+APPEARANCE_EXTRA_INSTRUMENTS: tuple[tuple[str, str], ...] = (("分离钳", "dissector"), ("LigaSure", "ligasure"))
+
+# Verbs shown first once an instrument is chosen. This only orders the buttons: every other verb
+# stays available under "更多". It covers all instrument-verb pairs in the CholecT50 triplet list;
+# the remaining entries are a draft for surgeons to confirm.
+L3_INSTRUMENT_VERBS: dict[str, list[str]] = {
+    "grasper": ["grasp", "retract", "blunt_dissect", "compress", "wipe", "place_material", "pull_suture", "pack", "retrieve"],
+    "dissector": ["blunt_dissect", "grasp", "retract", "energy_dissect", "coagulate", "pull_suture"],
+    "electrocautery_hook": ["energy_dissect", "coagulate", "cut", "blunt_dissect", "retract"],
+    "bipolar_forceps": ["coagulate", "energy_dissect", "blunt_dissect", "grasp", "retract"],
+    "ultrasonic_shears": ["energy_dissect", "cut", "coagulate", "blunt_dissect", "grasp"],
+    "ligasure": ["energy_dissect", "cut", "coagulate", "blunt_dissect", "grasp"],
+    "scissors": ["cut", "blunt_dissect", "energy_dissect", "coagulate"],
+    "clip_applier": ["clip", "unclip"],
+    "stapler": ["staple"],
+    "tacker_stapler": ["staple"],
+    "needle_holder": ["needle_drive", "pull_suture", "tie_knot", "grasp"],
+    "suction_irrigation": ["aspirate", "irrigate", "blunt_dissect", "retract", "compress"],
+    "choledochoscope": ["explore_extract_stone"],
+    "stone_basket": ["explore_extract_stone"],
+    "vascular_clamp": ["clamp_unclamp"],
+    "retrieval_device": ["pack", "retrieve"],
+}
+COMMON_L3_ONTOLOGY["instrument_verbs"] = L3_INSTRUMENT_VERBS
+
+
+def l3_common_codes(raw: dict[str, Any]) -> dict[str, list[str]]:
+    """Return the L3 instruments, verbs and targets that a procedure pack uses, in pack order."""
+    common: dict[str, list[str]] = {}
+    for kind, aliases in PACK_TO_L3_CODES.items():
+        known = {item["code"] for item in COMMON_L3_ONTOLOGY[kind]}
+        codes: list[str] = []
+        for item in raw.get(kind) or []:
+            name = str(item.get("name") if isinstance(item, dict) else item)
+            codes += aliases.get(name, (name,))
+            if kind == "instruments" and isinstance(item, dict):
+                codes += [code for word, code in APPEARANCE_EXTRA_INSTRUMENTS if word in str(item.get("appearance"))]
+        common[kind] = [code for code in dict.fromkeys(codes) if code in known]
+    return common
+
 
 SAFETY_CHECK_OPTIONS: list[dict[str, str]] = [
     {"code": "not_applicable", "label_zh": "本段不涉及安全视野判定"},
@@ -729,6 +839,7 @@ def _convert_json_pack_to_studio(raw: dict[str, Any]) -> dict[str, Any]:
         "description_zh": "；".join(raw.get("clinical_kb_notes") or [])[:180]
         or str(raw.get("procedure_name_en") or ""),
         "default_target_groups": list(studio.get("default_target_groups") or ["通用解剖", "通用耗材/介质"]),
+        "l3_common": l3_common_codes(raw),
         "high_risk_phase_codes": high_res_codes,
         "anatomy_pool": anatomy_pool,
         "instrument_pool": instrument_pool,

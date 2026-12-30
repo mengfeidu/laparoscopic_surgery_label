@@ -138,8 +138,8 @@ export class CaseSession {
 }
 
 // Keep the editor's undo snapshots separate from the server revision and workflow state.
-export function fineFields({pack_id, l0_metadata, phases, key_events, l3_actions, l3_focus_windows}) {
-  return {pack_id, l0_metadata, phases, key_events, l3_actions, l3_focus_windows};
+export function fineFields({pack_id, l0_metadata, phases, key_events, l2_confirmed, l3_actions, l3_focus_windows}) {
+  return {pack_id, l0_metadata, phases, key_events, l2_confirmed, l3_actions, l3_focus_windows};
 }
 
 export function bindRecovery(getSession, exclusive, setBusy) {

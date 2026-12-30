@@ -288,6 +288,9 @@ def update_fine(ann, data, duration):
     check(number(data["position"]) and 0 <= data["position"] <= duration + .2, "播放位置无效")
     g["fine_pack_id"] = edits["pack_id"]
     g["fine_position"] = min(duration, data["position"])
+    if "l2_confirmed" in edits:
+        check(type(edits["l2_confirmed"]) is bool, "L2 完成状态无效")
+        ann["l2_confirmed"] = edits["l2_confirmed"]
     phases = deepcopy(edits["phases"])
     if phases != ann["phases"]:
         for phase in phases:

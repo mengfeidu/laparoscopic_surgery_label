@@ -167,9 +167,10 @@ def compare_l2_pair(ann_a: dict[str, Any], ann_b: dict[str, Any], tol_sec: float
 def _triplet_key(act: dict[str, Any]) -> tuple[str, str, str] | None:
     if act.get("track") == "uncertain":
         return None
-    inst = str(act.get("instrument") or "")
-    verb = str(act.get("verb") or "")
-    tgt = str(act.get("direct_target") or act.get("target") or "")
+    # The studio saves *_code fields; the plain names are kept for older or imported files.
+    inst = str(act.get("instrument_code") or act.get("instrument") or "")
+    verb = str(act.get("action_code") or act.get("verb") or "")
+    tgt = str(act.get("direct_target_code") or act.get("direct_target") or act.get("target") or "")
     if not (inst and verb and tgt):
         return None
     return (inst, verb, tgt)

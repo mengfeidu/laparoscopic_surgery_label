@@ -420,129 +420,70 @@
 
           <div class="stage-footer">
             <button id="btnBackToL1" class="btn-secondary">← 返回 L1 修改阶段</button>
-            <button id="btnGoToL3" class="btn-primary">下一步：进入 L3 三元组标注 →</button>
+            <button id="btnGoToL3" class="btn-primary">完成 L2，进入 L3 三元组 →</button>
           </div>
         </section>
 
         <!-- ==================== STAGE 3: L3 三元组标注 ==================== -->
         <section class="stage-page" id="stageL3">
-          <div class="stage-header">
-            <div class="stage-title">第三步 · 基于 L1/L2 精准定位，标注三元组（L3）</div>
-            <div class="stage-sub">点击下方 L2 关键点或 L1 高危段，自动缩放画面并预填器械/动作/目标，只需微调起止时间与补充辅助手即可保存。</div>
+          <div class="stage-header l3-header">
+            <div>
+              <div class="stage-title">第三步 · 标注三元组（L3）</div>
+              <div class="stage-sub">点时间轴上的 L2 关键点 → 核对起止 → 点选 → 保存；有几把器械就存几条</div>
+            </div>
+            <button id="btnBackToL2" class="mini-op-btn">← 返回 L2</button>
           </div>
 
           <div class="inspector-scroll">
-            <!-- Step 1 & 2 -> Step 3 Linkage Card: Jump straight to L2 Key Events or L1 High-Risk Windows -->
-            <div class="section-card">
+            <div class="section-card compact-card l3-editor">
               <div class="field-label-row">
-                <label class="field-label">1. 点击前两步节点精准定位并预填 <span class="tag-rec">L1/L2 联动</span></label>
+                <span class="field-label" id="l3EditorTitle">点选三元组</span>
+                <button id="btnResetL3Form" class="mini-op-btn hidden">取消修改</button>
               </div>
-              <div class="field-guide">
-                点击任一条 <strong>L2 关键点</strong>，自动跳至其前后 ±15 秒特写窗口，预置起止区间并智能预填主操作手三元组。
+              <div class="l3-time">
+                <span>起</span>
+                <button id="l3StartHms" class="l3-time-value mono" title="跳到起点">未设</button>
+                <button id="l3StartBack" class="mini-op-btn" title="起点提前 0.2 秒" aria-label="起点提前 0.2 秒">−</button>
+                <button id="l3StartFwd" class="mini-op-btn" title="起点推后 0.2 秒" aria-label="起点推后 0.2 秒">+</button>
+                <span class="l3-time-gap">止</span>
+                <button id="l3EndHms" class="l3-time-value mono" title="跳到终点">未设</button>
+                <button id="l3EndBack" class="mini-op-btn" title="终点提前 0.2 秒" aria-label="终点提前 0.2 秒">−</button>
+                <button id="l3EndFwd" class="mini-op-btn" title="终点推后 0.2 秒" aria-label="终点推后 0.2 秒">+</button>
+                <span id="l3Duration" class="mono muted-text sm-text"></span>
               </div>
-              <div id="l3AnchorNavList" class="context-nav-list"></div>
+
+              <div class="l3-columns">
+                <div><div class="l3-col-title">器械</div><div id="l3Col_instruments" class="l3-options" role="group" aria-label="器械"></div></div>
+                <div><div class="l3-col-title">动作</div><div id="l3Col_verbs" class="l3-options" role="group" aria-label="动作"></div></div>
+                <div><div class="l3-col-title">目标组织</div><div id="l3Col_targets" class="l3-options l3-options-wide" role="group" aria-label="目标组织"></div></div>
+              </div>
+              <div id="l3VerbRuleHint" class="rule-hint mt-6"></div>
+              <div id="l3DetailRow" class="mt-6 hidden">
+                <label class="tiny-label" for="l3TargetDetail">写明是什么结构</label>
+                <input id="l3TargetDetail" type="text" maxlength="60" class="text-input sm" placeholder="例：迷走胆管" />
+              </div>
+
             </div>
 
-            <!-- Streamlined L3 Triplet Entry Card -->
-            <div class="section-card">
-              <div class="phase-header-row">
-                <strong>2. 录入三元组（器械 · 动作 · 目标）</strong>
-                <button id="btnResetL3Form" class="mini-op-btn">清空新建</button>
-              </div>
-              <div class="linked-badge-row" id="l3LinkedAnchorBadge"></div>
-
-              <div class="l3-range-bar mt-6">
-                <button id="btnL3MarkStart" class="mini-op-btn">[ 设起点</button>
-                <span id="l3StartHms" class="mono">--:--.--</span>
-                <span>→</span>
-                <span id="l3EndHms" class="mono">--:--.--</span>
-                <button id="btnL3MarkEnd" class="mini-op-btn">] 设终点</button>
-              </div>
-
-              <div class="grid-2 mt-6">
-                <div>
-                  <label class="tiny-label">操作手别</label>
-                  <select id="l3Track" class="select-input full"></select>
-                </div>
-                <div>
-                  <label class="tiny-label">器械方位</label>
-                  <select id="l3Position" class="select-input full"></select>
-                </div>
-              </div>
-
-              <div id="l3ActionFields">
-                <div class="grid-2 mt-6">
-                  <div>
-                    <label class="tiny-label">器械 (Instrument)</label>
-                    <select id="l3Instrument" class="select-input full"></select>
-                  </div>
-                  <div>
-                    <label class="tiny-label">原子动作 (Verb)</label>
-                    <select id="l3Verb" class="select-input full"></select>
-                  </div>
-                </div>
-                <div id="l3VerbRuleHint" class="rule-hint mt-4"></div>
-
-                <div class="grid-2 mt-6">
-                  <div>
-                    <label class="tiny-label">作用目标 (Target)</label>
-                    <select id="l3DirectTarget" class="select-input full"></select>
-                  </div>
-                  <div>
-                    <label class="tiny-label">辅助手牵拉质量</label>
-                    <select id="l3RetractionQuality" class="select-input full"></select>
-                  </div>
-                </div>
-
-                <details class="advanced-box mt-6">
-                  <summary>中介耗材（纱布/缝针）与细节补充（选填） ▾</summary>
-                  <div class="grid-2 mt-6">
-                    <div>
-                      <label class="tiny-label">中介耗材</label>
-                      <select id="l3Mediator" class="select-input full"></select>
-                    </div>
-                    <div>
-                      <label class="tiny-label">经耗材作用器官</label>
-                      <select id="l3MediatedTarget" class="select-input full"></select>
-                    </div>
-                  </div>
-                  <div class="grid-2 mt-6">
-                    <div>
-                      <label class="tiny-label">视野清晰度</label>
-                      <select id="l3Certainty" class="select-input full"></select>
-                    </div>
-                    <div>
-                      <label class="tiny-label">部位细节（例：近心端）</label>
-                      <input id="l3TargetDetail" type="text" class="text-input sm" placeholder="选填" />
-                    </div>
-                  </div>
-                </details>
-              </div>
-
-              <div class="mt-6">
-                <label class="tiny-label" id="l3ResultLabel">简短结果 / 遮挡原因（选填）</label>
-                <input id="l3ResultZh" type="text" class="text-input sm" placeholder="例：闭合第1枚生物夹 / 牵拉有效显露胆囊颈" />
-              </div>
-
-              <div class="phase-header-row mt-8">
-                <button id="btnSaveL3" class="btn-primary sm-btn">保存此条三元组</button>
-                <button id="btnDeleteL3" class="mini-op-btn danger hidden">删除选中</button>
-              </div>
-            </div>
-
-            <!-- Saved L3 List -->
-            <div class="section-card">
+            <div class="section-card compact-card">
               <div class="field-label-row">
-                <label class="field-label">3. 已标三元组 <span id="l3CountLabel" class="tag-opt">0 条</span></label>
+                <span class="field-label">已标三元组 <span id="l3CountLabel" class="tag-opt">0 条</span></span>
                 <button type="button" id="btnL3ShowAllActions" class="tiny-link hidden">显示全部</button>
               </div>
               <div id="l3ActionList" class="item-list"></div>
             </div>
           </div>
 
-          <div class="stage-footer">
-            <button id="btnBackToL2" class="btn-secondary">← 返回 L2 关键点</button>
-            <button id="btnExportFromL3" class="btn-primary">完成并导出标注包</button>
+          <div class="stage-footer l3-savebar">
+            <div class="l3-sentence" aria-live="polite">
+              <span id="l3Slot_instruments" class="l3-slot empty">器械</span><i>·</i>
+              <span id="l3Slot_verbs" class="l3-slot empty">动作</span><i>→</i>
+              <span id="l3Slot_targets" class="l3-slot empty">目标组织</span>
+              <span id="l3PrefillNote" class="l3-prefill hidden">按 L2 预填，请核对</span>
+            </div>
+            <button id="btnDeleteL3" class="mini-op-btn danger hidden">删除</button>
+            <button id="btnL3Uncertain" class="mini-op-btn" title="这段时间被遮挡或太模糊，无法判断">这段看不清</button>
+            <button id="btnSaveL3" class="btn-primary sm-btn" title="保存（Enter）">保存</button>
           </div>
         </section>
       </aside>
@@ -572,10 +513,7 @@
           <div class="tl-label-cell film-h">画面预览</div>
           <div class="tl-label-cell phase-h">L1 阶段</div>
           <div class="tl-label-cell event-h hidden" data-l2-row>L2 关键点</div>
-          <div class="tl-label-cell l3-h hidden" data-l3-row>主操作手</div>
-          <div class="tl-label-cell l3-h hidden" data-l3-row>辅助牵拉</div>
-          <div class="tl-label-cell l3-h hidden" data-l3-row>助手器械</div>
-          <div class="tl-label-cell l3-h hidden" data-l3-row>遮挡区间</div>
+          <div class="tl-label-cell l3-h hidden" data-l3-row>L3 三元组</div>
         </div>
         <div class="timeline-scroll" id="timelineScroll">
           <div class="timeline-canvas-wrap" id="timelineContent">
@@ -583,10 +521,7 @@
             <div class="tl-track film-h" id="trackFilmstrip"></div>
             <div class="tl-track phase-h" id="trackPhases"></div>
             <div class="tl-track event-h hidden" id="trackEvents" data-l2-track></div>
-            <div class="tl-track l3-h hidden" data-l3-track="right_hand"></div>
-            <div class="tl-track l3-h hidden" data-l3-track="left_hand"></div>
-            <div class="tl-track l3-h hidden" data-l3-track="assistant"></div>
-            <div class="tl-track l3-h hidden" data-l3-track="uncertain"></div>
+            <div class="tl-track l3-h hidden" id="trackL3" data-l3-track></div>
             <div class="playhead-line" id="playhead">
               <div class="playhead-head"></div>
             </div>
@@ -643,10 +578,10 @@
           </table>
         </div>
         <div class="example-box">
-          <h4>第三步 L3（点击 L2 关键点自动缩放并预填三元组 · 对标 CholecT50）</h4>
+          <h4>第三步 L3（点击 L2 关键点，从固定选项里点选三元组）</h4>
           <table class="example-table">
-            <tr><th>主操作手</th><td>`clip_applier · clip → cystic_duct`（对标 CholecT50 VID06 @1236s） / `scissors · cut → cystic_duct`</td></tr>
-            <tr><th>辅助牵拉手</th><td>`grasper · retract → gallbladder` [牵拉质量：有效牵拉显露]</td></tr>
+            <tr><th>第一把器械</th><td>`施夹器 · 施夹 → 胆囊管`</td></tr>
+            <tr><th>同一时刻的另一把</th><td>`无损伤抓钳 · 牵拉暴露 → 胆囊`（起止时间不变，再存一条）</td></tr>
           </table>
         </div>
       </div>

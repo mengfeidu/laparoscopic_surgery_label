@@ -1,4 +1,5 @@
 import { SurgicalTimeline, formatHms, formatShortDur } from "./timeline.js";
+import { createL3Panel } from "./l3.js";
 
 /* ==================== State ==================== */
 
@@ -31,10 +32,6 @@ const state = {
   thumbPollTimer: null,
   phaseDefMap: {},
   eventDefMap: {},
-  verbRuleMap: {},
-  targetLabelMap: {},
-  instLabelMap: {},
-  verbLabelMap: {},
 };
 
 let timeline = null;
@@ -42,6 +39,7 @@ let videoEl = null;
 let pendingSeek = null;
 // The guided entry point (/fine) shares this editor. Only navigation and persistence differ.
 let guidedHost = null;
+let l3 = null;
 
 function uid(prefix = "id") {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
@@ -76,7 +74,6 @@ function rebuildPackMaps() {
 
   const qg = document.getElementById("l2QuickGrid");
   if (qg) qg.dataset.packId = "";
-  populateL3TargetSelects();
 }
 
 /* ==================== Undo / Redo & Auto-Save ==================== */
@@ -89,10 +86,15 @@ function pushUndo() {
   updateUndoButtons();
 }
 
+function restoreSnapshot(snapshot) {
+  // Finishing L2 is workflow progress, not an edit, so undo never locks L3 again.
+  state.annotation = { ...snapshot, l2_confirmed: isL3Unlocked() };
+}
+
 function doUndo() {
   if (!state.undoStack.length) return;
   state.redoStack.push(deepClone(state.annotation));
-  state.annotation = state.undoStack.pop();
+  restoreSnapshot(state.undoStack.pop());
   guidedHost?.syncTemplate();
   rebuildPackMaps();
   ensureValidSelection();
@@ -105,7 +107,7 @@ function doUndo() {
 function doRedo() {
   if (!state.redoStack.length) return;
   state.undoStack.push(deepClone(state.annotation));
-  state.annotation = state.redoStack.pop();
+  restoreSnapshot(state.redoStack.pop());
   guidedHost?.syncTemplate();
   rebuildPackMaps();
   ensureValidSelection();
@@ -247,6 +249,13 @@ function setActiveStage(stage, opts = {}) {
     return;
   }
 
+  // L3 builds on the L2 key events, so it opens only after the doctor finishes L2.
+  if (stage === "l3" && !isL3Unlocked()) {
+    showToast("请先标完 L2，再点右下角「完成 L2，进入 L3 三元组」");
+    if (state.activeStage === "l2") return;
+    stage = "l2";
+  }
+
   state.activeStage = stage;
   document.body.dataset.stage = stage;
 
@@ -264,7 +273,7 @@ function setActiveStage(stage, opts = {}) {
   const titles = {
     l1: "手术时间轴 · 第 1 步 L1 粗看分段",
     l2: "手术时间轴 · 第 2 步 L2 关键点打点（上方 L1 可点选定位）",
-    l3: "手术时间轴 · 第 3 步 L3 三元组精标（上方 L1/L2 可点选定位）",
+    l3: "手术时间轴 · 第 3 步 L3 三元组（点 L2 关键点或 L1 阶段定位）",
   };
   document.getElementById("tlStageTitle").textContent = titles[stage] || "手术时间轴";
   if (timeline) {
@@ -273,6 +282,21 @@ function setActiveStage(stage, opts = {}) {
   }
 
   renderAll();
+}
+
+function isL3Unlocked() {
+  return !!(state.annotation?.l2_confirmed || state.annotation?.l3_actions?.length);
+}
+
+function finishL2() {
+  if (!state.annotation) return;
+  if (!isL3Unlocked() && !(state.annotation.key_events || []).length &&
+      !window.confirm("还没有标任何 L2 关键点。确认本例没有关键点，直接进入 L3？")) return;
+  if (!state.annotation.l2_confirmed) {
+    state.annotation.l2_confirmed = true;
+    scheduleSave();
+  }
+  setActiveStage("l3");
 }
 
 function openProcedureGateModal(nextStage = "l2") {
@@ -549,105 +573,6 @@ function dropKeyEvent(typeId, preset = null) {
   showToast(`已打点：${shown} @ ${formatHms(ev.sec, true)}`);
 }
 
-/* ==================== Smart L2 -> L3 Auto-Prefill Helpers ==================== */
-
-function inferL3TargetCodeFromZh(targetZh) {
-  const txt = String(targetZh || "");
-  const rules = [
-    ["胆囊管", "cystic_duct"],
-    ["胆囊动脉", "cystic_artery"],
-    ["胆总管", "common_bile_duct"],
-    ["胆囊", "gallbladder"],
-    ["结石", "gallstone"],
-    ["T型", "t_tube"],
-    ["T管", "t_tube"],
-    ["引流管", "drain_tube"],
-    ["补片", "mesh"],
-    ["阑尾", "appendix"],
-    ["肾动脉", "renal_artery"],
-    ["肾静脉", "renal_vein"],
-    ["输尿管", "ureter"],
-    ["子宫", "uterus"],
-    ["吻合口", "anastomosis"],
-    ["肝床", "liver_bed"],
-    ["肝断面", "liver_parenchyma"],
-    ["脾", "spleen"],
-    ["胃", "stomach"],
-    ["肠", "bowel"],
-  ];
-  const sel = document.getElementById("l3DirectTarget");
-  const validCodes = sel ? new Set([...sel.options].map((o) => o.value)) : new Set();
-  for (const [kw, code] of rules) {
-    if (txt.includes(kw) && validCodes.has(code)) return code;
-  }
-  return "";
-}
-
-function focusL3OnKeyEvent(ev) {
-  const total = state.meta?.total_duration_sec || 3600;
-  const start = Math.max(0, Math.round((ev.sec - 2.0) * 5) / 5);
-  const end = Math.min(total, Math.round((ev.sec + 2.0) * 5) / 5);
-
-  state.selectedL3Id = null;
-  state.l3LinkedEventId = ev.id;
-  state.l3LinkedPhaseId = ev.linked_phase_id || getPhaseAtTime(ev.sec)?.id || null;
-  state.l3DraftStart = start;
-  state.l3DraftEnd = end;
-
-  // Smart prefill Instrument / Verb / Target based on L2 key event!
-  const instSel = document.getElementById("l3Instrument");
-  const verbSel = document.getElementById("l3Verb");
-  const targSel = document.getElementById("l3DirectTarget");
-  document.getElementById("l3Track").value = "right_hand";
-
-  const methodToInstVerb = {
-    clip: ["clip_applier", "clip"],
-    scissors: ["scissors", "cut"],
-    bipolar_ligasure: ["bipolar_forceps", "coagulate"],
-    ultrasonic: ["ultrasonic_shears", "energy_dissect"],
-    monopolar_hook: ["electrocautery_hook", "energy_dissect"],
-    stapler: ["stapler", "staple"],
-    suture: ["needle_holder", "needle_drive"],
-    vascular_clamp_tape: ["vascular_clamp", "clamp_unclamp"],
-    compression_gauze: ["grasper", "compress"],
-  };
-  let pair = methodToInstVerb[ev.method];
-  if (!pair) {
-    if (ev.type_id === "structure_secured") pair = ["clip_applier", "clip"];
-    else if (ev.type_id === "structure_transected") pair = ["scissors", "cut"];
-    else if (ev.type_id === "stapler_fired") pair = ["stapler", "staple"];
-    else if (ev.type_id === "closure_completed") pair = ["needle_holder", "needle_drive"];
-    else if (ev.type_id === "occlusion_changed") pair = ["vascular_clamp", "clamp_unclamp"];
-    else if (ev.type_id === "specimen_status_changed" && ev.result === "packed") pair = ["grasper", "pack"];
-    else if (ev.type_id === "device_positioned") pair = ["grasper", "place_material"];
-    else if (ev.type_id === "stone_extracted" || ev.type_id === "choledochoscope_entry") pair = ["choledochoscope", "explore_extract_stone"];
-  }
-  if (pair) {
-    if ([...instSel.options].some((o) => o.value === pair[0])) instSel.value = pair[0];
-    if ([...verbSel.options].some((o) => o.value === pair[1])) verbSel.value = pair[1];
-  }
-  const inferredTarget = inferL3TargetCodeFromZh(ev.target_zh || ev.preset_label_zh || ev.label_zh);
-  if (inferredTarget && targSel) targSel.value = inferredTarget;
-
-  // Seek & zoom tightly around the L2 key event!
-  seekGlobal(start, false);
-  if (timeline) timeline.focusWindow(Math.max(0, ev.sec - 15), Math.min(total, ev.sec + 15), 0.1);
-  renderL3Panel();
-  timeline?.render(state);
-  showToast(`已定位至关键点「${ev.preset_label_zh || ev.label_zh}」并预填三元组`);
-}
-
-function focusL3OnPhase(ph) {
-  state.selectedL3Id = null;
-  state.l3LinkedEventId = null;
-  state.l3LinkedPhaseId = ph.id;
-  seekGlobal(ph.start_sec, false);
-  if (timeline) timeline.focusWindow(ph.start_sec, ph.end_sec, 0.12);
-  renderL3Panel();
-  timeline?.render(state);
-  showToast(`已定位至高危段「${getPhaseDisplayName(ph)}」`);
-}
-
 /* ==================== Rendering ==================== */
 
 function renderClipJumpBar() {
@@ -666,6 +591,9 @@ function renderClipJumpBar() {
 }
 
 function renderStepperCounts() {
+  const l3Pill = document.querySelector('[data-stage-btn="l3"]');
+  l3Pill.classList.toggle("locked", !isL3Unlocked());
+  l3Pill.title = isL3Unlocked() ? "" : "标完 L2 后开放";
   const phases = state.annotation?.phases || [];
   const evs = state.annotation?.key_events || [];
   const l3 = state.annotation?.l3_actions || [];
@@ -1095,233 +1023,13 @@ function renderL2Panel() {
   }
 }
 
-/* ==================== L3 Triplets (Driven by L1 High-Risk + L2 Key Events!) ==================== */
-
-function populateL3TargetSelects() {
-  const ont = state.packsData?.l3_ontology;
-  if (!ont || !ont.targets) return;
-  const pack = getCurrentPack();
-  const priorityGroups = pack?.default_target_groups || ["通用解剖", "通用耗材/介质"];
-
-  const groups = new Map();
-  for (const t of ont.targets) {
-    const g = t.group || "其他";
-    if (!groups.has(g)) groups.set(g, []);
-    groups.get(g).push(t);
-    state.targetLabelMap[t.code] = t.label_zh;
-  }
-  const orderedGroupNames = [
-    ...priorityGroups.filter((g) => groups.has(g)),
-    ...[...groups.keys()].filter((g) => !priorityGroups.includes(g)),
-  ];
-
-  const buildGrouped = (selId, includeNone) => {
-    const sel = document.getElementById(selId);
-    if (!sel) return;
-    const prev = sel.value;
-    sel.innerHTML = "";
-    if (includeNone) {
-      const opt = document.createElement("option");
-      opt.value = "none";
-      opt.textContent = "无 (直接作用，无中介耗材)";
-      sel.appendChild(opt);
-    }
-    for (const gName of orderedGroupNames) {
-      const og = document.createElement("optgroup");
-      og.label = gName;
-      for (const item of groups.get(gName)) {
-        const opt = document.createElement("option");
-        opt.value = item.code;
-        opt.textContent = item.label_zh;
-        og.appendChild(opt);
-      }
-      sel.appendChild(og);
-    }
-    if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
-  };
-
-  buildGrouped("l3DirectTarget", false);
-  buildGrouped("l3MediatedTarget", true);
-}
-
-function initL3Controls() {
-  const ont = state.packsData.l3_ontology;
-  state.verbRuleMap = {};
-  state.instLabelMap = {};
-  state.verbLabelMap = {};
-  for (const v of ont.verbs) {
-    state.verbRuleMap[v.code] = v.rule;
-    state.verbLabelMap[v.code] = v.label_zh;
-  }
-  for (const i of ont.instruments) state.instLabelMap[i.code] = i.label_zh;
-
-  fillSelect("l3Track", ont.tracks, "id", "label_zh");
-  fillSelect("l3Position", ont.positions, "code", "label_zh");
-  fillSelect("l3Instrument", ont.instruments, "code", "label_zh");
-  fillSelect("l3Verb", ont.verbs, "code", "label_zh");
-  fillSelect("l3Mediator", ont.mediators, "code", "label_zh");
-  fillSelect("l3Certainty", ont.certainties, "code", "label_zh");
-  if (ont.retraction_qualities) fillSelect("l3RetractionQuality", ont.retraction_qualities, "code", "label_zh");
-  populateL3TargetSelects();
-
-  const updateVerbHint = () => {
-    const code = document.getElementById("l3Verb").value;
-    document.getElementById("l3VerbRuleHint").textContent = state.verbRuleMap[code] ? `动作判据：${state.verbRuleMap[code]}` : "";
-    if (code === "idle_no_action") {
-      const dt = document.getElementById("l3DirectTarget");
-      if (dt && [...dt.options].some((o) => o.value === "null_target")) dt.value = "null_target";
-    }
-  };
-  document.getElementById("l3Verb").addEventListener("change", updateVerbHint);
-  updateVerbHint();
-
-  document.getElementById("l3Track").addEventListener("change", () => {
-    const isUnc = document.getElementById("l3Track").value === "uncertain";
-    document.getElementById("l3ActionFields").classList.toggle("hidden", isUnc);
-    document.getElementById("l3ResultLabel").textContent = isUnc ? "遮挡 / 不确定原因" : "简短结果（选填）";
-  });
-}
-
-function loadL3IntoForm(actId) {
-  const act = (state.annotation.l3_actions || []).find((a) => a.id === actId);
-  if (!act) return;
-  state.selectedL3Id = act.id;
-  state.l3DraftStart = act.start_sec;
-  state.l3DraftEnd = act.end_sec;
-  state.l3LinkedPhaseId = act.linked_phase_id || null;
-  state.l3LinkedEventId = act.linked_event_id || null;
-
-  document.getElementById("l3Track").value = act.track || "right_hand";
-  document.getElementById("l3Track").dispatchEvent(new Event("change"));
-  document.getElementById("l3Position").value = act.tool_position || "right";
-  if (act.track !== "uncertain") {
-    document.getElementById("l3Instrument").value = act.instrument_code || "grasper";
-    document.getElementById("l3Verb").value = act.action_code || "grasp";
-    document.getElementById("l3Verb").dispatchEvent(new Event("change"));
-    document.getElementById("l3DirectTarget").value = act.direct_target_code || "target_organ";
-    document.getElementById("l3Mediator").value = act.mediator || "none";
-    document.getElementById("l3MediatedTarget").value = act.mediated_target_code || "none";
-    document.getElementById("l3Certainty").value = act.target_certainty || "visible_clear";
-    const rq = document.getElementById("l3RetractionQuality");
-    if (rq) rq.value = act.retraction_quality || "not_applicable";
-    document.getElementById("l3TargetDetail").value = act.target_detail_zh || "";
-  }
-  document.getElementById("l3ResultZh").value = act.result_zh || "";
-  seekGlobal(act.start_sec, false);
-  renderL3Panel();
-  timeline?.render(state);
-}
-
-function renderL3Panel() {
-  const actions = state.annotation.l3_actions || [];
-  const evs = state.annotation.key_events || [];
-  const phases = state.annotation.phases || [];
-
-  // 1. Render L1 High-Risk + L2 Key Events Anchor Navigator!
-  const anchorEl = document.getElementById("l3AnchorNavList");
-  anchorEl.innerHTML = "";
-  const highRiskPhases = phases.filter((p) => isPhaseHighRisk(p));
-
-  if (!evs.length && !highRiskPhases.length) {
-    anchorEl.innerHTML = `<div class="muted-text sm-text">前两步尚未标记高危段或 L2 关键点；你也可以直接拖动播放头并用 [ / ] 录制三元组。</div>`;
-  } else {
-    // Show L2 key events first (most precise anchors for triplets!)
-    for (const ev of evs) {
-      const def = state.eventDefMap[ev.type_id] || { color: "#db2777", label_zh: ev.label_zh };
-      const cnt = actions.filter((a) => a.linked_event_id === ev.id).length;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "context-nav-item" + (state.l3LinkedEventId === ev.id ? " active" : "");
-      btn.innerHTML = `
-        <span class="context-nav-left">
-          <span class="phase-dot" style="background:${def.color}"></span>
-          <span class="context-nav-name">L2 · ${ev.preset_label_zh || def.label_zh}${ev.target_zh ? " · " + ev.target_zh : ""}</span>
-        </span>
-        <span class="context-nav-meta mono">${formatHms(ev.sec, true)} · ${cnt} 条</span>
-      `;
-      btn.addEventListener("click", () => focusL3OnKeyEvent(ev));
-      anchorEl.appendChild(btn);
-    }
-    // Also show L1 high-risk phases
-    for (const p of highRiskPhases) {
-      const cnt = actions.filter((a) => a.linked_phase_id === p.id).length;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "context-nav-item high-risk" + (!state.l3LinkedEventId && state.l3LinkedPhaseId === p.id ? " active" : "");
-      btn.innerHTML = `
-        <span class="context-nav-left">
-          <span class="context-nav-name">★ L1 高危段 · ${getPhaseDisplayName(p)}</span>
-        </span>
-        <span class="context-nav-meta mono">${formatHms(p.start_sec)}–${formatHms(p.end_sec)} · ${cnt} 条</span>
-      `;
-      btn.addEventListener("click", () => focusL3OnPhase(p));
-      anchorEl.appendChild(btn);
-    }
-  }
-
-  // 2. Show active linkage badge inside L3 entry card
-  const badgeEl = document.getElementById("l3LinkedAnchorBadge");
-  const linkedEv = state.l3LinkedEventId ? evs.find((e) => e.id === state.l3LinkedEventId) : null;
-  const linkedPh = state.l3LinkedPhaseId ? phases.find((p) => p.id === state.l3LinkedPhaseId) : null;
-  const linkParts = [];
-  if (linkedPh) linkParts.push(`关联 L1：${getPhaseDisplayName(linkedPh)}`);
-  if (linkedEv) linkParts.push(`关联 L2：${linkedEv.preset_label_zh || linkedEv.label_zh} @${formatHms(linkedEv.sec, true)}`);
-  badgeEl.textContent = linkParts.join("  |  ");
-
-  document.getElementById("l3StartHms").textContent = state.l3DraftStart !== null ? formatHms(state.l3DraftStart, true) : "--:--.--";
-  document.getElementById("l3EndHms").textContent = state.l3DraftEnd !== null ? formatHms(state.l3DraftEnd, true) : "--:--.--";
-  document.getElementById("btnDeleteL3").classList.toggle("hidden", !state.selectedL3Id);
-
-  // 3. Render saved L3 actions (filtered by selected anchor if chosen, with "显示全部" toggle)
-  const hasFilter = !!(linkedEv || linkedPh);
-  const visibleActions = linkedEv
-    ? actions.filter((a) => a.linked_event_id === linkedEv.id)
-    : (linkedPh ? actions.filter((a) => a.linked_phase_id === linkedPh.id) : actions);
-  document.getElementById("l3CountLabel").textContent = hasFilter
-    ? `当前关联 ${visibleActions.length} 条 / 共 ${actions.length} 条`
-    : `${actions.length} 条`;
-  document.getElementById("btnL3ShowAllActions").classList.toggle("hidden", !hasFilter);
-
-  const listEl = document.getElementById("l3ActionList");
-  listEl.innerHTML = "";
-  if (!visibleActions.length) {
-    listEl.innerHTML = `<div class="muted-text sm-text">${hasFilter ? "该节点下暂未录入三元组，确认上方预填内容后点「保存此条三元组」即可。" : "尚未录入三元组。点选上方任一条 L2 关键点即可自动定位并预填。"}</div>`;
-    return;
-  }
-
-  const trackColors = { right_hand: "#38bdf8", left_hand: "#a78bfa", assistant: "#34d399", uncertain: "#94a3b8" };
-  const trackNames = { right_hand: "主手", left_hand: "辅手", assistant: "助手", uncertain: "遮挡" };
-  for (const act of visibleActions) {
-    const row = document.createElement("div");
-    row.className = "list-row" + (act.id === state.selectedL3Id ? " active" : "");
-    const title = act.track === "uncertain"
-      ? `[遮挡] ${act.result_zh || "视野遮挡"}`
-      : `[${trackNames[act.track] || act.track}] ${(state.instLabelMap[act.instrument_code] || act.instrument_code || "").split(" (")[0]} · ${(state.verbLabelMap[act.action_code] || act.action_code || "").split(" (")[0]} → ${(state.targetLabelMap[act.direct_target_code] || act.direct_target_code || "").split(" (")[0]}`;
-    const subEv = act.linked_event_id ? evs.find((e) => e.id === act.linked_event_id) : null;
-    const subParts = [
-      subEv ? `关联 L2:${subEv.preset_label_zh || subEv.label_zh}` : "",
-      act.result_zh || "",
-    ].filter(Boolean);
-    row.innerHTML = `
-      <span class="phase-dot" style="background:${trackColors[act.track] || "#94a3b8"}"></span>
-      <div class="list-row-main">
-        <div class="list-row-title">${title}</div>
-        <div class="list-row-sub">${subParts.join(" · ") || "无补充说明"}</div>
-      </div>
-      <span class="mono sm-text muted-text">${formatHms(act.start_sec)}–${formatHms(act.end_sec)}</span>
-    `;
-    row.addEventListener("click", () => loadL3IntoForm(act.id));
-    listEl.appendChild(row);
-  }
-}
-
 function renderAll() {
   if (!state.meta || !state.annotation) return;
   renderStepperCounts();
   renderClipJumpBar();
   if (state.activeStage === "l1") renderL1Panel();
   else if (state.activeStage === "l2") renderL2Panel();
-  else if (state.activeStage === "l3") renderL3Panel();
+  else if (state.activeStage === "l3") l3.render();
   if (timeline) timeline.render(state);
   updateHudAndPlayhead(false);
 }
@@ -1429,8 +1137,7 @@ async function loadCase(caseId) {
   state.undoStack = [];
   state.redoStack = [];
   state.l2FocusPhaseId = null;
-  state.l3LinkedPhaseId = null;
-  state.l3LinkedEventId = null;
+  l3.resetForCase();
   updateUndoButtons();
 
   const [metaRes, annRes] = await Promise.all([
@@ -1474,9 +1181,8 @@ function bindUiEvents() {
     if (guidedHost) guidedHost.openOverview();
     else setActiveStage("l1", { skipProcedureGate: true });
   });
-  document.getElementById("btnGoToL3").addEventListener("click", () => setActiveStage("l3"));
+  document.getElementById("btnGoToL3").addEventListener("click", finishL2);
   document.getElementById("btnBackToL2").addEventListener("click", () => setActiveStage("l2", { skipProcedureGate: true }));
-  document.getElementById("btnExportFromL3").addEventListener("click", triggerExport);
   document.getElementById("btnExport").addEventListener("click", triggerExport);
 
   // Procedure Confirmation Gate (L1 -> L2, also accessible via "切换词表" / "修改术式")
@@ -1731,87 +1437,6 @@ function bindUiEvents() {
     showToast("已删除关键点");
   });
 
-  // L3 Controls
-  const markL3Start = () => {
-    state.l3DraftStart = Math.round(state.globalTime * 5) / 5;
-    renderL3Panel();
-    showToast(`起点设为 ${formatHms(state.l3DraftStart, true)}`);
-  };
-  const markL3End = () => {
-    state.l3DraftEnd = Math.round(state.globalTime * 5) / 5;
-    renderL3Panel();
-    showToast(`终点设为 ${formatHms(state.l3DraftEnd, true)}`);
-  };
-  document.getElementById("btnL3MarkStart").addEventListener("click", markL3Start);
-  document.getElementById("btnL3MarkEnd").addEventListener("click", markL3End);
-  document.getElementById("btnL3BarStart").addEventListener("click", markL3Start);
-  document.getElementById("btnL3BarEnd").addEventListener("click", markL3End);
-
-  document.getElementById("btnL3ShowAllActions").addEventListener("click", () => {
-    state.l3LinkedEventId = null;
-    state.l3LinkedPhaseId = null;
-    timeline?.setZoom(1);
-    renderL3Panel();
-  });
-
-  document.getElementById("btnSaveL3").addEventListener("click", () => {
-    if (state.l3DraftStart === null || state.l3DraftEnd === null || state.l3DraftEnd <= state.l3DraftStart) {
-      showToast("请先用 [ 和 ] 设置有效的起止时间（终点须大于起点）");
-      return;
-    }
-    const track = document.getElementById("l3Track").value;
-    pushUndo();
-    const mid = 0.5 * (state.l3DraftStart + state.l3DraftEnd);
-    const linkedPhaseId = state.l3LinkedPhaseId || getPhaseAtTime(mid)?.id || "";
-    const record = {
-      id: state.selectedL3Id || uid("l3"),
-      track,
-      start_sec: state.l3DraftStart,
-      end_sec: state.l3DraftEnd,
-      linked_phase_id: linkedPhaseId,
-      linked_event_id: state.l3LinkedEventId || "",
-      tool_position: document.getElementById("l3Position").value,
-      instrument_code: track === "uncertain" ? null : document.getElementById("l3Instrument").value,
-      action_code: track === "uncertain" ? null : document.getElementById("l3Verb").value,
-      direct_target_code: track === "uncertain" ? "" : document.getElementById("l3DirectTarget").value,
-      mediator: track === "uncertain" ? "none" : document.getElementById("l3Mediator").value,
-      mediated_target_code: track === "uncertain" ? "none" : document.getElementById("l3MediatedTarget").value,
-      target_detail_zh: track === "uncertain" ? "" : (document.getElementById("l3TargetDetail")?.value.trim() || ""),
-      target_certainty: track === "uncertain" ? "uncertain" : document.getElementById("l3Certainty").value,
-      retraction_quality: document.getElementById("l3RetractionQuality")?.value || "not_applicable",
-      result_zh: document.getElementById("l3ResultZh").value.trim(),
-    };
-    const arr = state.annotation.l3_actions;
-    const existIdx = arr.findIndex((a) => a.id === record.id);
-    if (existIdx >= 0) arr[existIdx] = record;
-    else arr.push(record);
-    arr.sort((a, b) => a.start_sec - b.start_sec);
-    state.selectedL3Id = record.id;
-    renderAll();
-    scheduleSave();
-    showToast("已保存三元组并关联到对应 L1/L2");
-  });
-
-  document.getElementById("btnResetL3Form").addEventListener("click", () => {
-    state.selectedL3Id = null;
-    state.l3DraftStart = null;
-    state.l3DraftEnd = null;
-    document.getElementById("l3MediatedTarget").value = "none";
-    document.getElementById("l3TargetDetail").value = "";
-    document.getElementById("l3ResultZh").value = "";
-    renderL3Panel();
-  });
-
-  document.getElementById("btnDeleteL3").addEventListener("click", () => {
-    if (!state.selectedL3Id) return;
-    pushUndo();
-    state.annotation.l3_actions = state.annotation.l3_actions.filter((a) => a.id !== state.selectedL3Id);
-    state.selectedL3Id = null;
-    renderAll();
-    scheduleSave();
-    showToast("已删除该条三元组");
-  });
-
   // Timeline Zoom Controls
   const zoomSlider = document.getElementById("zoomSlider");
   zoomSlider.addEventListener("input", () => timeline.setZoom(Number(zoomSlider.value)));
@@ -1851,8 +1476,7 @@ function bindUiEvents() {
     }
     // L3-only shortcuts
     else if (state.activeStage === "l3") {
-      if (e.key === "[") { e.preventDefault(); markL3Start(); }
-      else if (e.key === "]") { e.preventDefault(); markL3End(); }
+      if (l3.onKey(e)) e.preventDefault();
     }
   });
 }
@@ -1890,6 +1514,11 @@ function bindVideoEvents() {
 async function bootstrap() {
   videoEl = document.getElementById("videoPlayer");
   bindVideoEvents();
+  l3 = createL3Panel({
+    state, seekGlobal, pushUndo, renderAll, scheduleSave, showToast, uid,
+    getPhaseAtTime, getCurrentPack,
+    getTimeline: () => timeline,
+  });
 
   timeline = new SurgicalTimeline({
     minWidth: guidedHost ? 1 : 600,
@@ -1914,7 +1543,7 @@ async function bootstrap() {
         timeline.focusWindow(ph.start_sec, ph.end_sec, 0.12);
         renderL2Panel();
       } else if (state.activeStage === "l3") {
-        focusL3OnPhase(ph);
+        l3.focusPhase(ph);
       }
       timeline.render(state);
     },
@@ -1946,13 +1575,14 @@ async function bootstrap() {
         seekGlobal(ev.sec, false);
         renderL2Panel();
       } else if (state.activeStage === "l3") {
-        focusL3OnKeyEvent(ev);
+        l3.focusEvent(ev);
       }
       timeline.render(state);
     },
     onSelectL3: (actId) => {
-      if (state.activeStage === "l3") loadL3IntoForm(actId);
+      if (state.activeStage === "l3") l3.load(actId);
     },
+    describeL3: (act) => l3.describe(act),
   });
 
   const [packsRes, casesRes] = await Promise.all([
@@ -1972,7 +1602,7 @@ async function bootstrap() {
     caseSel.appendChild(opt);
   }
 
-  initL3Controls();
+  l3.init();
   bindUiEvents();
 
   if (state.cases.length > 0) {

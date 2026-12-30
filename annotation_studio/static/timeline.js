@@ -27,6 +27,19 @@ export function formatShortDur(sec) {
   return m > 0 ? `${m}m${String(r).padStart(2, "0")}s` : `${r}s`;
 }
 
+/** Put overlapping actions on separate rows. Returns {rows: Map(id -> row), count}. */
+export function packLanes(actions) {
+  const ends = [];
+  const rows = new Map();
+  for (const a of [...actions].sort((x, y) => x.start_sec - y.start_sec || x.end_sec - y.end_sec)) {
+    let row = ends.findIndex((end) => end <= a.start_sec + 1e-6);
+    if (row < 0) row = ends.length;
+    ends[row] = a.end_sec;
+    rows.set(a.id, row);
+  }
+  return { rows, count: ends.length };
+}
+
 export class SurgicalTimeline {
   constructor(callbacks) {
     this.cb = callbacks;
@@ -376,52 +389,42 @@ export class SurgicalTimeline {
   }
 
   _renderL3Tracks(state, totalW) {
-    const tracks = ["right_hand", "left_hand", "assistant", "uncertain"];
-    const trackColors = {
-      right_hand: "#0284c7",
-      left_hand: "#7c3aed",
-      assistant: "#059669",
-      uncertain: "#64748b",
-    };
-    const focusWins = state.annotation.l3_focus_windows || [];
+    const trackEl = document.getElementById("trackL3");
+    trackEl.replaceChildren();
     const actions = state.annotation.l3_actions || [];
+    const { rows, count } = packLanes(actions);
+    const laneHeight = trackEl.clientHeight / Math.max(3, count);
 
-    for (const tr of tracks) {
-      const trackEl = document.querySelector(`[data-l3-track="${tr}"]`);
-      if (!trackEl) continue;
-      trackEl.innerHTML = "";
-      const frag = document.createDocumentFragment();
-
-      for (const fw of focusWins) {
-        const bg = document.createElement("div");
-        bg.className = "focus-window-bg";
-        bg.style.left = `${(fw.start_sec / this.totalDur) * totalW}px`;
-        bg.style.width = `${Math.max(3, ((fw.end_sec - fw.start_sec) / this.totalDur) * totalW)}px`;
-        frag.appendChild(bg);
-      }
-
-      for (const act of actions.filter((a) => a.track === tr)) {
-        const bar = document.createElement("div");
-        bar.className = "l3-bar";
-        if (act.id === state.selectedL3Id) bar.classList.add("selected");
-        bar.style.left = `${(act.start_sec / this.totalDur) * totalW}px`;
-        bar.style.width = `${Math.max(6, ((act.end_sec - act.start_sec) / this.totalDur) * totalW)}px`;
-        bar.style.background = trackColors[tr];
-        const dt = act.direct_target_code || act.direct_target || "?";
-        const mt = act.mediated_target_code && act.mediated_target_code !== "none" ? act.mediated_target_code : (act.mediated_target || "");
-        bar.textContent =
-          tr === "uncertain"
-            ? `遮挡: ${act.result_zh || "不确定"}`
-            : `${act.instrument_code} · ${act.action_code} → ${dt}${mt ? " ⇢ " + mt : ""}`;
-        bar.title = `${formatHms(act.start_sec, true)}–${formatHms(act.end_sec, true)} | ${bar.textContent}`;
-        bar.addEventListener("click", (e) => {
-          e.stopPropagation();
-          this.cb.onSelectL3(act.id);
-        });
-        frag.appendChild(bar);
-      }
-
-      trackEl.appendChild(frag);
+    for (const fw of state.annotation.l3_focus_windows || []) {
+      const bg = document.createElement("div");
+      bg.className = "focus-window-bg";
+      bg.style.left = `${(fw.start_sec / this.totalDur) * totalW}px`;
+      bg.style.width = `${Math.max(3, ((fw.end_sec - fw.start_sec) / this.totalDur) * totalW)}px`;
+      trackEl.append(bg);
+    }
+    // The interval being edited, shown before it is saved.
+    if (state.l3DraftStart !== null && state.l3DraftEnd !== null) {
+      const draft = document.createElement("div");
+      draft.className = "l3-draft";
+      draft.style.left = `${(state.l3DraftStart / this.totalDur) * totalW}px`;
+      draft.style.width = `${Math.max(3, ((state.l3DraftEnd - state.l3DraftStart) / this.totalDur) * totalW)}px`;
+      trackEl.append(draft);
+    }
+    for (const act of actions) {
+      const bar = document.createElement("button");
+      bar.type = "button";
+      bar.className = "l3-bar" + (act.track === "uncertain" ? " uncertain" : "") + (act.id === state.selectedL3Id ? " selected" : "");
+      bar.style.left = `${(act.start_sec / this.totalDur) * totalW}px`;
+      bar.style.width = `${Math.max(6, ((act.end_sec - act.start_sec) / this.totalDur) * totalW)}px`;
+      bar.style.top = `${rows.get(act.id) * laneHeight + 1}px`;
+      bar.style.height = `${laneHeight - 2}px`;
+      bar.textContent = this.cb.describeL3(act);
+      bar.title = `${formatHms(act.start_sec, true)}–${formatHms(act.end_sec, true)} | ${bar.textContent}`;
+      bar.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.cb.onSelectL3(act.id);
+      });
+      trackEl.append(bar);
     }
   }
 }

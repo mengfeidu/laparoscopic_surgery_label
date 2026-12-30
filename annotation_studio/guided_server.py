@@ -101,7 +101,7 @@ def make_handler(store):
     packs = flow.ui_packs()
     fine_packs = server.get_all_packs().copy()
     fine_packs.pop("packs_source_dir", None)
-    # Use the original editor document and two ES modules, with a local theme override.
+    # Use the original editor document and its ES modules, with a local theme override.
     html = (STUDIO_STATIC / "index.html").read_text(encoding="utf-8")
     fine_html = html.replace('href="/static/styles.css"', 'href="/static/studio.css"').replace(
         "</head>", '<link rel="stylesheet" href="/static/fine.css">'
@@ -148,7 +148,7 @@ def make_handler(store):
                 self.send_header("Content-Length", str(len(fine_html)))
                 self.end_headers()
                 return self.wfile.write(fine_html)
-            if path in ("/static/app.js", "/static/timeline.js"):
+            if path in ("/static/app.js", "/static/timeline.js", "/static/l3.js"):
                 return self._send_file(STUDIO_STATIC / Path(path).name, "text/javascript; charset=utf-8")
             if path == "/static/studio.css":
                 return self._send_file(STUDIO_STATIC / "styles.css", "text/css; charset=utf-8")

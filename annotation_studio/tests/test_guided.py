@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from unittest.mock import patch
 
-from annotation_studio import guided_flow as flow, guided_server, server
+from annotation_studio import guided_flow as flow, guided_server, procedure_packs as packs, server
 
 META = {"case_id": "case_1", "display_name": "示例 1", "total_duration_sec": 60,
         "signature": [["clip.mp4", 100, 1]], "videos": []}
@@ -262,6 +262,17 @@ class FineFlowTests(unittest.TestCase):
             for key in ("key_events", "l3_actions", "l3_focus_windows"):
                 self.assertEqual(record[key], req["edits"][key])
 
+    def test_l2_completion_is_saved_and_kept_when_omitted(self):
+        self.assertNotIn("l2_confirmed", self.confirmed)
+        req = fine_request(self.confirmed)
+        req["edits"]["l2_confirmed"] = True
+        saved = flow.apply_edit(self.confirmed, req, 60)
+        self.assertIs(saved["l2_confirmed"], True)
+        self.assertIs(flow.apply_edit(saved, fine_request(saved), 60)["l2_confirmed"], True)
+        req["edits"]["l2_confirmed"] = "yes"
+        with self.assertRaises(ValueError):
+            flow.apply_edit(self.confirmed, req, 60)
+
     def test_invalid_fine_edits_never_overwrite_the_case(self):
         before = deepcopy(self.confirmed)
         for key, patch_data in [
@@ -380,6 +391,8 @@ class StorageTests(unittest.TestCase):
             html = page.read().decode()
             for asset in ["app.js", "studio.css", "fine.css"]:
                 self.assertIn("/static/" + asset, html)
+        with urllib.request.urlopen(root + "/static/l3.js", timeout=3) as script:
+            self.assertIn("javascript", script.headers["Content-Type"])
         req = fine_request(ann)
         saved = post(req)
         self.assertEqual(self.store.read(cid), saved)
@@ -463,6 +476,46 @@ class BenchmarkCoverageAndMultiRaterTests(unittest.TestCase):
         self.assertEqual([g["code"] for g in l2_ont["iae_grades"] if g["code"] != "unspecified"],
                          [f"grade_{i}" for i in range(6)])
         self.assertEqual(len([c for c in l2_ont["iae_categories"] if c["code"] != "unspecified"]), 5)
+
+    def test_every_pack_term_has_a_fixed_l3_option(self):
+        ont = packs.COMMON_L3_ONTOLOGY
+        for path in packs.PROCEDURE_PACKS_DIR.glob("*.json"):
+            raw = guided_server.read_json(path)
+            for kind, aliases in packs.PACK_TO_L3_CODES.items():
+                known = {item["code"] for item in ont[kind]}
+                for item in raw[kind]:
+                    name = item["name"] if isinstance(item, dict) else item
+                    with self.subTest(pack=path.stem, kind=kind, term=name):
+                        self.assertLessEqual(set(aliases.get(name, (name,))), known)
+        for pack in server.get_all_packs()["packs"].values():
+            for kind in packs.PACK_TO_L3_CODES:
+                self.assertTrue(pack["l3_common"][kind])
+        self.assertIn("dissector", server.get_all_packs()["packs"][LC]["l3_common"]["instruments"])
+
+    def test_instrument_verbs_cover_cholect50_and_use_known_codes(self):
+        ont = packs.COMMON_L3_ONTOLOGY
+        verbs = {v["code"] for v in ont["verbs"]}
+        self.assertLessEqual(set(ont["instrument_verbs"]), {i["code"] for i in ont["instruments"]})
+        for codes in ont["instrument_verbs"].values():
+            self.assertLessEqual(set(codes), verbs)
+        spec = guided_server.read_json(packs.PROJECT_ROOT / "benchmark/schemas/cholect50_spec.json")
+        for triplet in spec["triplets"]:
+            if triplet["verb"] == "null_verb":
+                continue  # "静止悬停/无操作" is offered for every instrument.
+            instrument, = packs.PACK_TO_L3_CODES["instruments"].get(triplet["instrument"], (triplet["instrument"],))
+            allowed = packs.PACK_TO_L3_CODES["verbs"].get(triplet["verb"], (triplet["verb"],))
+            with self.subTest(triplet=triplet["name"]):
+                self.assertTrue(set(allowed) & set(ont["instrument_verbs"][instrument]))
+
+    def test_rater_comparison_reads_the_fields_the_studio_saves(self):
+        from annotation_studio import compare_annotators
+        act = {"id": "a1", "track": "unspecified", "start_sec": 31, "end_sec": 35, "instrument_code": "clip_applier",
+               "action_code": "clip", "direct_target_code": "cystic_duct"}
+        same = compare_annotators.compare_l3_pair({"l3_actions": [act]}, {"l3_actions": [act]})
+        self.assertEqual((same["count_a"], same["triplet_f1_1hz"]), (1, 1.0))
+        other = dict(act, direct_target_code="cystic_artery")
+        differs = compare_annotators.compare_l3_pair({"l3_actions": [act]}, {"l3_actions": [other]})
+        self.assertEqual(differs["triplet_f1_1hz"], 0.0)
 
     def test_clinical_context_cvs_iae_round_trip_and_export(self):
         ann = flow.seed(META, annotator_id="dr_wang")
