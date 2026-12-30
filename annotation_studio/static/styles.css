@@ -1537,7 +1537,62 @@ body[data-stage="l3"] .timeline-dock { height: 320px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 4px; }
 
-/* Stage-aware high-risk star toggle inside L2 phase locator */
+/* Stage-aware high-risk star toggle & zero-scroll compact L2 editor */
+.compact-card {
+  padding: 9px 11px;
+  margin-bottom: 8px;
+}
+.compact-nav {
+  max-height: 108px;
+}
+.l2-focused-editor {
+  border-color: var(--accent-border, var(--accent));
+}
+.l2-edit-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.l2-owner-pill {
+  font-size: 11px;
+  color: var(--text-dim);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 8px;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.l2-core-row {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 8px;
+  align-items: end;
+}
+.l2-time-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+.l2-hms-pill {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 4px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.l2-time-controls .mini-op-btn {
+  padding: 3px 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
 .context-nav-right {
   display: inline-flex;
   align-items: center;

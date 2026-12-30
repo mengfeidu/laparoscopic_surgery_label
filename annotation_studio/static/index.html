@@ -254,112 +254,131 @@
           <div class="stage-header">
             <div class="stage-header-row">
               <div>
-                <div class="stage-title">第二步 · 基于 L1 阶段定位，标注关键点（L2）</div>
-                <div class="stage-sub">先点选下方已划好的 L1 阶段快速定位，再按 <kbd>1</kbd>–<kbd>9</kbd>/<kbd>0</kbd> 打出安全前提、离断、离体或异常确切秒数。</div>
+                <div class="stage-title">第二步 · 标注手术关键时刻（L2）</div>
+                <div class="stage-sub">看到关键瞬间直接按 <kbd>1</kbd>–<kbd>9</kbd>/<kbd>0</kbd> 一键打点——时刻与目标已自动填好，仅在需要微调时刻或核对目标时改下方卡片。</div>
               </div>
             </div>
             <div class="confirmed-proc-bar">
-              <span>当前确认术式：<strong id="l2ProcedureName">未确认</strong></span>
+              <span>当前术式：<strong id="l2ProcedureName">未确认</strong></span>
               <button type="button" id="btnChangeProcedure" class="mini-op-btn">修改术式</button>
             </div>
           </div>
 
           <div class="inspector-scroll">
             <!-- Step 1 -> Step 2 Linkage Card: Locate by L1 Phases -->
-            <div class="section-card">
+            <div class="section-card compact-card">
               <div class="field-label-row">
                 <label class="field-label">1. 点击 L1 阶段快速定位 <span class="tag-rec">前步联动</span></label>
                 <label class="inline-check compact-chk">
                   <input type="checkbox" id="chkL2OnlyHighRisk" />
-                  <span>仅看高危精标段</span>
+                  <span>仅看高危段</span>
                 </label>
               </div>
-              <div id="l2PhaseNavList" class="context-nav-list"></div>
+              <div id="l2PhaseNavList" class="context-nav-list compact-nav"></div>
             </div>
 
             <!-- Specialty Quick Drop Buttons (10 context-aware hotkeys 1-9, 0) -->
-            <div class="section-card">
+            <div class="section-card compact-card">
               <div class="field-label-row">
-                <label class="field-label">2. 本术式高频关键点一键打点 <span class="tag-req">按键 1–9 / 0</span></label>
+                <label class="field-label">2. 看到关键瞬间直接打点 <span class="tag-req">按键 1–9 / 0</span></label>
               </div>
               <div id="l2QuickGrid" class="l2-quick-grid"></div>
-              <details class="advanced-box mt-8">
-                <summary>需要其他少见关键点？展开全部 14 类通用关键点 ▾</summary>
+              <details class="advanced-box mt-6">
+                <summary>需要其他少见关键点？展开全部 14 类 ▾</summary>
                 <div id="l2UniversalGrid" class="l2-quick-grid mt-6"></div>
               </details>
             </div>
 
-            <!-- Clean Editor for Selected L2 Event -->
-            <div id="l2EditorCard" class="section-card hidden">
+            <!-- Streamlined Context-Aware Editor for Selected L2 Event (No Scroll!) -->
+            <div id="l2EditorCard" class="section-card compact-card l2-focused-editor hidden">
               <div class="phase-header-row">
-                <strong id="l2EditTitle">编辑选中关键点</strong>
+                <div class="l2-edit-head">
+                  <strong id="l2EditTitle">已选关键点</strong>
+                  <span id="l2LinkedPhaseBadge" class="l2-owner-pill"></span>
+                </div>
                 <button id="btnDeleteL2" class="mini-op-btn danger">删除</button>
               </div>
-              <div class="linked-badge-row" id="l2LinkedPhaseBadge"></div>
-              <div class="grid-2 mt-6">
-                <div>
-                  <label class="tiny-label">事件类型（统一本体）</label>
-                  <select id="l2EditType" class="select-input full"></select>
-                </div>
-                <div>
-                  <label class="tiny-label">确切时刻（秒）</label>
-                  <div class="inline-flex">
-                    <input id="l2EditSec" type="number" step="0.2" class="text-input sm" />
-                    <button id="btnL2SetNow" class="mini-op-btn">取当前</button>
+
+              <!-- Always-needed core row: Readable Time + Target -->
+              <div class="l2-core-row mt-6">
+                <div class="l2-time-box">
+                  <label class="tiny-label">关键时刻</label>
+                  <div class="l2-time-controls">
+                    <span id="l2EditHms" class="l2-hms-pill mono">00:00:00.0</span>
+                    <button type="button" id="btnL2NudgeBack" class="mini-op-btn" title="提前 0.2 秒">−0.2s</button>
+                    <button type="button" id="btnL2NudgeFwd" class="mini-op-btn" title="推后 0.2 秒">+0.2s</button>
+                    <button type="button" id="btnL2SetNow" class="mini-op-btn" title="改为当前画面时刻">取当前</button>
                   </div>
                 </div>
-              </div>
-              <div class="grid-2 mt-6">
-                <div>
-                  <label class="tiny-label">作用目标（例：胆囊管 / 肾动脉）</label>
-                  <input id="l2EditTarget" type="text" class="text-input sm" placeholder="填目标结构" />
+                <div class="l2-target-box">
+                  <label class="tiny-label">作用目标（核对即可）</label>
+                  <input id="l2EditTarget" type="text" class="text-input sm" placeholder="例：胆囊管 / 胆囊" />
                 </div>
+              </div>
+
+              <!-- Context-aware single row: ONLY show what matters for THIS event type! -->
+              <div id="l2CtxMethodCount" class="grid-2 mt-6 hidden">
                 <div>
-                  <label class="tiny-label">方式 / 检查类型</label>
+                  <label class="tiny-label">操作方式</label>
                   <select id="l2EditMethod" class="select-input full"></select>
                 </div>
-              </div>
-              <div class="grid-2 mt-6">
                 <div>
-                  <label class="tiny-label">侧别 / 近远端</label>
-                  <select id="l2EditSideRole" class="select-input full"></select>
-                </div>
-                <div>
-                  <label class="tiny-label">结果 / 状态</label>
-                  <select id="l2EditResult" class="select-input full"></select>
-                </div>
-              </div>
-              <div class="grid-2 mt-6">
-                <div>
-                  <label class="tiny-label">画面证据等级</label>
-                  <select id="l2EditEvidence" class="select-input full"></select>
-                </div>
-                <div>
-                  <label class="tiny-label">次数 count（可合并多枚夹/钉）</label>
+                  <label class="tiny-label">次数（夹/钉数）</label>
                   <input id="l2EditCount" type="number" min="1" step="1" value="1" class="text-input sm" />
                 </div>
               </div>
-              <div class="mt-6">
-                <label class="tiny-label">配对事件组（出血↔止血、阻断↔开放）</label>
+
+              <div id="l2CtxResult" class="mt-6 hidden">
+                <label class="tiny-label" id="l2CtxResultLabel">状态 / 结果</label>
+                <select id="l2EditResult" class="select-input full"></select>
+              </div>
+
+              <div id="l2CtxEpisode" class="mt-6 hidden">
+                <label class="tiny-label">配对事件（出血↔止血 / 阻断↔开放）</label>
                 <div class="inline-flex">
-                  <input id="l2EditEpisodeId" type="text" class="text-input sm" placeholder="自动生成或点击右侧配对" />
+                  <input id="l2EditEpisodeId" type="text" class="text-input sm" placeholder="可自动生成或配对最近一次" />
                   <button id="btnL2PairEpisode" type="button" class="mini-op-btn">配对最近</button>
                 </div>
               </div>
-              <div class="mt-6">
-                <label class="inline-check">
-                  <input type="checkbox" id="l2EditAlsoDetached" />
-                  <span>同一瞬间同步完成「标本完全离体」</span>
-                </label>
-              </div>
-              <div class="mt-6">
-                <label class="tiny-label">简短备注（选填）</label>
-                <input id="l2EditNote" type="text" class="text-input sm" placeholder="例：近端第2枚白色Hem-o-lok" />
-              </div>
+
+              <!-- Low-frequency details collapsed by default so zero scrolling is needed -->
+              <details class="advanced-box mt-6" id="l2AdvancedDetails">
+                <summary>▸ 更多细节（类型 / 侧别 / 备注，通常无需改）</summary>
+                <div class="grid-2 mt-6">
+                  <div>
+                    <label class="tiny-label">事件类型（统一本体）</label>
+                    <select id="l2EditType" class="select-input full"></select>
+                  </div>
+                  <div>
+                    <label class="tiny-label">精确秒数</label>
+                    <input id="l2EditSec" type="number" step="0.2" class="text-input sm" />
+                  </div>
+                </div>
+                <div class="grid-2 mt-6">
+                  <div>
+                    <label class="tiny-label">侧别 / 近远端</label>
+                    <select id="l2EditSideRole" class="select-input full"></select>
+                  </div>
+                  <div>
+                    <label class="tiny-label">画面证据等级</label>
+                    <select id="l2EditEvidence" class="select-input full"></select>
+                  </div>
+                </div>
+                <div class="mt-6" id="l2AlsoDetachedRow">
+                  <label class="inline-check">
+                    <input type="checkbox" id="l2EditAlsoDetached" />
+                    <span>同一瞬间同步完成「标本完全离体」</span>
+                  </label>
+                </div>
+                <div class="mt-6">
+                  <label class="tiny-label">简短备注（选填）</label>
+                  <input id="l2EditNote" type="text" class="text-input sm" placeholder="例：近端第2枚白色Hem-o-lok" />
+                </div>
+              </details>
             </div>
 
             <!-- List of L2 Events (Filtered or All) -->
-            <div class="section-card">
+            <div class="section-card compact-card">
               <div class="field-label-row">
                 <label class="field-label">3. 已标关键点 <span id="l2CountLabel" class="tag-opt">0 条</span></label>
                 <button type="button" id="btnL2ShowAllEvents" class="tiny-link hidden">显示全片</button>

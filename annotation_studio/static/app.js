@@ -963,15 +963,20 @@ function renderL2Panel() {
     }
   }
 
-  // 4. Selected L2 Editor Card
+  // 4. Selected L2 Editor Card (Streamlined & Context-Aware: zero irrelevant fields!)
   const editorCard = document.getElementById("l2EditorCard");
   const sel = evs.find((e) => e.id === state.selectedEventId);
   if (sel) {
     editorCard.classList.remove("hidden");
+    const def = state.eventDefMap[sel.type_id] || { label_zh: sel.label_zh };
+    const titleEl = document.getElementById("l2EditTitle");
+    if (titleEl) titleEl.textContent = sel.preset_label_zh || def.label_zh || "已选关键点";
     const owner = phases.find((p) => p.id === sel.linked_phase_id) || getPhaseAtTime(sel.sec);
     document.getElementById("l2LinkedPhaseBadge").textContent = owner
-      ? `所属 L1 阶段：${getPhaseDisplayName(owner)} (${formatHms(owner.start_sec)}–${formatHms(owner.end_sec)})`
+      ? `归属：${getPhaseDisplayName(owner)}`
       : "";
+    const hmsEl = document.getElementById("l2EditHms");
+    if (hmsEl) hmsEl.textContent = formatHms(sel.sec, true);
     document.getElementById("l2EditType").value = sel.type_id;
     document.getElementById("l2EditSec").value = sel.sec;
     const tIn = document.getElementById("l2EditTarget");
@@ -987,6 +992,34 @@ function renderL2Panel() {
     document.getElementById("l2EditResult").value = sel.result || "achieved_pass";
     document.getElementById("l2EditEvidence").value = sel.evidence || "direct_visible";
     document.getElementById("l2EditAlsoDetached").checked = (sel.secondary_outcomes || []).includes("specimen_detached");
+
+    // Show ONLY the 1 contextual row that actually matters for this event type!
+    const t = sel.type_id;
+    const showMethodCount = [
+      "structure_secured", "structure_transected", "stapler_fired",
+      "closure_completed", "anastomosis_completed", "device_positioned",
+    ].includes(t);
+    const showResult = [
+      "specimen_status_changed", "verification_result", "safety_checkpoint", "occlusion_changed",
+    ].includes(t);
+    const showEpisode = [
+      "bleeding_onset", "adverse_event_detected", "incident_controlled", "occlusion_changed",
+    ].includes(t);
+    const showAlsoDetached = ["structure_transected", "stapler_fired"].includes(t);
+
+    document.getElementById("l2CtxMethodCount")?.classList.toggle("hidden", !showMethodCount);
+    document.getElementById("l2CtxResult")?.classList.toggle("hidden", !showResult);
+    document.getElementById("l2CtxEpisode")?.classList.toggle("hidden", !showEpisode);
+    document.getElementById("l2AlsoDetachedRow")?.classList.toggle("hidden", !showAlsoDetached);
+
+    const resLbl = document.getElementById("l2CtxResultLabel");
+    if (resLbl) {
+      resLbl.textContent = t === "specimen_status_changed"
+        ? "标本当前状态（入袋 / 已取出）"
+        : t === "occlusion_changed"
+          ? "阻断状态（开始阻断 / 开放恢复）"
+          : "安全确认 / 检查结果";
+    }
   } else {
     editorCard.classList.add("hidden");
   }
@@ -1583,6 +1616,19 @@ function bindUiEvents() {
     renderAll();
     scheduleSave();
   });
+  const nudgeL2Sec = (delta) => {
+    const sel = state.annotation.key_events.find((x) => x.id === state.selectedEventId);
+    if (!sel) return;
+    pushUndo();
+    sel.sec = Math.round(Math.max(0, Math.min(state.meta.total_duration_sec, sel.sec + delta)) * 10) / 10;
+    sel.linked_phase_id = getPhaseAtTime(sel.sec)?.id || sel.linked_phase_id;
+    state.annotation.key_events.sort((a, b) => a.sec - b.sec);
+    seekGlobal(sel.sec, false);
+    renderAll();
+    scheduleSave();
+  };
+  document.getElementById("btnL2NudgeBack")?.addEventListener("click", () => nudgeL2Sec(-0.2));
+  document.getElementById("btnL2NudgeFwd")?.addEventListener("click", () => nudgeL2Sec(0.2));
   document.getElementById("btnL2SetNow").addEventListener("click", () => {
     const sel = state.annotation.key_events.find((x) => x.id === state.selectedEventId);
     if (!sel) return;
