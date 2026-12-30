@@ -183,6 +183,57 @@ L2_ATTRIBUTE_ONTOLOGY: dict[str, list[dict[str, str]]] = {
         {"code": "indirect_evidence", "label_zh": "间接证据推断"},
         {"code": "not_observable", "label_zh": "遮挡或未拍到（不可观察）"},
     ],
+    # MultiBypass140 (2025 IAE) / ClassIntra 0-5 intraoperative adverse event severity & 5-class taxonomy
+    "iae_grades": [
+        {"code": "unspecified", "label_zh": "未分级（选填）"},
+        {"code": "grade_0", "label_zh": "0 级 · 轻微无影响（无需额外处理）"},
+        {"code": "grade_1", "label_zh": "1 级 · 轻度（简单术中处理，无后果）"},
+        {"code": "grade_2", "label_zh": "2 级 · 中度（明确止血/修补，轻度延长手术）"},
+        {"code": "grade_3", "label_zh": "3 级 · 较重（显著额外措施/输血/改方案）"},
+        {"code": "grade_4", "label_zh": "4 级 · 危重（危及生命/中转或器官受损）"},
+        {"code": "grade_5", "label_zh": "5 级 · 致命（术中死亡）"},
+    ],
+    "iae_categories": [
+        {"code": "unspecified", "label_zh": "未分类（选填）"},
+        {"code": "bleeding", "label_zh": "出血性事件（血管/创面活动出血）"},
+        {"code": "mechanical_organ_injury", "label_zh": "机械/脏器穿孔或撕裂损伤"},
+        {"code": "thermal_injury", "label_zh": "能量热损伤（电钩/超声刀/双极）"},
+        {"code": "device_stapler_failure", "label_zh": "器械/吻合器/施夹故障或夹子滑脱"},
+        {"code": "spillage_contamination", "label_zh": "胆汁/结石/肠液/粪石溢出污染"},
+    ],
+}
+
+# Video-level intraoperative clinical difficulty scales (cross-CholeAct Parkland + Appendix300 Gomes)
+CLINICAL_DIFFICULTY_SCALES: dict[str, dict[str, Any]] = {
+    "parkland": {
+        "scale_id": "parkland",
+        "label_zh": "Parkland 胆囊炎严重度分级（选填）",
+        "procedures": ["hospital_lc", "lc_lcbde"],
+        "options": [
+            {"code": "", "label_zh": "不填 / 未评估"},
+            {"code": "1", "label_zh": "1 级 · 正常胆囊，无粘连"},
+            {"code": "2", "label_zh": "2 级 · 胆囊颈轻度粘连"},
+            {"code": "3", "label_zh": "3 级 · 充血水肿 / 胆囊体粘连 / 积液"},
+            {"code": "4", "label_zh": "4 级 · 大部粘连包裹 / 胆囊嵌顿或肝内胆囊"},
+            {"code": "5", "label_zh": "5 级 · 坏疽穿孔 / 致密包裹完全不可见胆囊"},
+        ],
+    },
+    "gomes": {
+        "scale_id": "gomes",
+        "label_zh": "Gomes 阑尾炎腹腔镜分级（选填）",
+        "procedures": ["appendectomy"],
+        "options": [
+            {"code": "", "label_zh": "不填 / 未评估"},
+            {"code": "0", "label_zh": "0 级 · 正常阑尾"},
+            {"code": "1", "label_zh": "1 级 · 充血水肿（单纯性）"},
+            {"code": "2", "label_zh": "2 级 · 纤维素渗出（化脓性）"},
+            {"code": "3A", "label_zh": "3A 级 · 节段坏死（无穿孔）"},
+            {"code": "3B", "label_zh": "3B 级 · 根部坏死"},
+            {"code": "4A", "label_zh": "4A 级 · 穿孔伴局部脓肿"},
+            {"code": "4B", "label_zh": "4B 级 · 局部腹膜炎"},
+            {"code": "5", "label_zh": "5 级 · 弥漫性腹膜炎"},
+        ],
+    },
 }
 
 
@@ -241,10 +292,10 @@ PACK_L2_QUICK_PRESETS: dict[str, list[dict[str, Any]]] = {
         _preset("hlc_bile_adv", "穿孔/胆汁漏发现", "adverse_event_detected", "#ca8a04", "首次发现胆囊破损、胆汁/结石溢出或夹子滑脱瞬间", "胆囊穿孔/胆汁漏"),
     ],
     "appendectomy": [
+        _preset("ap_exposed", "阑尾完全显露", "safety_checkpoint", "#0d9488", "阑尾全程及根部与盲肠交界清晰完全显露时刻（对标 Appendix300 关键里程碑）", "阑尾"),
         _preset("ap_meso", "阑尾系膜血供控制", "structure_secured", "#db2777", "阑尾动脉/系膜完成施夹、超声刀或双极闭合瞬间", "阑尾系膜/动脉", "bipolar_ligasure"),
         _preset("ap_base_sec", "阑尾根部控制完成", "structure_secured", "#be185d", "阑尾根部完成 Endoloop 套扎、Hem-o-lok 施夹或缝扎瞬间", "阑尾根部", "endoloop_ligation", "retained_proximal"),
         _preset("ap_base_cut", "阑尾根部离断", "structure_transected", "#e11d48", "阑尾根部剪断或吻合器击发离断瞬间（若已离体可同步勾选标本离体）", "阑尾根部", "scissors"),
-        _preset("ap_stapler", "吻合器击发离断", "stapler_fired", "#c026d3", "直线切割吻合器击发闭合离断阑尾根部瞬间", "阑尾根部", "stapler"),
         _preset("ap_detach", "阑尾完全离体", "specimen_detached", "#d97706", "阑尾根部与系膜全部离断、完全游离瞬间", "阑尾"),
         _preset("ap_pack", "标本完全入袋", "specimen_status_changed", "#7c3aed", "离体阑尾完全进入取物袋瞬间", "阑尾", "unspecified", "na", "packed"),
         _preset("ap_extract", "标本取出体外", "specimen_status_changed", "#6d28d9", "标本经戳孔完整取出体外瞬间", "阑尾", "unspecified", "na", "extracted"),
@@ -393,6 +444,7 @@ COMMON_L3_ONTOLOGY: dict[str, Any] = {
         {"code": "energy_dissect", "label_zh": "能量分离 (energy_dissect)", "rule": "通电/超声产生热响应且界面实际分开"},
         {"code": "coagulate", "label_zh": "电凝止血 (coagulate)", "rule": "对出血点/组织施以局部热凝固而无平面切开"},
         {"code": "clip", "label_zh": "施夹 (clip)", "rule": "新夹送达目标并释放闭合（不含空移或静态已有夹）"},
+        {"code": "unclip", "label_zh": "松夹/调夹/取夹 (unclip)", "rule": "松开、调整或取出已施放的止血夹/生物夹（对应 cross-CholeAct Unclipping）"},
         {"code": "cut", "label_zh": "剪断/切开 (cut)", "rule": "工作端切割致组织连续性中断"},
         {"code": "clamp_unclamp", "label_zh": "阻断/开放血流 (clamp_unclamp)", "rule": "施放或松开肝门阻断带/肾动脉 Bulldog 夹等"},
         {"code": "needle_drive", "label_zh": "进针穿壁 (needle_drive)", "rule": "须见缝针实际穿入组织（悬空调针仅记 grasp + suture_needle）"},
@@ -407,6 +459,7 @@ COMMON_L3_ONTOLOGY: dict[str, Any] = {
         {"code": "staple", "label_zh": "击发吻合/钉合 (staple)", "rule": "吻合器或补片钉枪闭合击发完成离断、吻合或固定"},
         {"code": "pack", "label_zh": "装袋 (pack)", "rule": "离体标本主动越过袋口进入取物袋"},
         {"code": "retrieve", "label_zh": "取出体外 (retrieve)", "rule": "标本袋/纱布/结石经戳孔拖出体外"},
+        {"code": "idle_no_action", "label_zh": "静止悬停/无操作 (idle_no_action)", "rule": "器械可见但无主动组织作用（对齐 CholecT50 null_verb / cross-CholeAct Idle）"},
     ],
     "targets": [
         # 1. Universal Anatomy (present in ALL laparoscopic procedures)
@@ -439,6 +492,7 @@ COMMON_L3_ONTOLOGY: dict[str, Any] = {
         {"code": "gallbladder", "label_zh": "胆囊 (gallbladder)", "group": "胆道"},
         {"code": "cystic_duct", "label_zh": "胆囊管 (cystic_duct)", "group": "胆道"},
         {"code": "cystic_artery", "label_zh": "胆囊动脉 (cystic_artery)", "group": "胆道"},
+        {"code": "cystic_pedicle", "label_zh": "胆囊蒂/Calot复合蒂 (cystic_pedicle)", "group": "胆道"},
         {"code": "cystic_plate", "label_zh": "胆囊板 (cystic_plate)", "group": "胆道"},
         {"code": "common_bile_duct", "label_zh": "胆总管 (common_bile_duct)", "group": "胆道"},
         {"code": "cbd_incision", "label_zh": "胆总管切口 (cbd_incision)", "group": "胆道"},
@@ -480,6 +534,7 @@ COMMON_L3_ONTOLOGY: dict[str, Any] = {
         {"code": "vaginal_cuff", "label_zh": "阴道穹窿/残端 (vaginal_cuff)", "group": "泌尿妇科"},
         # 8. Controlled Fallback
         {"code": "other_anatomy", "label_zh": "其他解剖结构（须在细节栏写明） (other_anatomy)", "group": "扩展兜底"},
+        {"code": "null_target", "label_zh": "无作用目标 (null_target)", "group": "扩展兜底"},
     ],
     "mediators": [
         {"code": "none", "label_zh": "无中介（直接接触目标）"},
@@ -724,6 +779,7 @@ def get_all_packs() -> dict[str, Any]:
         "legacy_l2_type_map": LEGACY_L2_TYPE_MAP,
         "l1_relation_verbs": L1_RELATION_VERBS_ZH,
         "safety_check_options": SAFETY_CHECK_OPTIONS,
+        "clinical_difficulty_scales": CLINICAL_DIFFICULTY_SCALES,
         "l3_ontology": COMMON_L3_ONTOLOGY,
         "packs_source_dir": str(PROCEDURE_PACKS_DIR),
     }

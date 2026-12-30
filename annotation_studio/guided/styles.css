@@ -50,6 +50,9 @@ h1 {font-size: 16px; font-weight: 620; white-space: nowrap; margin-right: 5px}
 .spacer {flex: 1 1 auto}
 .task {font-weight: 540; white-space: nowrap; margin-left: 12px; color: var(--text)}
 .task b {color: var(--accent); background: var(--accent-soft); font-size: 12px; padding: 1px 6px; border-radius: 4px}
+.annotator-pill {font-size: 12px; color: var(--text-dim); background: var(--panel-2); border: 1px solid var(--border); padding: 2px 8px; border-radius: 999px; white-space: nowrap}
+.check-field {display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text); margin-top: 8px; cursor: pointer}
+.field-row {display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px}
 #help {color: var(--text-dim)}
 #help svg {width: 19px; height: 19px}
 #loader {margin: auto; display: flex; align-items: center; gap: 14px; padding: 28px; color: var(--text-dim)}

@@ -71,6 +71,12 @@ function render(resetScroll = false) {
   player.lane();
   updateEditTools();
   document.body.dataset.step = step;
+  const annotatorId = guide().annotator_id || ann.l0_metadata?.annotator_id || '';
+  const badge = $('annotatorBadge');
+  if (badge) {
+    badge.hidden = !annotatorId;
+    badge.textContent = annotatorId ? '专家：' + annotatorId : '';
+  }
   const title = {coarse: '阶段粗标', confirm: '术式确认', done: '阶段总览'}[step];
   $('taskName').textContent = title;
   document.title = ann.display_name + ' · ' + title + ' | 手术视频标注';
@@ -326,6 +332,15 @@ function changeProcedure(target) {
   g.deferred = false;
   g.module_text = target === doc().l0_metadata.procedure_pack_id
     ? (doc().l0_metadata.procedure_modules || []).join('、') : '';
+  // Reset procedure-specific severity grade if switching to a different scale
+  const ctx = {...(g.clinical_context || {})};
+  const nextScale = packs[target]?.difficulty_scale?.scale_id || '';
+  if (ctx.severity_scale !== nextScale) {
+    delete ctx.severity_scale;
+    delete ctx.severity_grade;
+  }
+  if (target !== 'appendectomy') delete ctx.preexisting_perforation;
+  g.clinical_context = ctx;
   undo.length = redo.length = 0;
   session.change();
   render(true);
@@ -373,7 +388,34 @@ $('sheet').onpointerdown = e => {
   if (guide().step === 'confirm' && e.target.closest('button, select, input')) player.pause();
 };
 $('sheet').onchange = e => {
-  if (e.target.id === 'procedure') changeProcedure(e.target.value);
+  if (e.target.id === 'procedure') return changeProcedure(e.target.value);
+  if (['severityGrade', 'preexistingPerf', 'scopeMode', 'bailoutMode'].includes(e.target.id)) {
+    const g = guide();
+    const ctx = {...(g.clinical_context || {})};
+    if (e.target.id === 'severityGrade') {
+      const val = e.target.value;
+      const scaleId = packs[g.target_pack_id]?.difficulty_scale?.scale_id || '';
+      if (val && scaleId) {
+        ctx.severity_scale = scaleId;
+        ctx.severity_grade = val;
+      } else {
+        delete ctx.severity_scale;
+        delete ctx.severity_grade;
+      }
+    } else if (e.target.id === 'preexistingPerf') {
+      if (e.target.checked) ctx.preexisting_perforation = true;
+      else delete ctx.preexisting_perforation;
+    } else if (e.target.id === 'scopeMode') {
+      if (e.target.value) ctx.scope_mode = e.target.value;
+      else delete ctx.scope_mode;
+    } else if (e.target.id === 'bailoutMode') {
+      if (e.target.value) ctx.bailout_conversion = e.target.value;
+      else delete ctx.bailout_conversion;
+    }
+    g.clinical_context = ctx;
+    g.deferred = false;
+    session.change();
+  }
 };
 $('sheet').oninput = e => {
   if (!['otherName', 'moduleText'].includes(e.target.id)) return;

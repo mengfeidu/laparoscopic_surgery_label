@@ -1593,6 +1593,16 @@ body[data-stage="l3"] .timeline-dock { height: 320px; }
   font-size: 11px;
   white-space: nowrap;
 }
+.cvs-check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 4px 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
 .context-nav-right {
   display: inline-flex;
   align-items: center;

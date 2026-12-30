@@ -41,7 +41,9 @@ export function updateCount(doc) {
 export function confirmPanel(doc, packs) {
   const g = doc.guide;
   const target = g.target_pack_id;
-  const moduleOpen = $('modules')?.open || Boolean(g.module_text);
+  const ctx = g.clinical_context || {};
+  const scale = target ? packs[target]?.difficulty_scale : null;
+  const moduleOpen = $('modules')?.open || Boolean(g.module_text || ctx.scope_mode || ctx.bailout_conversion);
   const preset = target && target === g.preset_pack_id;
   $('sheet').innerHTML = `<h2>确认本例术式</h2>
     <p class="sub">已标阶段和时间会保留。确认后继续标注本例的关键时刻和并发动作。</p>
@@ -52,9 +54,27 @@ export function confirmPanel(doc, packs) {
     </label>
     ${target === GENERIC ? `<label class="field" for="otherName">实际术式名称
       <input id="otherName" type="text" maxlength="100" autocomplete="off" placeholder="请填写手术名称" value="${esc(g.custom_name)}"></label>` : ''}
-    ${target ? `<details id="modules" ${moduleOpen ? 'open' : ''}><summary>补充手术模块（选填）</summary>
-        <label class="field" for="moduleText"><span class="quiet">多项用顿号分隔</span>
+    ${scale ? `<label class="field" for="severityGrade">${esc(scale.label_zh)}
+      <select id="severityGrade">
+        ${scale.options.map(item => option(item.code, item.label_zh, ctx.severity_grade || '')).join('')}
+      </select>
+    </label>` : ''}
+    ${target === 'appendectomy' ? `<label class="check-field"><input type="checkbox" id="preexistingPerf"${ctx.preexisting_perforation ? ' checked' : ''}><span>术前已存在原发穿孔（选填）</span></label>` : ''}
+    ${target ? `<details id="modules" ${moduleOpen ? 'open' : ''}><summary>补充模块 / 镜种 / 中转（选填）</summary>
+        <label class="field" for="moduleText"><span class="quiet">复合手术模块（多项用顿号分隔）</span>
         <input type="text" id="moduleText" maxlength="500" autocomplete="off" placeholder="填写实际完成的操作模块" value="${esc(g.module_text)}"></label>
+        <div class="field-row">
+          <label class="field" for="scopeMode"><span class="quiet">镜种</span>
+            <select id="scopeMode">
+              ${[['', '不填'], ['2D', '2D 腹腔镜'], ['3D', '3D 腹腔镜'], ['unknown', '无法判断']].map(([v, l]) => option(v, l, ctx.scope_mode || '')).join('')}
+            </select>
+          </label>
+          <label class="field" for="bailoutMode"><span class="quiet">是否中转 / Bailout</span>
+            <select id="bailoutMode">
+              ${[['', '否 / 常规完成'], ['bailout_modified', '是 · 改术式/次全切除'], ['converted_open', '是 · 中转开腹']].map(([v, l]) => option(v, l, ctx.bailout_conversion || '')).join('')}
+            </select>
+          </label>
+        </div>
       </details>` : ''}
     ${g.deferred ? '<p class="quiet" id="deferredHint">已暂存。可以切换病例，稍后回来继续确认。</p>' : ''}`;
   $('actions').innerHTML = button('back', icon('left') + '返回粗标', 'flat') +
@@ -65,10 +85,21 @@ export function confirmPanel(doc, packs) {
 
 export function donePanel(doc, packs) {
   const l0 = doc.l0_metadata;
+  const ctx = l0.clinical_context || {};
+  const ctxParts = [];
+  if (ctx.severity_scale && ctx.severity_grade) {
+    const scaleName = ctx.severity_scale === 'parkland' ? 'Parkland' : ctx.severity_scale === 'gomes' ? 'Gomes' : ctx.severity_scale;
+    ctxParts.push(`${scaleName} ${ctx.severity_grade} 级`);
+  }
+  if (ctx.preexisting_perforation) ctxParts.push('原发穿孔');
+  if (ctx.scope_mode && ctx.scope_mode !== 'unknown') ctxParts.push(ctx.scope_mode);
+  if (ctx.bailout_conversion === 'bailout_modified') ctxParts.push('Bailout 改术式');
+  if (ctx.bailout_conversion === 'converted_open') ctxParts.push('中转开腹');
   const list = packs[GENERIC].phases;
   $('sheet').innerHTML = `<h2 class="done-title">${icon('check')}术式已确认</h2>
     <p class="procedure">${esc(l0.procedure_name_zh)}</p>
     ${l0.procedure_modules?.length ? `<p class="quiet">${esc(l0.procedure_modules.join('、'))}</p>` : ''}
+    ${ctxParts.length ? `<p class="quiet">${esc(ctxParts.join(' · '))}</p>` : ''}
     <p class="sub">L1 粗标共 ${doc.phases.length} 段</p>
     <div class="preview-list">${doc.phases.map((p, i) =>
       `<div class="preview-line row">${button('locate', icon('replay') + span(p), 'plain time-link', `data-index="${i}"`)}

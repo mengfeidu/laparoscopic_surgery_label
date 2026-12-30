@@ -333,6 +333,37 @@
                 <select id="l2EditResult" class="select-input full"></select>
               </div>
 
+              <!-- Endoscapes2023 / cross-CholeAct: CVS 3 sub-criteria (ONLY on LC safety_checkpoint) -->
+              <div id="l2CtxCvs" class="mt-6 hidden">
+                <label class="tiny-label">CVS 三准则达成勾选（选填，对标 Endoscapes / cross-CholeAct）</label>
+                <div class="cvs-check-row">
+                  <label class="inline-check compact-chk" title="肝胆三角脂肪及纤维组织清除干净">
+                    <input type="checkbox" id="l2EditCvsC1" />
+                    <span>C1 三角清空</span>
+                  </label>
+                  <label class="inline-check compact-chk" title="胆囊下 1/3 从胆囊板游离显露">
+                    <input type="checkbox" id="l2EditCvsC2" />
+                    <span>C2 下1/3游离</span>
+                  </label>
+                  <label class="inline-check compact-chk" title="明确仅见 2 个结构（胆囊管+胆囊动脉）进入胆囊">
+                    <input type="checkbox" id="l2EditCvsC3" />
+                    <span>C3 仅两结构入囊</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- MultiBypass140 (2025 IAE): 0-5 severity grade & 5-class category (ONLY on bleeding/adverse) -->
+              <div id="l2CtxIae" class="grid-2 mt-6 hidden">
+                <div>
+                  <label class="tiny-label">IAE 严重度（0–5 级）</label>
+                  <select id="l2EditIaeGrade" class="select-input full"></select>
+                </div>
+                <div>
+                  <label class="tiny-label">IAE 事件分类</label>
+                  <select id="l2EditIaeCategory" class="select-input full"></select>
+                </div>
+              </div>
+
               <div id="l2CtxEpisode" class="mt-6 hidden">
                 <label class="tiny-label">配对事件（出血↔止血 / 阻断↔开放）</label>
                 <div class="inline-flex">

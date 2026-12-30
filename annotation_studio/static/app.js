@@ -514,6 +514,12 @@ function dropKeyEvent(typeId, preset = null) {
     episodeId = findLatestOpenEpisodeId(def.id, sec);
   }
 
+  const isLcPack = ["hospital_lc", "lc_lcbde"].includes(getCurrentPack()?.pack_id);
+  const defaultIaeCat = def.id === "bleeding_onset"
+    ? "bleeding"
+    : def.id === "adverse_event_detected" && /胆汁|穿孔|溢出|结石|粪石/.test(d.target_zh || preset?.label_zh || "")
+      ? "spillage_contamination"
+      : "unspecified";
   const ev = {
     id: uid("ev"),
     sec,
@@ -529,6 +535,9 @@ function dropKeyEvent(typeId, preset = null) {
     episode_id: episodeId,
     count: 1,
     secondary_outcomes: [],
+    ...(def.id === "safety_checkpoint" && isLcPack ? { cvs_criteria: { c1: true, c2: true, c3: true } } : {}),
+    iae_grade: "unspecified",
+    iae_category: defaultIaeCat,
     note_zh: "",
   };
   state.annotation.key_events.push(ev);
@@ -911,6 +920,8 @@ function renderL2Panel() {
     fillSelect("l2EditSideRole", l2Ont.side_roles || [], "code", "label_zh");
     fillSelect("l2EditResult", l2Ont.results || [], "code", "label_zh");
     fillSelect("l2EditEvidence", l2Ont.evidences || [], "code", "label_zh");
+    fillSelect("l2EditIaeGrade", l2Ont.iae_grades || [], "code", "label_zh");
+    fillSelect("l2EditIaeCategory", l2Ont.iae_categories || [], "code", "label_zh");
   }
 
   // 3. Per-pack 10 clinical quick preset buttons + 14 universal buttons
@@ -992,9 +1003,21 @@ function renderL2Panel() {
     document.getElementById("l2EditResult").value = sel.result || "achieved_pass";
     document.getElementById("l2EditEvidence").value = sel.evidence || "direct_visible";
     document.getElementById("l2EditAlsoDetached").checked = (sel.secondary_outcomes || []).includes("specimen_detached");
+    const cvs = sel.cvs_criteria || { c1: false, c2: false, c3: false };
+    const c1El = document.getElementById("l2EditCvsC1");
+    if (c1El) c1El.checked = !!cvs.c1;
+    const c2El = document.getElementById("l2EditCvsC2");
+    if (c2El) c2El.checked = !!cvs.c2;
+    const c3El = document.getElementById("l2EditCvsC3");
+    if (c3El) c3El.checked = !!cvs.c3;
+    const iaeGradeEl = document.getElementById("l2EditIaeGrade");
+    if (iaeGradeEl) iaeGradeEl.value = sel.iae_grade || "unspecified";
+    const iaeCatEl = document.getElementById("l2EditIaeCategory");
+    if (iaeCatEl) iaeCatEl.value = sel.iae_category || (sel.type_id === "bleeding_onset" ? "bleeding" : "unspecified");
 
-    // Show ONLY the 1 contextual row that actually matters for this event type!
+    // Show ONLY the contextual row(s) that actually matter for this event type!
     const t = sel.type_id;
+    const isLcPack = pack.pack_id === "hospital_lc" || pack.pack_id === "lc_lcbde";
     const showMethodCount = [
       "structure_secured", "structure_transected", "stapler_fired",
       "closure_completed", "anastomosis_completed", "device_positioned",
@@ -1002,6 +1025,8 @@ function renderL2Panel() {
     const showResult = [
       "specimen_status_changed", "verification_result", "safety_checkpoint", "occlusion_changed",
     ].includes(t);
+    const showCvs = t === "safety_checkpoint" && isLcPack;
+    const showIae = ["bleeding_onset", "adverse_event_detected"].includes(t);
     const showEpisode = [
       "bleeding_onset", "adverse_event_detected", "incident_controlled", "occlusion_changed",
     ].includes(t);
@@ -1009,6 +1034,8 @@ function renderL2Panel() {
 
     document.getElementById("l2CtxMethodCount")?.classList.toggle("hidden", !showMethodCount);
     document.getElementById("l2CtxResult")?.classList.toggle("hidden", !showResult);
+    document.getElementById("l2CtxCvs")?.classList.toggle("hidden", !showCvs);
+    document.getElementById("l2CtxIae")?.classList.toggle("hidden", !showIae);
     document.getElementById("l2CtxEpisode")?.classList.toggle("hidden", !showEpisode);
     document.getElementById("l2AlsoDetachedRow")?.classList.toggle("hidden", !showAlsoDetached);
 
@@ -1140,6 +1167,10 @@ function initL3Controls() {
   const updateVerbHint = () => {
     const code = document.getElementById("l3Verb").value;
     document.getElementById("l3VerbRuleHint").textContent = state.verbRuleMap[code] ? `动作判据：${state.verbRuleMap[code]}` : "";
+    if (code === "idle_no_action") {
+      const dt = document.getElementById("l3DirectTarget");
+      if (dt && [...dt.options].some((o) => o.value === "null_target")) dt.value = "null_target";
+    }
   };
   document.getElementById("l3Verb").addEventListener("change", updateVerbHint);
   updateVerbHint();
@@ -1656,6 +1687,17 @@ function bindUiEvents() {
   bindL2("l2EditEvidence", "evidence");
   bindL2("l2EditEpisodeId", "episode_id", "input", (v) => v.trim());
   bindL2("l2EditCount", "count", "change", (v) => Math.max(1, parseInt(v, 10) || 1));
+  bindL2("l2EditIaeGrade", "iae_grade");
+  bindL2("l2EditIaeCategory", "iae_category");
+  for (const [elId, key] of [["l2EditCvsC1", "c1"], ["l2EditCvsC2", "c2"], ["l2EditCvsC3", "c3"]]) {
+    document.getElementById(elId)?.addEventListener("change", (e) => {
+      const sel = state.annotation.key_events.find((x) => x.id === state.selectedEventId);
+      if (!sel) return;
+      sel.cvs_criteria = { c1: false, c2: false, c3: false, ...(sel.cvs_criteria || {}), [key]: e.target.checked };
+      renderL2Panel();
+      scheduleSave();
+    });
+  }
 
   document.getElementById("btnL2PairEpisode").addEventListener("click", () => {
     const sel = state.annotation.key_events.find((x) => x.id === state.selectedEventId);

@@ -25,8 +25,11 @@ def read_json(path):
 
 
 class GuideStore:
-    def __init__(self, registry, directory, import_dir=None, presets=None):
+    def __init__(self, registry, directory, import_dir=None, presets=None, annotator_id=""):
         self.registry = registry
+        self.annotator_id = str(annotator_id or "").strip()
+        if self.annotator_id and not flow.ANNOTATOR_RE.fullmatch(self.annotator_id):
+            raise ValueError("标注专家账号标识仅支持字母、数字、点、下划线和连字符（1–64 字符）")
         self.root = directory.resolve()
         self.lock = threading.Lock()
         if self.root == server.ANNOTATIONS_DIR.resolve() or (import_dir and self.root == import_dir.resolve()):
@@ -47,7 +50,7 @@ class GuideStore:
                 continue
             previous = import_dir / path.name if import_dir else None
             old = read_json(previous) if previous and previous.is_file() else None
-            ann = flow.seed(meta, old, (presets or {}).get(cid))
+            ann = flow.seed(meta, old, (presets or {}).get(cid), annotator_id=self.annotator_id)
             ann["guide"]["signature"] = meta["signature"]
             server.save_json_atomic(path, ann)
 
@@ -159,7 +162,7 @@ def make_handler(store):
             if path == "/api/packs":
                 return self._send_json({"packs": packs})
             if path == "/api/cases":
-                return self._send_json({"cases": store.list_cases()})
+                return self._send_json({"cases": store.list_cases(), "annotator_id": store.annotator_id})
             match = re.fullmatch(r"/api/cases/([^/]+)/(.+)", path)
             if not match or match[1] not in registry.cases:
                 return self._send_json({"error": "找不到病例"}, 404)
@@ -222,7 +225,10 @@ def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", required=True, type=Path)
-    parser.add_argument("--annotations-dir", type=Path, default=DEFAULT_STORAGE)
+    parser.add_argument("--annotations-dir", type=Path, default=None,
+                        help="本机标注存储目录；若指定 --annotator 且未显式指定此项，则自动隔离至 guided_annotations/annotators/<id>/")
+    parser.add_argument("--annotator", type=str, default="",
+                        help="当前盲标专家账号标识（如 dr_zhang），自动隔离该专家标注目录并写入 annotator_id，便于后续接入登录系统与多人 κ 评测")
     parser.add_argument("--import-dir", type=Path, help="只在首次载入时读取原版标注")
     parser.add_argument("--presets", type=Path, help="经过核实的病例编号到术式包编号的 JSON 对照表")
     parser.add_argument("--port", type=int, default=8766)
@@ -230,10 +236,16 @@ def main():
     registry = server.CaseRegistry([args.data_root.expanduser().resolve()])
     if not registry.cases:
         parser.error("目录下没有病例视频")
-    store = GuideStore(registry, args.annotations_dir, args.import_dir,
-                       read_json(args.presets) if args.presets else {})
+    annotator_id = (args.annotator or "").strip()
+    storage_dir = args.annotations_dir or (
+        DEFAULT_STORAGE / "annotators" / annotator_id if annotator_id else DEFAULT_STORAGE
+    )
+    store = GuideStore(registry, storage_dir, args.import_dir,
+                       read_json(args.presets) if args.presets else {},
+                       annotator_id=annotator_id)
     with server.ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(store)) as httpd:
-        print(f"引导标注已加载 {len(registry.cases)} 例，请打开 http://127.0.0.1:{httpd.server_port}/", flush=True)
+        who = f"（专家：{annotator_id}，目录：{store.root}）" if annotator_id else ""
+        print(f"引导标注已加载 {len(registry.cases)} 例{who}，请打开 http://127.0.0.1:{httpd.server_port}/", flush=True)
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

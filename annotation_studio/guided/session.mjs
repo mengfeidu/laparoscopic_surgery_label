@@ -32,8 +32,8 @@ export class CaseSession {
       } else if (current.step === 'coarse') {
         this.doc.phases = local.doc.phases;
       }
-      for (const key of ['position', 'watched', 'target_pack_id', 'custom_name', 'module_text', 'deferred']) {
-        this.doc.guide[key] = local.doc.guide[key];
+      for (const key of ['position', 'watched', 'target_pack_id', 'custom_name', 'module_text', 'deferred', 'clinical_context']) {
+        if (key in local.doc.guide) this.doc.guide[key] = local.doc.guide[key];
       }
       this.change();
       notify('已恢复本页未保存的进度。');

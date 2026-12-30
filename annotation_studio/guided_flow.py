@@ -12,7 +12,12 @@ else:
 GENERIC = "generic_laparoscopy"
 OUTSIDE = "P0_out_of_body"
 OTHER = "P99_other_surgical"
-PACKS = server.get_all_packs()["packs"]
+PACKS_PAYLOAD = server.get_all_packs()
+PACKS = PACKS_PAYLOAD["packs"]
+DIFFICULTY_SCALES = PACKS_PAYLOAD.get("clinical_difficulty_scales", {})
+VALID_SCOPE_MODES = ("", "2D", "3D", "unknown")
+VALID_BAILOUT_MODES = ("", "none", "bailout_modified", "converted_open")
+ANNOTATOR_RE = re.compile(r"^[a-zA-Z0-9._-]{1,64}$")
 TITLES = {
     "hospital_lc": "腹腔镜胆囊切除术（纯 LC）",
     "lc_lcbde": "腹腔镜胆囊切除＋胆总管探查取石＋T 管引流",
@@ -38,11 +43,24 @@ SIMPLE_NAMES = {
 }
 
 
+def scale_for_pack(pack_id):
+    for scale in DIFFICULTY_SCALES.values():
+        if pack_id in scale.get("procedures", []):
+            return scale
+    return None
+
+
 def ui_packs():
     """Expose only the vocabulary used in this pass and keep stable, complete codes."""
     order = [key for key in TITLES if key in PACKS]
     order.extend(key for key in PACKS if key not in order)
-    result = {key: {"title": TITLES.get(key, PACKS[key]["name_zh"])} for key in order}
+    result = {}
+    for key in order:
+        item = {"title": TITLES.get(key, PACKS[key]["name_zh"])}
+        scale = scale_for_pack(key)
+        if scale:
+            item["difficulty_scale"] = scale
+        result[key] = item
     hints = {OTHER: "独立的特殊操作，或当前列表中没有的操作。",
              OUTSIDE: "镜头在体外或画面完全不可辨。术野清晰的短暂等待仍归当前阶段。"}
     result[GENERIC]["phases"] = [
@@ -106,12 +124,43 @@ def set_procedure_id(l0, pack_id):
     l0.update(procedure_pack_id=pack_id, procedure_code=PACKS[pack_id]["procedure_code"])
 
 
-def seed(meta, previous=None, preset=None):
+def normalize_clinical_context(raw, target_pack_id=""):
+    """Validate optional video-level difficulty & imaging context (Parkland/Gomes/2D-3D/Bailout)."""
+    if not raw:
+        return {}
+    check(isinstance(raw, dict), "临床背景格式无效")
+    out = {}
+    scale = scale_for_pack(target_pack_id) if target_pack_id else None
+    grade = str(raw.get("severity_grade") or "").strip()
+    if scale and grade:
+        valid_codes = {opt["code"] for opt in scale["options"] if opt["code"]}
+        check(grade in valid_codes, "术中难度分级选项无效")
+        out["severity_scale"] = scale["scale_id"]
+        out["severity_grade"] = grade
+    if target_pack_id == "appendectomy" and raw.get("preexisting_perforation") is True:
+        out["preexisting_perforation"] = True
+    scope = str(raw.get("scope_mode") or "").strip()
+    check(scope in VALID_SCOPE_MODES, "镜种选项无效")
+    if scope:
+        out["scope_mode"] = scope
+    bailout = str(raw.get("bailout_conversion") or "").strip()
+    check(bailout in VALID_BAILOUT_MODES, "中转/改术式选项无效")
+    if bailout:
+        out["bailout_conversion"] = bailout
+    return out
+
+
+def seed(meta, previous=None, preset=None, annotator_id=""):
     """A trusted procedure may prefill L0, but must never select the L1 vocabulary."""
     default = server.build_default_annotation(meta)
     ann = deepcopy(previous or default)
     check(ann["case_id"] == meta["case_id"], "旧稿与病例编号不符")
+    check(not annotator_id or bool(ANNOTATOR_RE.fullmatch(annotator_id)), "标注专家账号标识无效")
     l0 = ann["l0_metadata"]
+    if annotator_id:
+        l0["annotator_id"] = annotator_id
+        if not l0.get("annotator_name"):
+            l0["annotator_name"] = annotator_id
     verified = l0.get("procedure_verified_by_expert") is True and bool(l0.get("procedure_name_zh"))
     check(preset is None or preset in PACKS, "术式预设不存在")
     target = (l0.get("procedure_pack_id") or ann["pack_id"]) if verified else (preset or "")
@@ -129,11 +178,13 @@ def seed(meta, previous=None, preset=None):
             phase["review_status"] = "flagged"
     ann["guide"] = {
         "version": VERSION, "revision": 0, "step": "coarse",
+        "annotator_id": annotator_id or str(l0.get("annotator_id") or ""),
         "preset_pack_id": target, "preset_source": "verified" if verified else "preset" if preset else "unknown",
         "position": 0, "watched": [], "watch_confirmed": False,
         "target_pack_id": target, "deferred": False,
         "custom_name": l0.get("procedure_name_zh", "") if target == GENERIC else "",
         "module_text": "、".join(l0.get("procedure_modules", [])) if target else "",
+        "clinical_context": deepcopy(l0.get("clinical_context") or {}),
     }
     set_generic_l1(ann, meta["total_duration_sec"])
     return ann
@@ -199,6 +250,8 @@ def update_procedure_draft(g, inc):
         check(isinstance(inc[field], str) and len(inc[field]) <= limit, "术式或模块文字过长")
         g[field] = inc[field]
     check(type(inc["deferred"]) is bool, "暂存状态无效")
+    if "clinical_context" in inc:
+        g["clinical_context"] = normalize_clinical_context(inc.get("clinical_context"), target)
     g.update(target_pack_id=target, deferred=inc["deferred"])
 
 
@@ -218,8 +271,11 @@ def finalize(ann):
     if target != l0.get("procedure_pack_id"):
         g["fine_pack_id"] = target
     set_procedure_id(l0, target)
+    ctx = normalize_clinical_context(g.get("clinical_context"), target)
+    g["clinical_context"] = ctx
     l0.update(procedure_name_zh=title, procedure_verified_by_expert=True,
-              procedure_modules=list(dict.fromkeys(modules)))
+              procedure_modules=list(dict.fromkeys(modules)),
+              clinical_context=ctx)
     g.update(step="done", deferred=False, confirmed_at=datetime.now().isoformat(timespec="seconds"))
 
 
@@ -254,9 +310,10 @@ def update_fine(ann, data, duration):
     # metadata edits are handled by the existing case information dialog.
     l0, incoming = ann["l0_metadata"], edits["l0_metadata"]
     if l0 != incoming:
-        for key in ("annotator_name", "center_id", "device_type", "trajectory_source",
+        for key in ("annotator_id", "annotator_name", "center_id", "device_type", "trajectory_source",
                     "pipeline_predicted_procedure", "annotation_source", "trocar_layout",
-                    "anatomical_variants", "video_quality_note", "procedure_modules", "procedure_name_zh"):
+                    "anatomical_variants", "video_quality_note", "procedure_modules", "procedure_name_zh",
+                    "clinical_context"):
             if key in incoming:
                 l0[key] = deepcopy(incoming[key])
         g["module_text"] = "、".join(l0.get("procedure_modules", []))

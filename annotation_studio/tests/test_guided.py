@@ -438,5 +438,142 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(exc.exception.code, 409)
 
 
+class BenchmarkCoverageAndMultiRaterTests(unittest.TestCase):
+    def test_cholect50_and_cross_choleact_ontology_coverage(self):
+        packs_data = server.get_all_packs()
+        ont = packs_data["l3_ontology"]
+        inst_codes = {i["code"] for i in ont["instruments"]}
+        verb_codes = {v["code"] for v in ont["verbs"]}
+        target_codes = {t["code"] for t in ont["targets"]}
+        # CholecT50 6 instruments, 10 verbs (incl. null_verb + cross-CholeAct unclip), 15 targets (incl. cystic_pedicle + null_target)
+        for code in ("grasper", "bipolar_forceps", "electrocautery_hook", "scissors", "clip_applier", "suction_irrigation"):
+            self.assertIn(code, inst_codes)
+        for code in ("grasp", "retract", "blunt_dissect", "energy_dissect", "coagulate", "clip", "unclip",
+                     "cut", "aspirate", "irrigate", "pack", "wipe", "idle_no_action"):
+            self.assertIn(code, verb_codes)
+        for code in ("gallbladder", "cystic_plate", "cystic_duct", "cystic_artery", "cystic_pedicle",
+                     "artery", "vein", "blood_fluid", "abdominal_wall", "liver_parenchyma", "liver_bed",
+                     "adhesion", "omentum", "peritoneum", "duodenum", "retrieval_bag", "null_target"):
+            self.assertIn(code, target_codes)
+        # Appendix300 exposure landmark preset
+        ap_presets = [p["preset_id"] for p in packs_data["packs"]["appendectomy"]["l2_quick_presets"]]
+        self.assertIn("ap_exposed", ap_presets)
+        # MultiBypass140 2025 IAE 0-5 grade + 5-class taxonomy
+        l2_ont = packs_data["l2_attribute_ontology"]
+        self.assertEqual([g["code"] for g in l2_ont["iae_grades"] if g["code"] != "unspecified"],
+                         [f"grade_{i}" for i in range(6)])
+        self.assertEqual(len([c for c in l2_ont["iae_categories"] if c["code"] != "unspecified"]), 5)
+
+    def test_clinical_context_cvs_iae_round_trip_and_export(self):
+        ann = flow.seed(META, annotator_id="dr_wang")
+        self.assertEqual(ann["guide"]["annotator_id"], "dr_wang")
+        self.assertEqual(ann["l0_metadata"]["annotator_id"], "dr_wang")
+        ann["phases"][0]["standard_phase_code"] = ENTRY
+        ann = flow.apply_edit(ann, {"case_id": "case_1", "revision": 0, "action": "advance",
+                                    "reviewAcknowledged": True, "guide": ann["guide"], "phases": ann["phases"]}, 60)
+        ann["guide"]["target_pack_id"] = "hospital_lc"
+        ann["guide"]["clinical_context"] = {
+            "severity_scale": "parkland", "severity_grade": "3",
+            "scope_mode": "3D", "bailout_conversion": "none",
+        }
+        ann = flow.apply_edit(ann, {"case_id": "case_1", "revision": ann["guide"]["revision"],
+                                    "action": "confirm", "guide": ann["guide"]}, 60)
+        self.assertEqual(ann["l0_metadata"]["clinical_context"]["severity_scale"], "parkland")
+        self.assertEqual(ann["l0_metadata"]["clinical_context"]["severity_grade"], "3")
+        self.assertEqual(ann["l0_metadata"]["clinical_context"]["scope_mode"], "3D")
+
+        edits = {
+            "pack_id": "hospital_lc",
+            "l0_metadata": ann["l0_metadata"],
+            "phases": ann["phases"],
+            "key_events": [
+                {"id": "ev_cvs", "sec": 12.0, "type_id": "safety_checkpoint", "label_zh": "安全前提确认",
+                 "target_zh": "CVS关键安全视野", "cvs_criteria": {"c1": True, "c2": True, "c3": False}},
+                {"id": "ev_iae", "sec": 25.0, "type_id": "bleeding_onset", "label_zh": "新发活动性出血",
+                 "target_zh": "胆囊动脉", "iae_grade": "grade_2", "iae_category": "bleeding"},
+            ],
+            "l3_focus_windows": [],
+            "l3_actions": [
+                {"id": "l3_1", "track": "right_hand", "start_sec": 10.0, "end_sec": 14.0,
+                 "instrument": "grasper", "verb": "idle_no_action", "direct_target": "null_target",
+                 "linked_event_id": "ev_cvs"},
+            ],
+        }
+        ann = flow.apply_edit(ann, {"case_id": "case_1", "revision": ann["guide"]["revision"],
+                                    "action": "fine", "position": 25.0, "guide": ann["guide"], "edits": edits}, 60)
+        with tempfile.TemporaryDirectory() as td:
+            out_root = Path(td)
+            video = {"video_index": 1, "video_id": "VID001", "filename": "VID001.mp4",
+                     "abs_path": str(out_root / "VID001.mp4"), "duration_sec": 60,
+                     "global_start_sec": 0, "global_end_sec": 60, "avg_fps": 25, "width": 1280, "height": 720}
+            meta = dict(META, videos=[video], video_count=1)
+            tl = {"times": [i / 25 for i in range(1500)], "sampled_5hz_frames": list(range(0, 1500, 5)),
+                  "duration_seconds": 60, "source_frame_count": 1500}
+            with patch.object(server, "get_exact_vfr_timeline", return_value=tl):
+                server.export_benchmark_bundle(meta, ann, output_root=out_root)
+            gt = guided_server.read_json(out_root / "exports" / "case_1" / "gt_case.json")
+            self.assertEqual(gt["annotator_id"], "dr_wang")
+            self.assertEqual(gt["clinical_context"]["severity_grade"], "3")
+            self.assertEqual(gt["key_events"][0]["cvs_criteria"], {"c1": True, "c2": True, "c3": False})
+            self.assertEqual(gt["key_events"][1]["iae_grade"], "grade_2")
+            self.assertEqual(gt["key_events"][1]["iae_category"], "bleeding")
+
+    def test_multi_annotator_isolation_and_inter_rater_comparison(self):
+        from annotation_studio import compare_annotators
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            dir_a = root / "dr_a"
+            dir_b = root / "dr_b"
+            dir_a.mkdir()
+            dir_b.mkdir()
+            base_a = {
+                "case_id": "case_1",
+                "l0_metadata": {"procedure_pack_id": "hospital_lc", "clinical_context": {"severity_scale": "parkland", "severity_grade": "2"}},
+                "phases": [
+                    {"id": "p1", "start_sec": 0, "end_sec": 30, "standard_phase_code": "U_P01_access_exploration"},
+                    {"id": "p2", "start_sec": 30, "end_sec": 60, "standard_phase_code": "U_P03_vascular_pedicle_control"},
+                ],
+                "key_events": [
+                    {"id": "e1", "sec": 32.0, "type_id": "safety_checkpoint", "cvs_criteria": {"c1": True, "c2": True, "c3": True}},
+                    {"id": "e2", "sec": 45.0, "type_id": "bleeding_onset", "iae_grade": "grade_2"},
+                ],
+                "l3_actions": [
+                    {"id": "a1", "track": "right_hand", "start_sec": 31, "end_sec": 35,
+                     "instrument": "clip_applier", "verb": "clip", "direct_target": "cystic_duct"},
+                ],
+            }
+            base_b = {
+                "case_id": "case_1",
+                "l0_metadata": {"procedure_pack_id": "hospital_lc", "clinical_context": {"severity_scale": "parkland", "severity_grade": "3"}},
+                "phases": [
+                    {"id": "p1", "start_sec": 0, "end_sec": 28, "standard_phase_code": "U_P01_access_exploration"},
+                    {"id": "p2", "start_sec": 28, "end_sec": 60, "standard_phase_code": "U_P03_vascular_pedicle_control"},
+                ],
+                "key_events": [
+                    {"id": "e1", "sec": 33.5, "type_id": "safety_checkpoint", "cvs_criteria": {"c1": True, "c2": False, "c3": True}},
+                    {"id": "e2", "sec": 46.0, "type_id": "bleeding_onset", "iae_grade": "grade_2"},
+                ],
+                "l3_actions": [
+                    {"id": "a1", "track": "right_hand", "start_sec": 32, "end_sec": 35,
+                     "instrument": "clip_applier", "verb": "clip", "direct_target": "cystic_duct"},
+                ],
+            }
+            (dir_a / "case_1.json").write_text(json.dumps(base_a), encoding="utf-8")
+            (dir_b / "case_1.json").write_text(json.dumps(base_b), encoding="utf-8")
+            report = compare_annotators.compare_directories([dir_a, dir_b], tol_sec=5.0)
+            self.assertEqual(report["shared_cases"], 1)
+            self.assertEqual(report["summary"]["procedure_exact_match_rate"], 1.0)
+            self.assertGreater(report["summary"]["mean_l1_cohens_kappa"], 0.9)
+            self.assertEqual(report["summary"]["mean_l2_f1"], 1.0)
+            self.assertGreater(report["summary"]["mean_l3_triplet_f1_1hz"], 0.8)
+            pair = report["cases"][0]["pairs"][0]
+            self.assertEqual(pair["l2"]["cvs_criteria_agreement"], {"c1": 1.0, "c2": 0.0, "c3": 1.0})
+            self.assertEqual(pair["l2"]["iae_grade_exact_agreement"], 1.0)
+            self.assertEqual(pair["l1"]["disagreement_intervals"],
+                             [{"start_sec": 28, "end_sec": 30,
+                               "rater_a": "U_P01_access_exploration",
+                               "rater_b": "U_P03_vascular_pedicle_control"}])
+
+
 if __name__ == "__main__":
     unittest.main()
