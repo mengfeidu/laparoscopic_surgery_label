@@ -81,10 +81,11 @@ $('modalButtons').onclick = e => {
 };
 
 export function downloadJson(doc, suffix) {
+  const uid = doc.guide?.annotator_id || doc.l0_metadata?.annotator_id || '';
   const url = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2) + '\n'], {type: 'application/json'}));
   const a = document.createElement('a');
   a.href = url;
-  a.download = doc.case_id + '_' + suffix + '.json';
+  a.download = doc.case_id + (uid ? '_' + uid : '') + '_' + suffix + '.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
@@ -94,11 +95,17 @@ export async function request(path, options) {
   try {
     response = await fetch(path, {cache: 'no-store', signal: AbortSignal.timeout(12000), ...options});
   } catch {
-    throw new Error('无法连接到本机服务，请检查服务是否已启动。');
+    throw new Error('无法连接到服务，请检查网络或服务状态。');
   }
-  const body = await response.json();
+  const body = await response.json().catch(() => ({}));
+  if (response.status === 401) {
+    location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
+    const error = new Error(body.error || '请先登录');
+    error.status = 401;
+    throw error;
+  }
   if (!response.ok) {
-    const error = new Error(body.error || '读取本机数据失败');
+    const error = new Error(body.error || '读取数据失败');
     error.status = response.status;
     throw error;
   }

@@ -7,7 +7,8 @@ export class CaseSession {
     this.doc = doc;
     this.onSaved = onSaved;
     this.fine = fine;
-    this.key = (fine ? 'guide-fine:' : 'guide-v1:') + doc.case_id;
+    const uid = doc.guide?.annotator_id || doc.l0_metadata?.annotator_id || '';
+    this.key = (fine ? 'guide-fine:' : 'guide-v1:') + (uid ? uid + ':' : '') + doc.case_id;
     this.version = 0;
     this.savedVersion = 0;
     this.active = null;

@@ -127,81 +127,96 @@ def probe_mp4(mp4_path: Path) -> dict[str, Any]:
     }
 
 
+_TIMELINE_LOCKS_GUARD = threading.Lock()
+_TIMELINE_LOCKS: dict[tuple[str, str], threading.Lock] = {}
+
+
+def _timeline_lock(case_id: str, video_id: str) -> threading.Lock:
+    key = (case_id, video_id)
+    with _TIMELINE_LOCKS_GUARD:
+        lock = _TIMELINE_LOCKS.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _TIMELINE_LOCKS[key] = lock
+        return lock
+
+
 def get_exact_vfr_timeline(case_id: str, video_id: str, mp4_path: Path) -> dict[str, Any]:
     """Extract and cache presentation-order VFR PTS timestamps + 5Hz sample indices via fast packet probe."""
     tl_path = CACHE_DIR / case_id / "timelines" / f"{video_id}.timeline.json"
     st = mp4_path.stat()
     sig = [mp4_path.name, st.st_size, int(st.st_mtime)]
-    if tl_path.is_file():
-        try:
-            cached = json.loads(tl_path.read_text(encoding="utf-8"))
-            if cached.get("signature") == sig:
-                return cached
-        except Exception:
-            pass
+    with _timeline_lock(case_id, video_id):
+        if tl_path.is_file():
+            try:
+                cached = json.loads(tl_path.read_text(encoding="utf-8"))
+                if cached.get("signature") == sig:
+                    return cached
+            except Exception:
+                pass
 
-    cmd = [
-        "ffprobe",
-        "-v",
-        "error",
-        "-select_streams",
-        "v:0",
-        "-show_packets",
-        "-show_entries",
-        "packet=pts_time,duration_time",
-        "-of",
-        "csv=p=0",
-        str(mp4_path),
-    ]
-    raw = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, text=True)
-    pts_vals: list[float] = []
-    last_dur = 0.04
-    for line in raw.splitlines():
-        parts = line.strip().split(",")
-        if not parts or not parts[0] or parts[0] == "N/A":
-            continue
-        try:
-            t = float(parts[0])
-            if math.isfinite(t):
-                pts_vals.append(t)
-            if len(parts) > 1 and parts[1] and parts[1] != "N/A":
-                d = float(parts[1])
-                if d > 0 and math.isfinite(d):
-                    last_dur = d
-        except ValueError:
-            continue
+        cmd = [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_packets",
+            "-show_entries",
+            "packet=pts_time,duration_time",
+            "-of",
+            "csv=p=0",
+            str(mp4_path),
+        ]
+        raw = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, text=True)
+        pts_vals: list[float] = []
+        last_dur = 0.04
+        for line in raw.splitlines():
+            parts = line.strip().split(",")
+            if not parts or not parts[0] or parts[0] == "N/A":
+                continue
+            try:
+                t = float(parts[0])
+                if math.isfinite(t):
+                    pts_vals.append(t)
+                if len(parts) > 1 and parts[1] and parts[1] != "N/A":
+                    d = float(parts[1])
+                    if d > 0 and math.isfinite(d):
+                        last_dur = d
+            except ValueError:
+                continue
 
-    pts_vals.sort()
-    # Deduplicate identical PTS if any malformed packet exists
-    dedup: list[float] = []
-    for t in pts_vals:
-        if not dedup or t > dedup[-1] + 1e-7:
-            dedup.append(t)
-    origin = dedup[0] if dedup else 0.0
-    times = [round(t - origin, 6) for t in dedup]
-    deltas = [b - a for a, b in zip(times, times[1:]) if b > a]
-    median_dt = statistics.median(deltas) if deltas else last_dur
-    duration = round((times[-1] + median_dt) if times else 0.0, 6)
+        pts_vals.sort()
+        # Deduplicate identical PTS if any malformed packet exists
+        dedup: list[float] = []
+        for t in pts_vals:
+            if not dedup or t > dedup[-1] + 1e-7:
+                dedup.append(t)
+        origin = dedup[0] if dedup else 0.0
+        times = [round(t - origin, 6) for t in dedup]
+        deltas = [b - a for a, b in zip(times, times[1:]) if b > a]
+        median_dt = statistics.median(deltas) if deltas else last_dur
+        duration = round((times[-1] + median_dt) if times else 0.0, 6)
 
-    sampled_5hz: list[int] = []
-    for idx in range(math.ceil(duration * SAMPLE_HZ)):
-        f_idx = bisect.bisect_left(times, idx / SAMPLE_HZ - 1e-7)
-        if f_idx < len(times) and (not sampled_5hz or sampled_5hz[-1] != f_idx):
-            sampled_5hz.append(f_idx)
+        sampled_5hz: list[int] = []
+        for idx in range(math.ceil(duration * SAMPLE_HZ)):
+            f_idx = bisect.bisect_left(times, idx / SAMPLE_HZ - 1e-7)
+            if f_idx < len(times) and (not sampled_5hz or sampled_5hz[-1] != f_idx):
+                sampled_5hz.append(f_idx)
 
-    tl = {
-        "video_id": video_id,
-        "signature": sig,
-        "source_frame_count": len(times),
-        "duration_seconds": duration,
-        "timestamp_origin_seconds": origin,
-        "frame_numbering": "zero_based_original_video_presentation_frame",
-        "end_frame_is_exclusive": True,
-        "times": times,
-        "sampled_5hz_frames": sampled_5hz,
-    }
-    save_json_atomic(tl_path, tl)
-    return tl
+        tl = {
+            "video_id": video_id,
+            "signature": sig,
+            "source_frame_count": len(times),
+            "duration_seconds": duration,
+            "timestamp_origin_seconds": origin,
+            "frame_numbering": "zero_based_original_video_presentation_frame",
+            "end_frame_is_exclusive": True,
+            "times": times,
+            "sampled_5hz_frames": sampled_5hz,
+        }
+        save_json_atomic(tl_path, tl)
+        return tl
 
 
 def classify_frame_non_surgical(img_path: Path) -> tuple[bool, str, dict[str, float]]:
@@ -240,6 +255,7 @@ class CaseRegistry:
         self.cases: dict[str, dict[str, Any]] = {}
         self.thumb_jobs: dict[str, dict[str, Any]] = {}
         self._lock = threading.Lock()
+        self._meta_locks: dict[str, threading.Lock] = {}
         self.discover_cases()
 
     def discover_cases(self) -> None:
@@ -306,6 +322,13 @@ class CaseRegistry:
             })
         return out
 
+    def video_signature(self, case_id: str) -> list[list]:
+        signature = []
+        for path in self.cases[case_id]["mp4_files"]:
+            stat = path.stat()
+            signature.append([path.name, stat.st_size, int(stat.st_mtime)])
+        return signature
+
     def get_case_meta(self, case_id: str) -> dict[str, Any]:
         info = self.cases.get(case_id)
         if not info:
@@ -313,55 +336,61 @@ class CaseRegistry:
         if info["meta"] is not None:
             return info["meta"]
 
-        cache_file = CACHE_DIR / case_id / "meta.json"
-        mp4_files: list[Path] = info["mp4_files"]
-        sig = [(p.name, p.stat().st_size, int(p.stat().st_mtime)) for p in mp4_files]
+        with self._lock:
+            case_lock = self._meta_locks.setdefault(case_id, threading.Lock())
+        with case_lock:
+            if info["meta"] is not None:
+                return info["meta"]
 
-        if cache_file.is_file():
-            try:
-                cached = json.loads(cache_file.read_text(encoding="utf-8"))
-                if cached.get("signature") == [list(x) for x in sig]:
-                    info["meta"] = cached
-                    return cached
-            except Exception:
-                pass
+            cache_file = CACHE_DIR / case_id / "meta.json"
+            mp4_files: list[Path] = info["mp4_files"]
+            sig = self.video_signature(case_id)
 
-        videos = []
-        offset = 0.0
-        for idx, mp4 in enumerate(mp4_files, start=1):
-            vid_id = derive_video_id(mp4, idx)
-            pinfo = probe_mp4(mp4)
-            dur = pinfo["duration_sec"]
-            videos.append({
-                "video_index": idx,
-                "video_id": vid_id,
-                "filename": mp4.name,
-                "abs_path": str(mp4),
-                "duration_sec": dur,
-                "width": pinfo["width"],
-                "height": pinfo["height"],
-                "codec": pinfo["codec"],
-                "avg_fps": pinfo["avg_fps"],
-                "nb_frames": pinfo["nb_frames"],
-                "size_bytes": pinfo["size_bytes"],
-                "global_start_sec": round(offset, 6),
-                "global_end_sec": round(offset + dur, 6),
-            })
-            offset += dur
+            if cache_file.is_file():
+                try:
+                    cached = json.loads(cache_file.read_text(encoding="utf-8"))
+                    if cached.get("signature") == sig:
+                        info["meta"] = cached
+                        return cached
+                except Exception:
+                    pass
 
-        meta = {
-            "case_id": case_id,
-            "display_name": info["display_name"],
-            "source_dir": info["source_dir"],
-            "signature": [list(x) for x in sig],
-            "video_count": len(videos),
-            "total_duration_sec": round(offset, 6),
-            "thumb_interval_sec": THUMB_INTERVAL_SEC,
-            "videos": videos,
-        }
-        save_json_atomic(cache_file, meta)
-        info["meta"] = meta
-        return meta
+            videos = []
+            offset = 0.0
+            for idx, mp4 in enumerate(mp4_files, start=1):
+                vid_id = derive_video_id(mp4, idx)
+                pinfo = probe_mp4(mp4)
+                dur = pinfo["duration_sec"]
+                videos.append({
+                    "video_index": idx,
+                    "video_id": vid_id,
+                    "filename": mp4.name,
+                    "abs_path": str(mp4),
+                    "duration_sec": dur,
+                    "width": pinfo["width"],
+                    "height": pinfo["height"],
+                    "codec": pinfo["codec"],
+                    "avg_fps": pinfo["avg_fps"],
+                    "nb_frames": pinfo["nb_frames"],
+                    "size_bytes": pinfo["size_bytes"],
+                    "global_start_sec": round(offset, 6),
+                    "global_end_sec": round(offset + dur, 6),
+                })
+                offset += dur
+
+            meta = {
+                "case_id": case_id,
+                "display_name": info["display_name"],
+                "source_dir": info["source_dir"],
+                "signature": sig,
+                "video_count": len(videos),
+                "total_duration_sec": round(offset, 6),
+                "thumb_interval_sec": THUMB_INTERVAL_SEC,
+                "videos": videos,
+            }
+            save_json_atomic(cache_file, meta)
+            info["meta"] = meta
+            return meta
 
     def get_video_path(self, case_id: str, video_id: str) -> Path | None:
         meta = self.get_case_meta(case_id)
@@ -955,7 +984,14 @@ def export_benchmark_bundle(case_meta: dict[str, Any], ann: dict[str, Any], *,
             "end_source_frame": ef,
         })
 
-    l0 = ann.get("l0_metadata", {})
+    l0 = dict(ann.get("l0_metadata") or {})
+    annotator_id = str(l0.get("annotator_id") or (ann.get("guide") or {}).get("annotator_id") or "").strip()
+    annotator_name = str(l0.get("annotator_name") or annotator_id).strip()
+    if annotator_id:
+        l0["annotator_id"] = annotator_id
+    if annotator_name:
+        l0["annotator_name"] = annotator_name
+
     gt_case = {
         "schema_version": "1.2.0-studio",
         "case_id": case_id,
@@ -973,7 +1009,8 @@ def export_benchmark_bundle(case_meta: dict[str, Any], ann: dict[str, Any], *,
             "trajectory_tracks_file": None,
         },
         "l0_metadata": l0,
-        "annotator_id": str(l0.get("annotator_id") or (ann.get("guide") or {}).get("annotator_id") or ""),
+        "annotator_id": annotator_id,
+        "annotator_name": annotator_name,
         "clinical_context": dict(l0.get("clinical_context") or {}),
         "videos": [
             {
@@ -998,6 +1035,8 @@ def export_benchmark_bundle(case_meta: dict[str, Any], ann: dict[str, Any], *,
     rubric_draft = {
         "schema_version": "1.0.0",
         "case_id": case_id,
+        "annotator_id": annotator_id,
+        "annotator_name": annotator_name,
         "pack_id": pack_id,
         "procedure_code": pack["procedure_code"],
         "procedure_name_zh": gt_case["procedure_name_zh"],
@@ -1009,6 +1048,8 @@ def export_benchmark_bundle(case_meta: dict[str, Any], ann: dict[str, Any], *,
     actions_l3 = {
         "schema_version": "1.1.0-v04-l3-closedset",
         "case_id": case_id,
+        "annotator_id": annotator_id,
+        "annotator_name": annotator_name,
         "pack_id": pack_id,
         "focus_windows": ann.get("l3_focus_windows", []),
         "actions": [a for a in l3_out if a.get("track") != "uncertain"],
@@ -1020,18 +1061,29 @@ def export_benchmark_bundle(case_meta: dict[str, Any], ann: dict[str, Any], *,
     save_json_atomic(export_dir / "actions_l3.json", actions_l3)
 
     fieldnames = [
-        "case_id", "record_type", "global_seq", "video_index", "video_id",
+        "case_id", "annotator_id", "record_type", "global_seq", "video_index", "video_id",
         "standard_phase_code", "start_hms", "end_hms", "duration_sec",
         "global_start_sec", "global_end_sec", "start_5hz_idx", "end_5hz_idx",
         "name_zh", "note_zh",
     ]
-    with (export_dir / "gt_summary.csv").open("w", encoding="utf-8-sig", newline="") as fh:
+    for row in csv_rows:
+        row["annotator_id"] = annotator_id
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8-sig", newline="", dir=export_dir, prefix=".tmp-", delete=False
+    ) as fh:
+        tmp_csv = Path(fh.name)
         writer = csv.DictWriter(fh, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(csv_rows)
+        fh.flush()
+        os.fsync(fh.fileno())
+    tmp_csv.replace(export_dir / "gt_summary.csv")
 
+    dl_prefix = f"{annotator_id}_" if annotator_id else ""
     return {
         "export_dir": str(export_dir),
+        "annotator_id": annotator_id,
+        "annotator_name": annotator_name,
         "pts_alignment": "exact_vfr_packet_pts",
         "phase_count": len(gt_phases),
         "non_surgical_count": len(non_surgical_ranges),
@@ -1039,10 +1091,14 @@ def export_benchmark_bundle(case_meta: dict[str, Any], ann: dict[str, Any], *,
         "l3_action_count": len(actions_l3["actions"]),
         "l3_uncertain_count": len(actions_l3["uncertain_ranges"]),
         "files": [
-            {"name": "gt_case.json", "url": f"/api/cases/{case_id}/export_file/gt_case.json"},
-            {"name": f"{case_id}.rubric.draft.json", "url": f"/api/cases/{case_id}/export_file/{case_id}.rubric.draft.json"},
-            {"name": "actions_l3.json", "url": f"/api/cases/{case_id}/export_file/actions_l3.json"},
-            {"name": "gt_summary.csv", "url": f"/api/cases/{case_id}/export_file/gt_summary.csv"},
+            {"name": "gt_case.json", "download_name": f"{dl_prefix}gt_case.json",
+             "url": f"/api/cases/{case_id}/export_file/gt_case.json"},
+            {"name": f"{case_id}.rubric.draft.json", "download_name": f"{dl_prefix}{case_id}.rubric.draft.json",
+             "url": f"/api/cases/{case_id}/export_file/{case_id}.rubric.draft.json"},
+            {"name": "actions_l3.json", "download_name": f"{dl_prefix}actions_l3.json",
+             "url": f"/api/cases/{case_id}/export_file/actions_l3.json"},
+            {"name": "gt_summary.csv", "download_name": f"{dl_prefix}gt_summary.csv",
+             "url": f"/api/cases/{case_id}/export_file/gt_summary.csv"},
         ],
     }
 

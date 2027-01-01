@@ -4,6 +4,7 @@
 import {$, icon} from './ui.mjs';
 import {GENERIC} from './model.mjs';
 import {CaseSession, fineFields, bindRecovery} from './session.mjs';
+import {mountAccountControl, redirectToLogin} from './account.mjs';
 
 const nameOf = item => item.display_name.replace(/^病例\s*\((\d+)\)$/, '病例 $1');
 
@@ -52,6 +53,18 @@ function decorateFineHeader() {
   const exportBtn = $('btnExport');
   if (exportBtn) {
     exportBtn.innerHTML = icon('download') + '导出标注';
+  }
+
+  const rightBar = document.querySelector('.topbar-right');
+  if (rightBar && !document.getElementById('fineAccountBtn')) {
+    const accBtn = document.createElement('button');
+    accBtn.type = 'button';
+    accBtn.id = 'fineAccountBtn';
+    accBtn.hidden = true;
+    const statusElRef = $('saveState') || $('saveStatus');
+    if (statusElRef) statusElRef.after(accBtn);
+    else rightBar.prepend(accBtn);
+    mountAccountControl(accBtn);
   }
 
   return back;
@@ -168,11 +181,13 @@ export function createFineHost({state, getVideoEl, setActiveStage, seekGlobal, r
 
   async function exportBundle() {
     await session.flush();
-    return fetch(endpoint('export'), {
+    const res = await fetch(endpoint('export'), {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({case_id: state.caseId, revision: session.doc.guide.revision}),
     });
+    if (res.status === 401) redirectToLogin();
+    return res;
   }
 
   function failBoot(error) {

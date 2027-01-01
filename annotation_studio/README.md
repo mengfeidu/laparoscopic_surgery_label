@@ -93,15 +93,34 @@
 - 系统已安装 **`ffmpeg`** 与 **`ffprobe`**（用于缩略图提取与 VFR 精确时间戳解析）
 - 推荐使用 Chrome / Edge 浏览器访问
 
-### 引导标注工作台
+### 引导标注工作台（多专家注册登录与并发标注）
 
-在仓库根目录运行以下命令，将 `/path/to/cases` 替换为本机病例目录。
+在仓库根目录运行以下命令，将 `/path/to/cases` 替换为病例目录：
 
 ```bash
+# 本机多账号登录模式（默认启用注册与登录）
 python3 annotation_studio/guided_server.py --data-root /path/to/cases
+
+# 局域网多人并发标注模式（开放给同网段多位医生同时登录标注）
+python3 annotation_studio/guided_server.py --host 0.0.0.0 --port 8766 --data-root /path/to/cases
 ```
 
-打开 [本机引导标注工作台](http://127.0.0.1:8766/)，先用通用阶段完成 L1 粗标，确认术式后进入同一病例的 L2 和 L3 精标。详见[引导标注使用说明](docs/引导标注试用.md)。
+- **注册、登录与账号密码**：首次打开 [引导标注工作台](http://127.0.0.1:8766/) 会进入登录/注册页，医生可自行设置专家账号 ID（如 `dr_zhang`）、显示姓名与密码（PBKDF2-SHA256 哈希 + HttpOnly 会话 Cookie）。登录后点击顶部「专家：xxx」胶囊可随时修改显示姓名、修改密码或退出登录。如需关闭网页自助注册并由管理员预置账号，可传 `--disable-register` 并使用 `python3 annotation_studio/auth.py create-user --username dr_zhang` 创建或 `reset-password` 重置密码。
+- **并发标注与数据隔离**：服务端基于多线程 HTTP 服务（`ThreadingHTTPServer`），每位登录专家的数据独立存储在 `<annotations-dir>/annotators/<user_id>/`（模型审核记录位于其下 `reviews/`），并配合单病例细粒度锁、原子落盘与同账号多标签页乐观锁（`revision` / HTTP 409）以及共享线程安全的视频元数据与缩略图缓存。多位医生可同时标注同一病例互不覆盖，标注完成后可直接用 `python3 annotation_studio/compare_annotators.py` 计算多人一致性（κ / F1）。
+- **导出自动附带专家 ID**：点击导出生成的 `gt_case.json`、`actions_l3.json`、`<case_id>.rubric.draft.json`、`gt_summary.csv`（新增 `annotator_id` 列）及模型审核导出的 `scores.csv` / `report.json` 均自动写入登录专家的 `annotator_id` / `reviewer_id`，且浏览器下载文件名自动附带专家 ID 前缀。
+- **单人免登录调试**：仅限本机 `127.0.0.1` 调试时，可附加 `--no-auth --annotator dr_zhang` 跳过登录页。
+
+详见[引导标注使用说明](docs/引导标注试用.md)。
+
+### 批量审核模型标注
+
+登录后在引导工作台点「模型审核」，或打开 [本机模型审核页](http://127.0.0.1:8766/review)。
+
+1. **导入**：多选模型生成的 [`pred_case.json`](../benchmark/USAGE.md#22-被测系统输出格式规范pred_casejson-output-contract)。每批最多 100 份、合计 8 MiB，每病例一份，建议按模型分别建批。`case_id` 和 `video_id` 须匹配本机已加载的病例与分片；时间按**片内秒数**，不是整例累计时间。L1 读取 `phases` 区间，L2 读取 `key_events` 时刻，L3 读取 `actions` 区间或单秒样本。
+2. **审核**：按病例和层级筛选，点一条即定位到视频；L2 从事件前 2 秒开始。医生选择「正确 / 部分正确 / 错误 / 不可判断」，部分正确或错误时须写明原因或建议改法。「保存并下一条」会继续定位待审项。可另外记录视频中的漏标和病例总评。
+3. **导出**：`scores.csv` 汇总批次、病例和 L1/L2/L3 分数；`report.json` 保留每条原始预测、判断、意见和漏标，并自动附带 `reviewer_id`。**审核正确率 = 正确 ÷（正确＋部分正确＋错误）**，部分正确不给分，待审和不可判断不参与计算。**审核覆盖率 = 已判断条目 ÷ 全部预测条目**，包括不可判断。无有效分母时留空。医生发现的漏标单列，不计入正确率，也不等同召回率。
+
+审核保存在对应专家目录下的 `reviews/`，不会改写人工标注或模型源文件。如需通过公网暴露服务，请在前端挂载 HTTPS 反向代理。
 
 ### 原版工作台启动命令
 在仓库根目录运行：

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>手术视频 · 模型标注审核</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/review.css">
+  <script type="module" src="/static/review.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <a href="/">← 标注工作台</a>
+    <h1>模型标注审核</h1>
+    <button id="reviewer" type="button" class="reviewer-badge" disabled></button>
+    <button id="theme" type="button" class="end">切换主题</button>
+  </header>
+  <main>
+    <div class="toolbar">
+      <label>审核批次 <select id="batches"><option value="">选择批次</option></select></label>
+      <button id="openImport" type="button">导入模型结果</button>
+      <span class="end"></span>
+      <a id="csv" hidden>下载分数 CSV</a>
+      <a id="json" hidden>下载完整审核 JSON</a>
+    </div>
+    <p id="status" role="status"></p>
+    <div id="empty" class="card">选择已有批次，或导入模型的 <code>pred_case.json</code> 开始审核。</div>
+    <section id="workspace" hidden>
+      <div class="toolbar stats">
+        <strong id="score"></strong>
+        <span id="coverage"></span>
+        <span id="missingCount"></span>
+        <span class="quiet">部分正确不计为全对；待审和不可判断不参与正确率。</span>
+      </div>
+      <div class="columns">
+        <section class="card player" aria-label="视频核对">
+          <div class="toolbar">
+            <label>病例 <select id="cases"></select></label>
+            <label>视频 <select id="videos"></select></label>
+            <span id="model" class="quiet"></span>
+          </div>
+          <video id="video" controls playsinline preload="metadata"></video>
+          <div class="toolbar">
+            <button type="button" id="jump" disabled>跳到标注</button>
+            <button type="button" id="jumpEnd" disabled>跳到终点</button>
+            <button type="button" id="markMissing" class="end">记录漏标</button>
+            <button type="button" id="caseNote">病例总评</button>
+          </div>
+          <details id="omissionDetails" hidden>
+            <summary id="omissionSummary">本例漏标</summary>
+            <ul id="omissions"></ul>
+          </details>
+        </section>
+        <section class="card work" aria-label="审核标注">
+          <div class="toolbar">
+            <label>层级 <select id="layer"><option value="">全部</option><option>L1</option><option>L2</option><option>L3</option></select></label>
+            <label><input id="pending" type="checkbox" checked> 仅待审</label>
+            <span id="queueCount" class="quiet end"></span>
+          </div>
+          <ul id="queue" aria-label="预测条目"></ul>
+          <p id="queueEmpty" class="quiet" hidden></p>
+          <form id="decision" hidden>
+            <p id="timing" class="quiet"></p>
+            <h2 id="prediction"></h2>
+            <p id="description"></p>
+            <details id="rawFields"><summary>模型原始字段</summary><pre id="raw"></pre></details>
+            <fieldset>
+              <legend>这条预测是否符合画面？</legend>
+              <div class="choices">
+                <label><input type="radio" name="verdict" value="correct" required> 正确</label>
+                <label><input type="radio" name="verdict" value="partial"> 部分正确</label>
+                <label><input type="radio" name="verdict" value="incorrect"> 错误</label>
+                <label><input type="radio" name="verdict" value="unobservable"> 不可判断</label>
+              </div>
+            </fieldset>
+            <label class="stack">评审意见 <span class="quiet">部分正确或错误时请写明原因或建议改法</span>
+              <textarea id="note" rows="2" maxlength="2000" placeholder="如：器械与动作正确，但目标标错；或事件发生时间提前"></textarea>
+            </label>
+            <div class="toolbar decision-footer">
+              <button type="submit" value="stay">保存</button>
+              <button type="submit" value="next" class="primary">保存并下一条 →</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </section>
+  </main>
+  <dialog id="importDialog" aria-labelledby="importTitle">
+    <form id="importForm" class="stack">
+      <h2 id="importTitle">导入模型结果</h2>
+      <label class="stack">批次名称（选填）<input id="batchTitle" maxlength="100" placeholder="例如：模型 A · 第一批"></label>
+      <label class="stack">预测 JSON 文件<input id="files" type="file" accept=".json,application/json" multiple required></label>
+      <p class="quiet">可同时选择多个病例的预测文件。每批每例一份；病例和分片编号须与本机视频一致。</p>
+      <p id="importError" role="alert"></p>
+      <div class="toolbar decision-footer">
+        <button type="button" data-close="importDialog">取消</button>
+        <button type="submit" class="primary">导入并开始审核</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="omissionDialog" aria-labelledby="omissionTitle">
+    <form id="omissionForm" class="stack">
+      <h2 id="omissionTitle">记录模型漏标</h2>
+      <p id="omissionClip" class="quiet"></p>
+      <label>层级 <select id="omissionLayer"><option>L1</option><option>L2</option><option>L3</option></select></label>
+      <label>起点 / 关键时刻（片内秒） <input id="omissionSec" type="number" step="any" min="0" required></label>
+      <label id="omissionEndRow">终点（片内秒，选填） <input id="omissionEnd" type="number" step="any" min="0"></label>
+      <label class="stack">漏标内容 <textarea id="omissionNote" rows="3" maxlength="2000" required placeholder="描述少标了哪个阶段、关键点或三元组"></textarea></label>
+      <p id="omissionError" role="alert"></p>
+      <div class="toolbar decision-footer">
+        <button type="button" data-close="omissionDialog">取消</button>
+        <button type="submit" class="primary">保存漏标</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="caseDialog" aria-labelledby="caseTitle">
+    <form id="caseForm" class="stack">
+      <h2 id="caseTitle">病例总评</h2>
+      <label class="stack">整例评审意见<textarea id="caseText" rows="4" maxlength="2000"></textarea></label>
+      <p id="caseError" role="alert"></p>
+      <div class="toolbar decision-footer">
+        <button type="button" data-close="caseDialog">取消</button>
+        <button type="submit" class="primary">保存总评</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

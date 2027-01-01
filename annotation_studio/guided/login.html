@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · 腹腔镜手术视频临床标注工作台</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/login.css">
+  <script type="module" src="/static/login.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="/static/icon.svg" width="26" height="26" alt="">
+      <span>腹腔镜手术视频临床标注工作台</span>
+    </div>
+    <button id="theme" type="button" class="flat">☀ 浅灰</button>
+  </header>
+
+  <main class="auth-shell">
+    <section class="auth-card" aria-labelledby="authHeading">
+      <h1 id="authHeading">专家账号登录</h1>
+      <p class="subtitle">每位专家拥有独立标注与审核空间，支持多人同时在线标注；导出标注文件自动携带您的专家 ID。</p>
+
+      <div class="tabs" role="tablist" aria-label="登录或注册">
+        <button id="tabLogin" type="button" role="tab" aria-selected="true" aria-controls="loginForm">账号登录</button>
+        <button id="tabRegister" type="button" role="tab" aria-selected="false" aria-controls="registerForm">注册新账号</button>
+      </div>
+
+      <p id="errorBox" class="alert" role="alert" hidden></p>
+
+      <form id="loginForm" class="stack" autocomplete="on">
+        <label class="field">
+          <span>专家账号 ID</span>
+          <input id="loginUsername" name="username" type="text" autocomplete="username" required maxlength="64" placeholder="例如：dr_zhang">
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="128" placeholder="请输入密码">
+        </label>
+        <button id="loginSubmit" type="submit" class="primary">登录进入工作台</button>
+      </form>
+
+      <form id="registerForm" class="stack" hidden autocomplete="on">
+        <label class="field">
+          <span>专家账号 ID <small>（导出时写入 annotator_id）</small></span>
+          <input id="regUsername" name="username" type="text" autocomplete="username" required minlength="2" maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9._-]{1,63}" placeholder="2–64 位字母/数字/下划线，如 dr_zhang">
+        </label>
+        <label class="field">
+          <span>显示姓名 <small>（选填）</small></span>
+          <input id="regDisplayName" name="display_name" type="text" autocomplete="name" maxlength="64" placeholder="例如：张医生">
+        </label>
+        <label class="field">
+          <span>设置密码 <small>（至少 6 位）</small></span>
+          <input id="regPassword" name="password" type="password" autocomplete="new-password" required minlength="6" maxlength="128" placeholder="请输入至少 6 位密码">
+        </label>
+        <label class="field">
+          <span>确认密码</span>
+          <input id="regConfirm" name="confirm" type="password" autocomplete="new-password" required minlength="6" maxlength="128" placeholder="再次输入密码">
+        </label>
+        <button id="regSubmit" type="submit" class="primary">注册并登录</button>
+      </form>
+
+      <p id="registerClosedHint" class="hint" hidden>当前站点已关闭自助注册，请使用管理员提供的账号登录。</p>
+    </section>
+  </main>
+</body>
+</html>

@@ -1112,13 +1112,20 @@ async function triggerExport() {
       ? data.files
       : Object.entries(data.download_urls || {}).map(([name, url]) => ({ name, url }));
     const links = fileItems
-      .map((f) => `<div class="export-file-row"><span>${f.name}</span><a href="${f.url}" download="${f.name}">下载</a></div>`)
+      .map((f) => {
+        const dlName = f.download_name || f.name;
+        return `<div class="export-file-row"><span>${dlName}</span><a href="${f.url}" download="${dlName}">下载</a></div>`;
+      })
       .join("");
     const phaseCount = data.phase_count ?? data.summary?.phase_count ?? 0;
     const eventCount = data.key_event_count ?? data.summary?.key_event_count ?? 0;
     const l3Count = data.l3_action_count ?? data.summary?.l3_action_count ?? 0;
+    const idLine = data.annotator_id
+      ? `<div class="sm-text mt-4">专家账号 ID：<code>${data.annotator_id}</code>（已写入全部导出文件）</div>`
+      : "";
     body.innerHTML = `
       <div class="sm-text">已保存至 <code>${data.export_dir}</code></div>
+      ${idLine}
       <div class="sm-text muted-text mt-4">
         L1 阶段 ${phaseCount} 段 · L2 关键点 ${eventCount} 条 · L3 三元组 ${l3Count} 条
       </div>
@@ -1144,6 +1151,10 @@ async function loadCase(caseId) {
     fetch(`/api/cases/${encodeURIComponent(caseId)}/meta`),
     fetch(`/api/cases/${encodeURIComponent(caseId)}/annotation`),
   ]);
+  if (metaRes.status === 401 || annRes.status === 401) {
+    location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
+    return;
+  }
   state.meta = await metaRes.json();
   state.annotation = await annRes.json();
   if (guidedHost) await guidedHost.prepare();
@@ -1589,6 +1600,10 @@ async function bootstrap() {
     fetch(guidedHost ? "/api/studio/packs" : "/api/packs"),
     fetch("/api/cases"),
   ]);
+  if (packsRes.status === 401 || casesRes.status === 401) {
+    location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
+    return;
+  }
   state.packsData = await packsRes.json();
   const casesJson = await casesRes.json();
   state.cases = casesJson.cases || [];

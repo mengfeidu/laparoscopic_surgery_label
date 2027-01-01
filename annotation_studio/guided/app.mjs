@@ -4,8 +4,9 @@ import {$, ask, downloadJson, esc, icon, notify, option, request} from './ui.mjs
 import {CaseSession, bindRecovery} from './session.mjs';
 import {Player} from './player.mjs';
 import {coarsePanel, confirmPanel, donePanel, updateCount} from './panels.mjs';
+import {mountAccountControl} from './account.mjs';
 
-let cases = [], packs, session;
+let cases = [], packs, session, authUser = null;
 let locked = false, drag;
 const undo = [], redo = [];
 const doc = () => session.doc;
@@ -73,9 +74,10 @@ function render(resetScroll = false) {
   document.body.dataset.step = step;
   const annotatorId = guide().annotator_id || ann.l0_metadata?.annotator_id || '';
   const badge = $('annotatorBadge');
-  if (badge) {
+  if (badge && !authUser) {
     badge.hidden = !annotatorId;
     badge.textContent = annotatorId ? '专家：' + annotatorId : '';
+    badge.disabled = true;
   }
   const title = {coarse: '阶段粗标', confirm: '术式确认', done: '阶段总览'}[step];
   $('taskName').textContent = title;
@@ -136,6 +138,8 @@ function showStartupError(error) {
 }
 
 async function start() {
+  authUser = await mountAccountControl($('annotatorBadge'));
+  if (authUser && $('annotatorBadge')) $('annotatorBadge').disabled = false;
   const [list, vocab] = await Promise.all([request('/api/cases'), request('/api/packs')]);
   cases = list.cases;
   packs = vocab.packs;
@@ -465,7 +469,7 @@ $('help').onclick = () => {
 };
 
 document.addEventListener('keydown', e => {
-  if (locked || drag || !session || $('modal').open || e.isComposing ||
+  if (locked || drag || !session || $('modal').open || $('laparoAccountDialog')?.open || e.isComposing ||
       e.target.closest('input:not([type=range]), select, textarea, [contenteditable=true], summary, [role=slider]') ||
       (e.target.matches('input[type=range]') && e.key.startsWith('Arrow'))) return;
   const key = e.key.toLowerCase();

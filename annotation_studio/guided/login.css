@@ -1,0 +1,138 @@
+@import url("./common.css");
+
+* { box-sizing: border-box; }
+html { color-scheme: dark; background: var(--graphite); color: var(--text); }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px max(16px, 3vw);
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.auth-shell {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+.auth-card {
+  width: min(420px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  display: grid;
+  gap: 14px;
+  box-shadow: 0 14px 40px #0004;
+}
+h1 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--text-strong);
+}
+.subtitle, .hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--panel-2);
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.tabs button {
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+}
+.tabs button[aria-selected="true"] {
+  background: var(--panel);
+  color: var(--text-strong);
+  box-shadow: 0 1px 3px #0003;
+}
+.stack {
+  display: grid;
+  gap: 12px;
+}
+.field {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--text);
+}
+.field small {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+input {
+  width: 100%;
+  font: inherit;
+  color: var(--text-strong);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 9px 11px;
+}
+input:focus {
+  border-color: var(--accent);
+}
+button.primary, button.flat {
+  font: inherit;
+  border-radius: 7px;
+  cursor: pointer;
+}
+button.primary {
+  border: 0;
+  padding: 10px 14px;
+  margin-top: 4px;
+}
+button.flat {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 5px 10px;
+  font-size: 12.5px;
+}
+button.flat:hover {
+  color: var(--text-strong);
+  border-color: var(--border-hi);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.alert {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--amber);
+  background: var(--amber-soft);
+  border: 1px solid var(--border);
+}
