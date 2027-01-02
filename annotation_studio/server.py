@@ -78,7 +78,7 @@ def save_json_atomic(path: Path, data: Any) -> None:
 
 
 def derive_video_id(mp4_path: Path, idx: int) -> str:
-    m = re.search(r"(VID\d+)", mp4_path.stem, flags=re.IGNORECASE)
+    m = re.search(r"(VID\d+[a-z]*)", mp4_path.stem, flags=re.IGNORECASE)
     if m:
         return m.group(1).upper()
     return f"VID{idx:03d}"
@@ -356,9 +356,16 @@ class CaseRegistry:
                     pass
 
             videos = []
+            seen_vids: set[str] = set()
             offset = 0.0
             for idx, mp4 in enumerate(mp4_files, start=1):
-                vid_id = derive_video_id(mp4, idx)
+                base_vid = derive_video_id(mp4, idx)
+                vid_id = base_vid
+                suffix = idx
+                while vid_id in seen_vids:
+                    vid_id = f"{base_vid}_{suffix:02d}"
+                    suffix += 1
+                seen_vids.add(vid_id)
                 pinfo = probe_mp4(mp4)
                 dur = pinfo["duration_sec"]
                 videos.append({
